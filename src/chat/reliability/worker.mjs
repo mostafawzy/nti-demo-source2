@@ -6,11 +6,11 @@ import {accountLinks,publicAccountAction,splitGreeting,present} from '../baselin
 import {retriever} from '../baseline/cloudflare.mjs';
 import {callModel,literalTracks,parseState,plannerMessages,redact,selectEntities,validateUnderstanding} from './understanding.mjs';
 import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,official,registration,shortTrack,trackDuration,trackFacts} from './facts.mjs';
-import {emailsIn,generationMessages,rankCatalogEvidence,selectEvidence,validateClaims,verificationMessages,verifiedTranslations} from './evidence.mjs';
+import {emailsIn,generationMessages,rankCatalogEvidence,selectEvidence,packEvidence,validateClaims,verificationMessages,verifiedTranslations} from './evidence.mjs';
 
 import {institutionalReply,programDuration} from './institutional.mjs';
 
-export const VERSION='reliability-v1.5.1';
+export const VERSION='reliability-v1.6';
 const HOST='rag-confidence-experiment.nti-demo-source2.pages.dev';
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const CONTACT='https://www.nti.sci.eg/contact_us.html';
@@ -117,13 +117,13 @@ function exactFast(question,ar,resolve,state){
       }
       return {tool:programs.length?'list_program_tracks':'list_programs',reply,entities:programs};
     }
-    const limited=programs.length<=1&&catalogSubjectReply(question,resolve,{language:ar?'ar':'en'});
+    const limited=programs.length<=1&&catalogSubjectReply(question,resolve,{language:ar?'ar':'en',registrationNote:false});
     if(limited?.trackList)return {tool:'search_catalog',reply:limited,entities:programs};
   }
   // A standalone technical subject can use the same catalog lookup as an
   // explicit track-list query. A continuation still goes through the planner.
   if(!state.pending&&q.split(' ').length<=4&&!compound(question)&&!statusGuard(question)&&!applicantGuard(question)){
-    const bare=catalogSubjectReply(question,resolve,{language:ar?'ar':'en'});
+    const bare=catalogSubjectReply(question,resolve,{language:ar?'ar':'en',registrationNote:false});
     if(bare?.trackList)return {tool:'search_catalog',reply:bare,entities:programs,
       topic:withoutNames(question)||question};
   }
@@ -138,17 +138,22 @@ function fallbackActions(question,state,browseTrack){
 
 export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,log=record=>console.info(JSON.stringify(record)),model=callModel}={}){
   const url=new URL(request.url), started=performance.now(), id=crypto.randomUUID();
-  const trace={id,pipeline:VERSION,model:MODEL,actions:[],calls:{understanding:0,generation:0,verification:0},stages:{},usage:[]};
+  const trace={id,pipeline:VERSION,model:MODEL,actions:[],format:[],calls:{understanding:0,generation:0,verification:0},stages:{},usage:[]};
   const json=(body,status=200)=>Response.json({message_id:id,...body},{status,headers:{
     'cache-control':'no-store','x-nti-pipeline':VERSION,'x-request-id':id,
+    'x-nti-model-calls':Object.values(trace.calls).join(','),
+    'x-nti-compose-bytes':String(trace.composeBytes??0),
+    ...(trace.format.find(x=>x.stage==='generation')?.status?{'x-nti-generation-shape':trace.format.find(x=>x.stage==='generation').status}:{}),
+    ...(trace.format.find(x=>x.stage==='generation')?.finish?{'x-nti-generation-finish':trace.format.find(x=>x.stage==='generation').finish}:{}),
+    ...(trace.actions.find(x=>x.validation)?.validation.failures?.length?{'x-nti-validation':trace.actions.find(x=>x.validation).validation.failures.slice(0,4).join(',')}:{}),
     'server-timing':[['worker',performance.now()-started],['plan',trace.stages.understanding_ms],['rag',trace.stages.retrieval_ms],
-      ['compose',trace.stages.generation_ms],['validate',trace.stages.verification_ms]].filter(([,v])=>Number.isFinite(v)).map(([k,v])=>k+';dur='+Math.round(v)).join(', ')}});
+      ['compose',trace.stages.generation_ms],['verify',trace.stages.verification_ms],['checks',trace.stages.local_validation_ms]].filter(([,v])=>Number.isFinite(v)).map(([k,v])=>k+';dur='+Math.round(v)).join(', ')}});
   let path='invalid',end='validation_error',state,active=[],nextTopic='',pending=null;
   const resolve=value=>sourceLink(value,routes);
   const run=async(kind,messages,maxTokens)=>{
     trace.calls[kind]++;
     const t=performance.now();
-    try{const res=await model(env.AI,MODEL,messages,maxTokens);if(res.usage)trace.usage.push({stage:kind,...res.usage});return res.payload;}
+    try{const res=await model(env.AI,MODEL,messages,maxTokens);if(res.format)trace.format.push({stage:kind,...res.format});if(res.usage)trace.usage.push({stage:kind,...res.usage});return res.payload;}
     finally{trace.stages[kind+'_ms']=(trace.stages[kind+'_ms']??0)+Math.round(performance.now()-t);}
   };
   const finish=(reply,lang,question,greeted=false)=>{
@@ -215,15 +220,17 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }
     }
     const canReadRequirement=['requirements','prerequisites'].includes(field)&&target&&!compound(q)&&!statusGuard(q)&&!requirementDimension(q);
-    const directTrackEvidence=canReadRequirement?trackFacts(target,field):[];
-    if(canReadRequirement&&field==='prerequisites'&&!directTrackEvidence.length){
-      // No technical prerequisite in the track-scoped popup evidence is not
-      // a claim that the track has none, or that its eligibility rules disappear.
+    const requestedTrackEvidence=canReadRequirement?trackFacts(target,field):[];
+    const missingTechnical=!!(canReadRequirement&&field==='prerequisites'&&!requestedTrackEvidence.length);
+    const besideTechnical=missingTechnical?trackFacts(target,'eligibility'):[];
+    const directTrackEvidence=[...requestedTrackEvidence,...besideTechnical];
+    const noTechnical=missingTechnical?textFor(ar,'الـpopup بتاع '+shortTrack(target)+' ما بيذكرش متطلبات فنية مسبقة بشكل صريح.',
+      'The '+shortTrack(target)+' track popup does not list explicit technical prerequisites.'):'';
+    if(missingTechnical&&(!besideTechnical.length||!env.AI?.run)){
       path='track_field';active=[target];
       trace.actions.push({tool:'get_track_details',field,entityIds:[target.id],outcome:'field_not_documented'});
-      return finish({answer:textFor(ar,'الـpopup بتاع '+shortTrack(target)+' ما بيذكرش متطلبات فنية مسبقة بشكل صريح.',
-        'The '+shortTrack(target)+' track popup does not list explicit technical prerequisites.'),
-        sources:[{title:shortTrack(target),url:resolve(target.url)}],selection:target.id,refused:false,disposition:'field_not_documented'},lang,input,turn.greeted);
+      return finish({answer:noTechnical,sources:[{title:shortTrack(target),url:resolve(target.url)}],
+        selection:target.id,refused:false,disposition:'field_not_documented'},lang,input,turn.greeted);
     }
 
     const institution=!browseTrack&&institutionalReply(q,knownPrograms,ar,resolve,{hadTrack:exactTracks(q).length>0,allowFunding:!statusGuard(q)&&!applicantGuard(q)});
@@ -239,7 +246,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       return finish(exact.reply,lang,input,turn.greeted);
     }
     let plan=directTrackEvidence.length?{topicChange:!previousTracks.some(t=>t.id===target?.id),actions:[
-      {tool:field==='prerequisites'?'get_track_details':'get_eligibility',ids:[target.id],query:q,followUp:!namedTracks.length}]}:null;
+      {tool:field==='prerequisites'&&!missingTechnical?'get_track_details':'get_eligibility',ids:[target.id],
+        query:missingTechnical?'Who may apply for '+shortTrack(target)+'? Summarize the published applicant audience only.':q,followUp:!namedTracks.length}]}:null;
     if(!plan&&env.AI?.run)try{plan=validateUnderstanding(await run('understanding',plannerMessages(q,state),340),q,state);}
     catch{trace.understandingFailure='provider_error';}
     trace.context={pending:state.pending,topicChange:plan?.topicChange??null};
@@ -341,7 +349,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         const scope=uniq(targets.map(e=>e.program??e)).filter(isProgram);
         const topic=action.topic||action.query;
         const listed=catalogSubjectReply(topic,resolve,{subject:topic,programId:scope.length===1?scope[0].id:undefined,
-          overrideScope:true,language:lang});
+          overrideScope:true,language:lang,registrationNote:false});
         if(listed?.trackList&&scope.length<=1)reply=listed;
       }
       if(!reply){
@@ -389,25 +397,29 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           if(tool==='get_eligibility')evidence=evidence.filter(e=>targets.length===1&&
             (isTrack(targets[0])?e.trackId===targets[0].id:e.programId===targets[0].id)&&
             /faq|requirement|eligib|terms|prerequis|audience/iu.test(e.factType));
-          const seen=new Set();
-          let budget=9500;
-          evidence=evidence.flatMap(e=>{
-            const size=new TextEncoder().encode(JSON.stringify(e)).length;
-            if(size>budget||seen.has(e.chunkId))return [];
-            seen.add(e.chunkId);budget-=size;return [{...e,id:'S'+seen.size}];
-          });
+          const packStarted=performance.now();
+          const originalEvidence=evidence;
+          evidence=packEvidence(originalEvidence,{query:retrievalQuery,tool,targets});
+          // Old objects with exact quotes are accepted only against served
+          // evidence cards, never against unselected corpus content.
+          const localTime=()=>{trace.stages.local_validation_ms=(trace.stages.local_validation_ms??0)+Math.round(performance.now()-packStarted);};
           diag.evidence=evidence.map(e=>({chunk:e.chunkId,program:e.programId,track:e.trackId,fact:e.factType}));
-          diag.contextBytes=9500-budget;
           diag.confidenceSignals={evidenceCount:evidence.length,
             targetCount:targets.length,coveredTargetCount:targets.filter(e=>evidence.some(x=>isTrack(e)?x.trackId===e.id:x.programId===e.id)).length,
             agreeingCandidates:hits.filter(h=>Number.isFinite(h.dense_rank)&&Number.isFinite(h.sparse_rank)).length,
             maxDenseSimilarity:hits.reduce((v,h)=>typeof h.dense_score==='number'?(v==null?h.dense_score:Math.max(v,h.dense_score)):v,null),
             freshness:'no_live_registration_source',reranker:'not_enabled'};
-          const gen=await run('generation',generationMessages(action.followUp?retrievalQuery:q,evidence,lang,tool,{followUp:action.followUp}),560);
+          const composedQuestion=missingTechnical?action.query:action.followUp?retrievalQuery:q;
+          const prompt=generationMessages(composedQuestion,evidence,lang,tool,{followUp:action.followUp});
+          trace.composeBytes=(trace.composeBytes??0)+new TextEncoder().encode(JSON.stringify(prompt)).length;
+          localTime();
+          const gen=evidence.length?await run('generation',prompt,330):null;
+          const checkStarted=performance.now();
           const v=validateClaims(gen,evidence,{tool,lang});
+          trace.stages.local_validation_ms=(trace.stages.local_validation_ms??0)+Math.round(performance.now()-checkStarted);
           let verified=[];
           if(v.pending?.length&&trace.calls.verification===0){
-            try{verified=verifiedTranslations(await run('verification',verificationMessages(q,v.pending),75),v.pending);}
+            try{verified=verifiedTranslations(await run('verification',verificationMessages(composedQuestion,v.pending),75),v.pending);}
             catch{diag.verificationFailure='provider_error';}
           }
           v.accepted.push(...verified);
@@ -425,6 +437,12 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
               if(ids.length<=2)targets=ids.map(entity).filter(Boolean);
             }
           }else if(v.failures.includes('invalid_answer_schema'))reply=missing(ar,'invalid_generation');
+        }
+        if(missingTechnical){
+          reply={answer:[noTechnical,...(!reply||reply.refused?[]:[
+            textFor(ar,'مين يقدر يقدم حسب الـpopup:','Who may apply, according to the popup:')+'\n'+reply.answer])].join('\n\n'),
+            selection:target.id,sources:[{title:shortTrack(target),url:resolve(target.url)}],refused:false,
+            disposition:reply&&!reply.refused?'field_not_documented_with_eligibility':'field_not_documented'};
         }
         if(!reply)reply=missing(ar,failed?'temporary_system_failure':'insufficient_evidence');
         if(tool==='get_eligibility'&&reply.refused&&targets.length===1){

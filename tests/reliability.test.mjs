@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
 import {validateUnderstanding,parseState} from '../src/chat/reliability/understanding.mjs';
-import {selectEvidence,validateClaims} from '../src/chat/reliability/evidence.mjs';
-import {registrationFact} from '../src/chat/reliability/facts.mjs';
+import {selectEvidence,validateClaims,packEvidence} from '../src/chat/reliability/evidence.mjs';
+import {registrationFact,trackFacts} from '../src/chat/reliability/facts.mjs';
 import {tracks,programList,entity} from '../src/chat/semantic/entities.mjs';
 import {Retriever} from '../src/chat/baseline/retrieval.mjs';
 import {corpus} from '../src/chat/baseline/cloudflare.mjs';
@@ -129,11 +129,8 @@ test('valid URL alone never passes. Reject invented amounts, polarity, contact a
  for(const [text,quote] of attempts)assert.equal(validateClaims({status:'supported',claims:[{text,quote,source:'S1'}]},sources).accepted.length,0,text);
 });
 test('validated PCB evidence survives without unsupported claims or literal Markdown email',async()=>{
- const {data,trace}=await ask({question:'Explain PCB fabrication'},{plans:plan('find_official_service',{query:'PCB fabrication'}),answer:{status:'supported',claims:[
-  {text:'PCB fabrication includes prototype design and assembly.',quote:'PCB fabrication includes prototype design and assembly.',source:'S1'},
-  {text:'Contact PCB@nti.sci.eg.',quote:'Contact PCB@nti.sci.eg.',source:'S1'},
-  {text:'PCB enrollment is open now.',quote:'PCB fabrication includes prototype design and assembly.',source:'S1'}
- ]}});
+ const {data,trace}=await ask({question:'Explain PCB fabrication'},{plans:plan('find_official_service',{query:'PCB fabrication'}),answer:{claims:[['E1','PCB fabrication includes prototype design and assembly.'],
+   ['E2','Contact PCB@nti.sci.eg.'],['E1','PCB enrollment is open now.']]}});
  assert.match(data.answer,/prototype design/);assert.doesNotMatch(data.answer,/open now|mailto:/);
  assert.equal(data.disposition,'partially_supported');
  assert.deepEqual(data.contacts,['PCB@nti.sci.eg']);
@@ -206,7 +203,7 @@ test('one bounded corrective pass can recover scoped evidence',async()=>{
  let n=0;const asks=[];
  const rr={retrieve:async(q,o)=>{asks.push([q,o.mode]);n++;return result(n===1?[]:[pcb]);}};
  const {data,trace}=await ask({question:'عمل لوحة PCB',lang:'en'},{plans:plan('find_official_service',{query:'printed board'}),rr,answer:{status:'supported',claims:[{
-  text:'PCB fabrication includes prototype design and assembly.',quote:'PCB fabrication includes prototype design and assembly.',source:'S1'
+  text:'PCB fabrication includes prototype design and assembly.',quote:'PCB fabrication includes prototype design and assembly.',source:'E1'
  }]}});
  assert.equal(data.refused,false);
  assert.deepEqual(asks,[['printed board',undefined],['عمل لوحة PCB','sparse']]);
@@ -283,9 +280,9 @@ test('short topic and explicit catalog query share the same grounded branch',asy
 test('cross-lingual service claims are dynamically grounded and never replaced by a raw quote',async()=>{
  const lab={...pcb,url:nti+'/labs.html',title:'Measurements Lab',text:'The institute performs measurements and tests for companies.'};
  const plans=plan('find_official_service',{query:'measurements tests for companies'});
- const answer={status:'supported',claims:[
-   {text:'المعهد بيعمل قياسات واختبارات للشركات.',quote:lab.text,source:'S1'},
-   {text:'المعهد بيوفر تدريب متخصص للشركات.',quote:lab.text,source:'S1'}
+ const answer={claims:[
+   ['E1','المعهد بيعمل قياسات واختبارات للشركات.'],
+   ['E1','المعهد بيوفر تدريب متخصص للشركات.']
  ]};
  const rr={retrieve:async()=>result([lab])};
  const yes=await ask({question:'المعمل بيساعد الشركات في إيه؟'},{plans,answer,verification:{supported:[1]},rr});
@@ -305,7 +302,7 @@ test('exact prerequisites use a verified scoped record and uniquely resolved dur
    const row=JSON.parse(messages[1].content).sources[0];
    assert.match(row.text,/Computing and Artificial Intelligence/);
    assert.equal(row.trackId,tr.id);
-   return {status:'supported',claims:[{text:'Computing and Artificial Intelligence graduates are listed.',quote:'Computing and Artificial Intelligence.',source:'S1'}]};
+   return {status:'supported',claims:[{text:'Computing and Artificial Intelligence graduates are listed.',quote:'Computing and Artificial Intelligence.',source:'E1'}]};
  };
  const first=await ask({question:'What are the entry requirements for Agentic AI Developer?'},{answer,verification:{supported:[1]}});
  assert.equal(first.trace.calls.understanding,0);assert.equal(first.trace.calls.generation,1);
@@ -349,8 +346,48 @@ test('published technical prerequisites are isolated from who may apply',async()
    assert.match(row.text,/CCNA/);
    assert.match(row.text,/Linux/);
    assert.doesNotMatch(row.text,/graduates|graduates of|audience|eligibility/i);
-   return {status:'supported',claims:[{text:'CCNA is listed.',quote:'prerequisites: CCNA.',source:'S1'}]};
+   return {claims:[[row.id,'CCNA and fundamentals of Linux and cloud concepts are listed.']]};
  };
  const result=await ask({question:'What are the prerequisites for Cloud DevOps Accelerator (D001)?'},{answer,verification:{supported:[1]}});
  assert.match(result.data.answer,/CCNA/);assert.match(result.data.sources[0].url,/#track-5301$/);
+});
+
+test('packed comparison keeps both programs on budget and rejects bad evidence IDs',()=>{
+ const rows=[hire,creativa].flatMap((p,i)=>Array.from({length:7},(_,n)=>({
+  chunkId:p.id+n,programId:p.id,title:p.name,url:nti+p.overview,factType:'overview',
+  text:i?'The initiative prepares the Egyptian youth for the freelancing market. '+'In-campus training at selected innovation hubs. '.repeat(n+1):
+         'The programme provides training and practical experience at industry partners. '+'A technical training programme provides training for university graduates. '.repeat(n+1)
+ })));
+ const packed=packEvidence(rows,{query:'compare programs training objectives and audience',tool:'compare_tracks',targets:[hire,creativa]});
+ assert.ok(packed.length>=2);assert.equal(packed[0].programId,hire.id);assert.equal(packed[1].programId,creativa.id);
+ const result=validateClaims({claims:[[packed[0].id,'The programme provides practical experience at industry partners.'],
+    ['E99','The other programme guarantees employment.']]},packed,{tool:'compare_tracks',lang:'en'});
+ assert.equal(result.accepted.length,1);assert.deepEqual(result.failures,['invalid_evidence_id']);
+ assert.ok(packed.reduce((n,r)=>n+Buffer.byteLength(r.text)+95,0)<=4100);
+});
+
+test('when technical prerequisites are absent, only adjacent audience is generated and clearly labeled',async()=>{
+ const result=await ask({question:'What are the prerequisites for Agentic AI Developer?'},{answer:messages=>{
+  const data=JSON.parse(messages[1].content);
+  assert.match(data.question,/Who may apply/);
+  assert.ok(data.sources.some(x=>/eligibility:/.test(x.text)));
+  const row=data.sources.find(x=>/Computing and Artificial Intelligence/.test(x.text));
+  return {claims:[[row.id,'Graduates in Computing and Artificial Intelligence are among those who may apply.']]};
+ },verification:{supported:[1]}});
+ assert.equal(result.data.disposition,'field_not_documented_with_eligibility');
+ assert.match(result.data.answer,/does not list explicit technical prerequisites/);
+ assert.match(result.data.answer,/Who may apply, according to the popup/);
+ assert.match(result.data.answer,/Graduates in Computing/);
+ assert.match(result.data.sources[0].url,/#track-5517$/);
+ assert.equal(result.trace.calls.understanding,0);
+});
+
+test('multi-part popup evidence does not blend module scopes or omit optional wording',()=>{
+ const t=tracks.find(t=>/Machine Learning for Data Analysis/i.test(t.title));
+ const rows=trackFacts(t,'prerequisites');
+ assert.ok(rows.length>=2);
+ assert.ok(rows.every(row=>row.factType==='prerequisites'));
+ assert.ok(rows.some(row=>/optional/iu.test(row.text)));
+ assert.ok(rows.some(row=>/Section:/u.test(row.text)));
+ assert.equal(new Set(rows.map(row=>row.url)).size,1);
 });

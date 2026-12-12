@@ -80,7 +80,7 @@ export function programOnlyFollowUp(question){
   return ids.size===1&&rawTerms(text.replace(/^و(?=في\b|في\s)/u,'')).length===0?[...ids][0]:null;
 }
 
-export function catalogSubjectReply(question,resolve,{subject,programId,discovery=false,overrideScope=false,language}={}){
+export function catalogSubjectReply(question,resolve,{subject,programId,discovery=false,overrideScope=false,language,registrationNote=true}={}){
   const t=norm(question), ar=language?language==='ar':/\p{Script=Arabic}/u.test(t);
   if(details.test(t)||/\b[DEINSW]\d{3}\b/i.test(t))return null;
   const {ids,text}=scope(question,t);
@@ -111,9 +111,9 @@ export function catalogSubjectReply(question,resolve,{subject,programId,discover
     selection:'',sources:[],catalogNoMatch:true
   };
   const intro=ar?'دي المسارات المطابقة لسؤالك، حسب البرنامج:':'Matching tracks, grouped by program:';
-  const note=ar?'وجود مسار في القائمة مش معناه إن التقديم مفتوح دلوقتي.':'A track being listed does not mean registration is currently open.';
+  const note=registrationNote?(ar?'وجود مسار في القائمة مش معناه إن التقديم مفتوح دلوقتي.':'A track being listed does not mean registration is currently open.') : '';
   return {
-    answer:[intro,...groups.map(g=>g.name+'\n'+g.tracks.map(t=>'- '+t.title).join('\n')),note].join('\n\n'),
+    answer:[intro,...groups.map(g=>g.name+'\n'+g.tracks.map(t=>'- '+t.title).join('\n')),note].filter(Boolean).join('\n\n'),
     trackList:{intro,note,groups},
     sources:groups.flatMap(g=>g.tracks.map(t=>({title:g.name+' · '+t.title,url:t.url}))).filter(s=>s.url),
     selection:''

@@ -58,8 +58,12 @@ def classify(heading):
 def sections(text):
     headers=list(re.finditer(r'(?m)^\s*#{1,6}[ \t]+([^\n]+)',text))
     out=[]
+    part=None
     for i,h in enumerate(headers):
-        kind=classify(h[1])
+        head=' '.join(h[1].split())
+        if re.match(r'^(?:(?:technical|career|soft skills)\s+)?(?:part|module)\s*(?:[0-9]+|[ivxlcdm]+)\b',head,re.I):
+            part=head
+        kind=classify(head)
         if not kind:
             continue
         start=h.end()
@@ -75,7 +79,7 @@ def sections(text):
                 lines[-1] += " " + clean
             else:
                 lines.append(clean)
-        if lines:out.append({'kind':kind,'lines':lines})
+        if lines:out.append({'kind':kind,'lines':lines,**({'part':part} if part else {})})
     return out
 
 def asset_for(url):

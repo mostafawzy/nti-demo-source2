@@ -50,8 +50,8 @@ export function listCatalog(entities,ar,resolve,{filteredTracks=null}={}){
   const groups=programs.map(p=>({name:label(p),tracks:listed.filter(t=>t.program.id===p.id).map(t=>({title:shortTrack(t),url:resolve(t.url)}))})).filter(g=>g.tracks.length);
   if(!groups.length)return null;
   const intro=filteredTracks?(ar?'دي المسارات المطابقة، حسب البرنامج:':'Matching tracks by program:'):(ar?'دي كل المسارات المدرجة للبرنامج:':'All listed tracks for the selected program:');
-  const note=ar?'الإدراج في الكتالوج مش تأكيد إن التقديم مفتوح.':'Listing in the catalog does not confirm open registration.';
-  return {answer:[intro,...groups.map(g=>g.name+'\n'+g.tracks.map(t=>'- '+t.title).join('\n')),note].join('\n\n'),trackList:{intro,groups,note},
+  const note='';
+  return {answer:[intro,...groups.map(g=>g.name+'\n'+g.tracks.map(t=>'- '+t.title).join('\n')),note].filter(Boolean).join('\n\n'),trackList:{intro,groups,note},
     sources:groups.flatMap(g=>g.tracks),selection:entities.length===1?entities[0].id:'',refused:false};
 }
 
@@ -109,9 +109,14 @@ export function trackFacts(track,field){
   if(!isTrack(track))return [];
   const common={chunkId:track.id+':'+field,title:shortTrack(track),inline_title:shortTrack(track),
     url:official(track.url),programId:track.program.id,trackId:track.id,entityType:'track',verification:'published_snapshot'};
-  if(field==='requirements'||field==='prerequisites'){
-    const rows=(requirements[track.id]??[]).filter(g=>field!=='prerequisites'||g.kind==='prerequisites').flatMap(group=>group.lines.map(line=>group.kind+': '+line.trim().replace(/^[-*+]\s*/u,'')));
-    if(rows.length)return [{...common,id:'S1',text:rows.join('\n'),factType:field}];
+  if(['requirements','prerequisites','eligibility'].includes(field)){
+    const groups=(requirements[track.id]??[]).filter(g=>field==='requirements'||g.kind===field||
+      field==='eligibility'&&g.kind==='audience');
+    return groups.map((g,i)=>{
+      const lines=g.lines.map(line=>g.kind+': '+line.trim().replace(/^[-*+]\s*/u,''));
+      return {...common,chunkId:common.chunkId+':'+i,id:'S'+(i+1),
+        text:[g.part?'Section: '+g.part:'',...lines].filter(Boolean).join('\n'),factType:field};
+    }).filter(row=>row.text);
   }
   return [];
 }

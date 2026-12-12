@@ -126,9 +126,14 @@ export function selectEntities(action,input,state){
 export async function callModel(ai,model,messages,maxTokens){
   const raw=await ai.run(model,{messages,stream:false,temperature:0,max_tokens:maxTokens,
     chat_template_kwargs:{enable_thinking:false},response_format:{type:'json_object'}});
-  const candidate=raw?.choices?.[0]?.message?.content??raw?.response;
+  const choice=raw?.choices?.[0]??raw?.result?.choices?.[0];
+  const candidate=choice?.message?.content??raw?.response??raw?.result?.response;
   const content=Array.isArray(candidate)?candidate.filter(x=>x?.type==='text').map(x=>x.text).join(''):candidate;
   const text=typeof content==='string'?content.replace(/<think>[\s\S]*?<\/think>/gu,''):null;
   const payload=content&&typeof content==='object'?content:readJSON(text);
-  return {payload,usage:raw?.usage?{input:raw.usage.prompt_tokens,output:raw.usage.completion_tokens}:undefined};
+  return {payload,format:{
+    status:payload==null?(text?.length?'unparseable_text':'empty'):typeof payload==='object'?'parsed_json':'non_object_json',
+    chars:text?.length??null,
+    finish:['stop','length','content_filter','tool_calls'].includes(choice?.finish_reason)?choice.finish_reason:null},
+    usage:raw?.usage?{input:raw.usage.prompt_tokens,output:raw.usage.completion_tokens}:undefined};
 }
