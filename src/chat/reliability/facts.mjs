@@ -109,9 +109,9 @@ export function trackFacts(track,field){
   if(!isTrack(track))return [];
   const common={chunkId:track.id+':'+field,title:shortTrack(track),inline_title:shortTrack(track),
     url:official(track.url),programId:track.program.id,trackId:track.id,entityType:'track',verification:'published_snapshot'};
-  if(field==='requirements'){
-    const rows=(requirements[track.id]??[]).flatMap(group=>group.lines.map(line=>group.kind+': '+line.trim().replace(/^[-*+]\s*/u,'')));
-    if(rows.length)return [{...common,id:'S1',text:rows.join('\n'),factType:'requirements'}];
+  if(field==='requirements'||field==='prerequisites'){
+    const rows=(requirements[track.id]??[]).filter(g=>field!=='prerequisites'||g.kind==='prerequisites').flatMap(group=>group.lines.map(line=>group.kind+': '+line.trim().replace(/^[-*+]\s*/u,'')));
+    if(rows.length)return [{...common,id:'S1',text:rows.join('\n'),factType:field}];
   }
   return [];
 }

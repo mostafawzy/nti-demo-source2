@@ -10,7 +10,7 @@ import {emailsIn,generationMessages,rankCatalogEvidence,selectEvidence,validateC
 
 import {institutionalReply,programDuration} from './institutional.mjs';
 
-export const VERSION='reliability-v1.5';
+export const VERSION='reliability-v1.5.1';
 const HOST='rag-confidence-experiment.nti-demo-source2.pages.dev';
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const CONTACT='https://www.nti.sci.eg/contact_us.html';
@@ -36,8 +36,9 @@ const applicantGuard=q=>/\b(?:eligib\w*|qualify|previous scholarship|second scho
 const catalogGuard=q=>/\b(?:tracks?|courses?|programs?|catalog)\b|تراك(?:ات)?|مسار(?:ات)?|برامج|كورس(?:ات)?|الدورات/u.test(normalization(q));
 const compound=q=>/\b(?:and|or|versus|vs)\b|(?:^| )او(?: |$)/u.test(withoutNames(q))||(q.match(/[؟?]/gu)?.length??0)>1;
 const durationTerms=/\b(?:duration|how long|how many hours)\b|مده|مدته|مدتها|مدتهم|كام ساعه|قد ايه التدريب/u;
+const prereqTerms=/\b(?:prerequisites?|required skills|prior knowledge|prior experience)\b|متطلبات فنيه|مهارات مطلوبه قبل|خلفيه مطلوبه/u;
 const requirementTerms=/\b(?:prerequisites?|requirements?|entry criteria)\b|شروط|متطلبات/u;
-const trackField=q=>durationTerms.test(normalization(q))?'duration':requirementTerms.test(normalization(q))?'requirements':null;
+const trackField=q=>durationTerms.test(normalization(q))?'duration':prereqTerms.test(normalization(q))?'prerequisites':requirementTerms.test(normalization(q))?'requirements':null;
 const shortFollowUp=(q,field)=>q.trim().split(/\s+/u).length<=7&&(field==='duration'||/^(?:و|طب|and|what about)/iu.test(q));
 const requirementDimension=q=>/\b(?:military|age|nationality|previous|before|work experience|faculty|degree|documents)\b|جيش|عسكريه|السن|العمر|جنسيه|قبل|ثانيه|تانيه|كليه|مستندات/u.test(normalization(q));
 const clarification=(ar,entities=[],tool='clarify',input='')=>({
@@ -213,8 +214,17 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         return finish(duration,lang,input,turn.greeted);
       }
     }
-    const directTrackEvidence=field==='requirements'&&target&&!compound(q)&&!statusGuard(q)&&!requirementDimension(q)
-      ?trackFacts(target,'requirements'):[];
+    const canReadRequirement=['requirements','prerequisites'].includes(field)&&target&&!compound(q)&&!statusGuard(q)&&!requirementDimension(q);
+    const directTrackEvidence=canReadRequirement?trackFacts(target,field):[];
+    if(canReadRequirement&&field==='prerequisites'&&!directTrackEvidence.length){
+      // No technical prerequisite in the track-scoped popup evidence is not
+      // a claim that the track has none, or that its eligibility rules disappear.
+      path='track_field';active=[target];
+      trace.actions.push({tool:'get_track_details',field,entityIds:[target.id],outcome:'field_not_documented'});
+      return finish({answer:textFor(ar,'الـpopup بتاع '+shortTrack(target)+' ما بيذكرش متطلبات فنية مسبقة بشكل صريح.',
+        'The '+shortTrack(target)+' track popup does not list explicit technical prerequisites.'),
+        sources:[{title:shortTrack(target),url:resolve(target.url)}],selection:target.id,refused:false,disposition:'field_not_documented'},lang,input,turn.greeted);
+    }
 
     const institution=!browseTrack&&institutionalReply(q,knownPrograms,ar,resolve,{hadTrack:exactTracks(q).length>0,allowFunding:!statusGuard(q)&&!applicantGuard(q)});
     if(institution){
@@ -229,7 +239,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       return finish(exact.reply,lang,input,turn.greeted);
     }
     let plan=directTrackEvidence.length?{topicChange:!previousTracks.some(t=>t.id===target?.id),actions:[
-      {tool:'get_eligibility',ids:[target.id],query:q,followUp:!namedTracks.length}]}:null;
+      {tool:field==='prerequisites'?'get_track_details':'get_eligibility',ids:[target.id],query:q,followUp:!namedTracks.length}]}:null;
     if(!plan&&env.AI?.run)try{plan=validateUnderstanding(await run('understanding',plannerMessages(q,state),340),q,state);}
     catch{trace.understandingFailure='provider_error';}
     trace.context={pending:state.pending,topicChange:plan?.topicChange??null};
@@ -240,7 +250,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     if(!compound(q)&&!actions.some(a=>a.tool==='get_registration_status')&&(statusGuard(q)||simpleTrackStatus(q))){
       actions=[{tool:'get_registration_status',query:q,ids:[],followUp:actions.some(a=>a.followUp)}];
     }
-    if(!compound(q)&&applicantGuard(q)&&!actions.some(a=>a.tool==='get_eligibility')&&actions.every(a=>a.tool==='search_knowledge')){
+    if(field!=='prerequisites'&&!compound(q)&&applicantGuard(q)&&!actions.some(a=>a.tool==='get_eligibility')&&actions.every(a=>a.tool==='search_knowledge')){
       actions=[{tool:'get_eligibility',query:q,ids:[],followUp:actions.some(a=>a.followUp)}];
     }
     const result=[];
@@ -289,7 +299,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         const p=lookupLocation(action.followUp?action.query:q,ar,resolve);
         if(p){reply=p.reply;diag.evidenceId=p.fact.id;}
       }
-      else if(tool==='get_track_details'&&targets.length===1&&isTrack(targets[0])&&!/\b(?:duration|cover|syllabus|curriculum|cost|length|prerequisites?|hours?|requirements)\b|مدته|مده|محتوي|شروط|رسوم|بفلوس|كام ساعه/u.test(normalization(q))&&!action.followUp){
+      else if(tool==='get_track_details'&&!directTrackEvidence.length&&targets.length===1&&isTrack(targets[0])&&!/\b(?:duration|cover|syllabus|curriculum|cost|length|prerequisites?|hours?|requirements)\b|مدته|مده|محتوي|شروط|رسوم|بفلوس|كام ساعه/u.test(normalization(q))&&!action.followUp){
         const tr=targets[0];reply={answer:shortTrack(tr)+' · '+label(tr.program),sources:[{title:shortTrack(tr),url:resolve(tr.url)}],selection:tr.id,refused:false};
       }
       else if(tool==='list_program_tracks'){
@@ -363,7 +373,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             candidates=[...candidates,...conceptScope(retry.hits??[])];
             scopedEvidence=selectEvidence(candidates,scope,undefined,{diversity:tool==='find_official_service'});
           }
-          return {candidates,scopedEvidence:scopedEvidence.slice(0,comparison?3:7),failed:rr.result_status==='degraded_empty'};
+          return {candidates,scopedEvidence:scopedEvidence.slice(0,comparison?3:tool==='find_official_service'?5:6),failed:rr.result_status==='degraded_empty'};
         }));
         trace.stages.retrieval_ms=(trace.stages.retrieval_ms??0)+Math.round(performance.now()-retrievalStart);
         for(const foundScope of foundScopes){
@@ -393,7 +403,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             agreeingCandidates:hits.filter(h=>Number.isFinite(h.dense_rank)&&Number.isFinite(h.sparse_rank)).length,
             maxDenseSimilarity:hits.reduce((v,h)=>typeof h.dense_score==='number'?(v==null?h.dense_score:Math.max(v,h.dense_score)):v,null),
             freshness:'no_live_registration_source',reranker:'not_enabled'};
-          const gen=await run('generation',generationMessages(action.followUp?retrievalQuery:q,evidence,lang,tool,{followUp:action.followUp}),390);
+          const gen=await run('generation',generationMessages(action.followUp?retrievalQuery:q,evidence,lang,tool,{followUp:action.followUp}),560);
           const v=validateClaims(gen,evidence,{tool,lang});
           let verified=[];
           if(v.pending?.length&&trace.calls.verification===0){

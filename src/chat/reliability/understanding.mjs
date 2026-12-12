@@ -74,7 +74,12 @@ export function plannerMessages(input,state){
 export function readJSON(text,max=12000){
   if(typeof text!=='string'||text.length>max)return null;
   const body=text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/gi,'').trim();
-  try{return JSON.parse(body);}catch{return null;}
+  try{return JSON.parse(body);}catch{}
+  // Some provider responses wrap the JSON in prose/fences. Recover a complete
+  // object only; incomplete or invalid objects are still rejected by the schema.
+  const first=body.indexOf('{'),last=body.lastIndexOf('}');
+  if(first<0||last<=first)return null;
+  try{return JSON.parse(body.slice(first,last+1));}catch{return null;}
 }
 
 export function validateUnderstanding(raw,input,state){
@@ -121,7 +126,8 @@ export function selectEntities(action,input,state){
 export async function callModel(ai,model,messages,maxTokens){
   const raw=await ai.run(model,{messages,stream:false,temperature:0,max_tokens:maxTokens,
     chat_template_kwargs:{enable_thinking:false},response_format:{type:'json_object'}});
-  const content=raw?.choices?.[0]?.message?.content??raw?.response;
+  const candidate=raw?.choices?.[0]?.message?.content??raw?.response;
+  const content=Array.isArray(candidate)?candidate.filter(x=>x?.type==='text').map(x=>x.text).join(''):candidate;
   const text=typeof content==='string'?content.replace(/<think>[\s\S]*?<\/think>/gu,''):null;
   const payload=content&&typeof content==='object'?content:readJSON(text);
   return {payload,usage:raw?.usage?{input:raw.usage.prompt_tokens,output:raw.usage.completion_tokens}:undefined};

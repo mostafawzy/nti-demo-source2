@@ -307,7 +307,7 @@ test('exact prerequisites use a verified scoped record and uniquely resolved dur
    assert.equal(row.trackId,tr.id);
    return {status:'supported',claims:[{text:'Computing and Artificial Intelligence graduates are listed.',quote:'Computing and Artificial Intelligence.',source:'S1'}]};
  };
- const first=await ask({question:'What are the prerequisites for Agentic AI Developer?'},{answer,verification:{supported:[1]}});
+ const first=await ask({question:'What are the entry requirements for Agentic AI Developer?'},{answer,verification:{supported:[1]}});
  assert.equal(first.trace.calls.understanding,0);assert.equal(first.trace.calls.generation,1);
  assert.equal(first.data.sources[0].url,tr.url);
  const second=await ask({question:'ومدة التدريب كام؟',state:first.data.state},{bindings:{}});
@@ -332,4 +332,25 @@ test('multi-program comparisons reuse one embedding, preserve independent scope 
  assert.equal(embedded,1);
  assert.equal(reply.trace.actions[0].retrieval.length,2);
  assert.equal(reply.data.sources.length,2);
+});
+test('missing technical prerequisites never substitute an eligibility list and keep the track in context',async()=>{
+ const first=await ask({question:'What are the prerequisites for Agentic AI Developer?'},{bindings:{}});
+ assert.equal(first.data.disposition,'field_not_documented');
+ assert.match(first.data.answer,/does not list explicit technical prerequisites/);
+ assert.doesNotMatch(first.data.answer,/graduates|faculty/i);
+ assert.match(first.data.sources[0].url,/#track-5517$/);
+ const second=await ask({question:'ومدة التدريب كام؟',state:first.data.state},{bindings:{}});
+ assert.match(second.data.answer,/294 ساعة/);
+ assert.match(second.data.sources[0].url,/#track-5517$/);
+});
+test('published technical prerequisites are isolated from who may apply',async()=>{
+ const answer=messages=>{
+   const row=JSON.parse(messages[1].content).sources[0];
+   assert.match(row.text,/CCNA/);
+   assert.match(row.text,/Linux/);
+   assert.doesNotMatch(row.text,/graduates|graduates of|audience|eligibility/i);
+   return {status:'supported',claims:[{text:'CCNA is listed.',quote:'prerequisites: CCNA.',source:'S1'}]};
+ };
+ const result=await ask({question:'What are the prerequisites for Cloud DevOps Accelerator (D001)?'},{answer,verification:{supported:[1]}});
+ assert.match(result.data.answer,/CCNA/);assert.match(result.data.sources[0].url,/#track-5301$/);
 });

@@ -49,7 +49,7 @@ def classify(heading):
     t=' '.join(re.sub(r'[^\w]+',' ',heading.casefold()).split())
     if re.fullmatch(r'(?:who may apply|who can apply|who should apply|eligibility(?: criteria| requirements)?|admission (?:requirements|criteria)|entry (?:requirements|criteria)|applicant requirements|who is eligible|شروط التقديم|شروط القبول|الفئات المؤهلة)',t):
         return 'eligibility'
-    if re.fullmatch(r'(?:(?:module|track|course|technical) )?(?:pre ?requisites?|pre ?requisite requirements)',t):
+    if re.fullmatch(r'(?:(?:module|track|course|technical) )?(?:pre ?requisites?|pre ?requisite requirements|required knowledge|required skills|prior knowledge|prior experience|متطلبات فنية مسبقة)',t):
         return 'prerequisites'
     if re.fullmatch(r'(?:target(?:ed)? (?:audienc[ea]|participants)|intended audience)',t):
         return 'audience'
@@ -153,6 +153,14 @@ def main():
                 if not f:continue
                 html=f.read_text(encoding='utf-8')
                 flat=VisibleText(scope);flat.feed(html)
+                # HireReady's public popup loads the track-specific technical
+                # module plus the shared career-development component.
+                if urlparse(track['url']).path == '/dey/courses4m.php':
+                    career = DIST / 'dey/pages/modules/careerDev4m.html'
+                    if career.is_file():
+                        part_two = VisibleText()
+                        part_two.feed(career.read_text(encoding='utf-8'))
+                        flat.parts.extend(['\n', *part_two.parts])
                 text=''.join(flat.parts)
                 identity='/'.join((pid,cid,tid))
                 spans=sections(text)
@@ -161,7 +169,9 @@ def main():
                 lines=[' '.join(line.split()) for line in text.splitlines()]
                 cleaned='\n'.join(line for line in lines if line)
                 if cleaned:
-                    snapshots[identity]=cleaned[:24000]
+                    clipped = cleaned[:24000]
+                    remaining = [line for line in lines if line.startswith('### ') and 'duration' in line.lower() and line not in clipped]
+                    snapshots[identity]=clipped+('\n'+'\n'.join(remaining) if remaining else '')
     out=ROOT/'src/chat/generated-track-requirements.json'
     out.write_text(json.dumps(records,ensure_ascii=False,separators=(',',':'))+'\n')
     (out.parent/'generated-track-snapshots.json').write_text(json.dumps(snapshots,ensure_ascii=False,separators=(',',':'))+'\n')
