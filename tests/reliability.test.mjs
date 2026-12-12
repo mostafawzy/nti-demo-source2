@@ -516,3 +516,50 @@ test('colloquial difference request takes the comparison path despite a knowledg
  assert.equal(data.data.sources.length,2);
  assert.match(data.data.answer,/مين بيستهدف/);
 });
+
+test('a service cited beside an unsupported scholarship never confirms a course',async()=>{
+ const facility={title:'Calibration and Measurements Laboratory',url:nti+'/calibration.html',text:
+  'The Calibration and Measurements Laboratory performs equipment calibration and measurements for institutions.',
+  metadata:{program_type:'laboratory'},chunk_id:'fixture-lab'};
+ const plans=plan('find_official_service',{query:'calibration measurements',topic:'calibration'});
+ const rr={payloads:[facility],retrieve:async()=>result([facility])};
+ const r=await ask({question:'كورس Calibration موجود في منح إيه؟'},{plans,rr,answer:m=>{
+   const card=JSON.parse(m[1].content).sources.find(x=>x.entityType==='facility');
+   assert.ok(card);
+   return {claims:[[card.id,'يوجد برنامج تدريبي خاص للمعايرة.'],[card.id,'المعمل بيقدم خدمات معايرة وقياسات.']]};
+ },verification:{supported:[1]}});
+ assert.equal(r.data.disposition,'partially_supported');
+ assert.match(r.data.answer,/ما لقيتش دليل رسمي/);
+ assert.match(r.data.answer,/خدمات معايرة/);
+ assert.doesNotMatch(r.data.answer,/يوجد برنامج تدريبي/);
+ assert.equal(r.data.sources[0].url,facility.url);
+ assert.equal(r.trace.actions[0].tool,'search_catalog');
+});
+
+test('bare technical acronym preserves Arabic conversation language but explicit English stays English',async()=>{
+ const state={ids:[],turns:[{user:'ممكن أعرف الخدمات؟',assistant:'تقدر تسألني عن الخدمات الفنية.'}]};
+ const facility={title:'Measurements Lab',url:nti+'/labs.html',text:'This lab provides industrial laboratory tests.',
+   metadata:{program_type:'laboratory'},chunk_id:'fixture-lang'};
+ const opts={plans:plan('find_official_service',{query:'laboratory tests'}),rr:{retrieve:async()=>result([facility])},answer:{claims:[]}};
+ const r=await ask({question:'PCB',state},opts);
+ assert.equal(r.trace.language,'ar');assert.equal(r.trace.languageInherited,true);
+ const eng=await ask({question:'Could you explain PCB fabrication?',state},opts);
+ assert.equal(eng.trace.language,'en');
+});
+
+test('an explicit contextual content question uses the selected track snapshot before planning or search',async()=>{
+ const d=tracks.find(t=>t.code==='I016');
+ const test=await ask({question:'What does this track cover?',selection:d.id,browseTracks:true,
+   state:{ids:[d.id],turns:[{user:d.title,assistant:d.title}]}},{
+   rr:{retrieve:async()=>assert.fail('no retrieval on the selected curriculum')},
+   answer:m=>{
+     const cards=JSON.parse(m[1].content).sources;
+     assert.ok(cards.every(x=>x.trackId===d.id));
+     const source=cards.find(x=>x.text.includes('Python for Data Engineering'));
+     assert.ok(source);
+     return {claims:[[source.id,'Modules include Python for Data Engineering and SQL.']]};
+   },verification:{supported:[1]}});
+ assert.equal(test.trace.calls.understanding,0);
+ assert.equal(test.trace.calls.generation,1);
+ assert.equal(test.data.sources[0].url,d.url);
+});

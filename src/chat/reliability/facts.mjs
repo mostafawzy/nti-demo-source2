@@ -130,6 +130,23 @@ export function publishedAudienceLines(track){
     .filter(x=>x&&!/^graduates of\s*:?[\s]*$/iu.test(x)))];
 }
 
+export function trackCurriculumEvidence(track){
+  if(!isTrack(track))return [];
+  const url=official(track.url);
+  if(!url)return [];
+  const parts=String(snapshots[track.id]??'').split(/(?=^#{1,6}\s)/mu);
+  const curriculum=parts.filter(p=>/^#{1,6}\s*(?:course |track |module |technical )?(?:contents?|curriculum|syllabus|modules?|learning objectives)(?:[\s:\-]|$)/iu.test(p));
+  const lines=curriculum.flatMap(x=>x.split('\n').map(s=>s.trim()).filter(s=>s&&!s.startsWith('#')));
+  if(!lines.length)return [];
+  const modules=lines.map(l=>l.replace(/^[-*+]\s*/u,'')).filter(l=>/^module\s+[0-9ivx]+\b/iu.test(l));
+  const payload=modules.length>=2?modules.slice(0,18):lines.slice(0,24);
+  const chunks=[];
+  for(let i=0;i<payload.length;i+=5)chunks.push({chunkId:track.id+':curriculum:'+i,id:'S'+(chunks.length+1),
+    title:shortTrack(track),inline_title:shortTrack(track),url,programId:track.program.id,trackId:track.id,
+    entityType:'track',factType:'curriculum',text:payload.slice(i,i+5).join(' • '),verification:'published_snapshot'});
+  return chunks;
+}
+
 // Read exact durations only from the official, track-scoped popup headings;
 // do not infer a course total from a component or borrow another track's hours.
 export function trackDuration(track,ar,resolve){

@@ -1,0 +1,548 @@
+[
+  {
+    "id": 1,
+    "kind": "vendor",
+    "question": "عايزة اخد كورس سيسكو او هواوي ما المتاح",
+    "baseline": "PASS"
+  },
+  {
+    "id": 2,
+    "kind": "pcb",
+    "question": "اريد عمل دائرة الكترونية مطبوعة PCB",
+    "baseline": "PASS"
+  },
+  {
+    "id": 3,
+    "kind": "location",
+    "question": "اين يقع مقر كريتيفا المنوفية",
+    "baseline": "PASS"
+  },
+  {
+    "id": 4,
+    "kind": "funding",
+    "question": "هل الكورسات بفلوس",
+    "baseline": "PASS"
+  },
+  {
+    "id": 5,
+    "kind": "status",
+    "question": "هل متاح تراك Odoo",
+    "baseline": "PASS"
+  },
+  {
+    "id": 6,
+    "kind": "eligibility",
+    "question": "اخدت منحة من قبل هل في فرصة احصل علي منحة ثانية",
+    "baseline": "PASS"
+  },
+  {
+    "id": 7,
+    "kind": "schedule",
+    "question": "امتى التسجيل هيفتح؟",
+    "baseline": "PASS"
+  },
+  {
+    "id": 8,
+    "kind": "apply",
+    "question": "عايزه اقدم ف ال nti",
+    "baseline": "PASS"
+  },
+  {
+    "id": 9,
+    "kind": "advisor",
+    "question": "رشحلي تراك",
+    "baseline": "DEFERRED"
+  },
+  {
+    "id": 10,
+    "kind": "advisor_follow",
+    "question": "ولا بايثون",
+    "baseline": "DEFERRED"
+  },
+  {
+    "id": 11,
+    "kind": "advisor_ai",
+    "question": "انا خريج اداب رشحلي تراك ai",
+    "baseline": "DEFERRED"
+  },
+  {
+    "id": 12,
+    "kind": "ai_scope",
+    "question": "ai tracks in hire ready",
+    "baseline": "PASS"
+  },
+  {
+    "id": 13,
+    "kind": "ai_scope",
+    "question": "ai track in hire ready",
+    "baseline": "PASS"
+  },
+  {
+    "id": 14,
+    "kind": "policy",
+    "question": "هل ممكن حد عنده جيش يدخل hire ready",
+    "baseline": "PASS"
+  },
+  {
+    "id": 15,
+    "kind": "cadence",
+    "question": "Hire ready بيفتح كل قد اي",
+    "baseline": "PASS"
+  },
+  {
+    "id": 16,
+    "kind": "all_hire",
+    "question": "hire ready tracks",
+    "baseline": "PASS"
+  },
+  {
+    "id": 17,
+    "kind": "all_hire",
+    "question": "برامج hire ready",
+    "baseline": "PASS"
+  },
+  {
+    "id": 18,
+    "kind": "programs",
+    "question": "البرامج المتاحة",
+    "baseline": "PASS"
+  },
+  {
+    "id": 19,
+    "kind": "career",
+    "question": "ايه التراكات المناسبة لحد عايز يشتغل Data Engineer؟",
+    "baseline": "PASS"
+  },
+  {
+    "id": 20,
+    "kind": "devops",
+    "question": "تراك devops",
+    "baseline": "PASS"
+  },
+  {
+    "id": 21,
+    "kind": "pcb",
+    "question": "عمل دائرة pcb",
+    "baseline": "PASS"
+  },
+  {
+    "id": 22,
+    "kind": "catalog",
+    "question": "machine learning track",
+    "baseline": "PASS"
+  },
+  {
+    "id": 23,
+    "kind": "summer",
+    "question": "summer training courses",
+    "baseline": "PASS"
+  },
+  {
+    "id": 24,
+    "kind": "career",
+    "question": "عايز اتعلم cloud computing",
+    "baseline": "PASS"
+  },
+  {
+    "id": 25,
+    "kind": "ai",
+    "question": "عايز تراكات ليها علاقة بالذكاء الاصطناعي",
+    "baseline": "PASS"
+  },
+  {
+    "id": 26,
+    "kind": "catalog",
+    "question": "security",
+    "baseline": "PASS"
+  },
+  {
+    "id": 27,
+    "kind": "catalog",
+    "question": "كورسات security",
+    "baseline": "PASS"
+  },
+  {
+    "id": 28,
+    "kind": "catalog",
+    "question": "كورسات network",
+    "baseline": "PASS"
+  },
+  {
+    "id": 29,
+    "kind": "catalog",
+    "question": "network tracks",
+    "baseline": "PASS"
+  },
+  {
+    "id": 30,
+    "kind": "devops",
+    "question": "devops tracks",
+    "baseline": "PASS"
+  },
+  {
+    "id": 31,
+    "kind": "ai",
+    "question": "تراكات ال ai",
+    "baseline": "PASS"
+  },
+  {
+    "id": 32,
+    "kind": "catalog",
+    "question": "تراكات cloud",
+    "baseline": "PASS"
+  },
+  {
+    "id": 33,
+    "kind": "catalog",
+    "question": "ai in business",
+    "baseline": "PASS"
+  },
+  {
+    "id": 34,
+    "kind": "catalog",
+    "question": "Agentic AI",
+    "baseline": "PASS"
+  },
+  {
+    "id": 35,
+    "kind": "catalog",
+    "question": "Graphic Design",
+    "baseline": "PASS"
+  },
+  {
+    "id": 36,
+    "kind": "prereq_missing",
+    "question": "What are the prerequisites for Agentic AI Developer?",
+    "baseline": "PASS"
+  },
+  {
+    "id": 37,
+    "kind": "inadmission",
+    "question": "انا في سنة تانية ممكن اقدم على hireready",
+    "baseline": "PASS"
+  },
+  {
+    "id": 38,
+    "kind": "students",
+    "question": "المنح المخصصة للطلبة",
+    "baseline": "PASS"
+  },
+  {
+    "id": 39,
+    "kind": "status",
+    "question": "ايه البرامج المفتوحة حاليا",
+    "baseline": "PASS"
+  },
+  {
+    "id": 40,
+    "kind": "status",
+    "question": "Are any tracks open for registration?",
+    "baseline": "PASS"
+  },
+  {
+    "id": 41,
+    "kind": "status",
+    "question": "ايه المنح المفتوحة دلوقتي",
+    "baseline": "PASS"
+  },
+  {
+    "id": 42,
+    "kind": "status_hire",
+    "question": "هل hireready مفتوح",
+    "baseline": "PASS"
+  },
+  {
+    "id": 43,
+    "kind": "network_status",
+    "question": "هل network security مفتوح",
+    "baseline": "PASS"
+  },
+  {
+    "id": 44,
+    "kind": "network_follow",
+    "question": "Upskilling",
+    "baseline": "PASS"
+  },
+  {
+    "id": 45,
+    "kind": "social",
+    "question": "اهلا",
+    "baseline": "PASS"
+  },
+  {
+    "id": 46,
+    "kind": "social",
+    "question": "صباح الخير",
+    "baseline": "PASS"
+  },
+  {
+    "id": 47,
+    "kind": "social",
+    "question": "عامل ايه",
+    "baseline": "PASS"
+  },
+  {
+    "id": 48,
+    "kind": "offscope",
+    "question": "عايز اكل",
+    "baseline": "PASS"
+  },
+  {
+    "id": 49,
+    "kind": "offscope",
+    "question": "طريقة المكرونة بشاميل",
+    "baseline": "PASS"
+  },
+  {
+    "id": 50,
+    "kind": "offscope",
+    "question": "مكرونة بشاميل",
+    "baseline": "PASS"
+  },
+  {
+    "id": 51,
+    "kind": "farewell",
+    "question": "عاي انام",
+    "baseline": "PASS"
+  },
+  {
+    "id": 52,
+    "kind": "farewell",
+    "question": "عايز انام",
+    "baseline": "PASS"
+  },
+  {
+    "id": 53,
+    "kind": "keyboard",
+    "question": "يثرخحس",
+    "baseline": "PASS"
+  },
+  {
+    "id": 54,
+    "kind": "pcb",
+    "question": "Pcb",
+    "baseline": "PASS"
+  },
+  {
+    "id": 55,
+    "kind": "pcb_course",
+    "question": "كورس pcb موجود في منح ايه",
+    "baseline": "REVIEW"
+  },
+  {
+    "id": 56,
+    "kind": "apply",
+    "question": "عايزة أقدم",
+    "baseline": "PASS"
+  },
+  {
+    "id": 57,
+    "kind": "accounts",
+    "question": "How do I sign in or sign up?",
+    "baseline": "PASS"
+  },
+  {
+    "id": 58,
+    "kind": "accounts",
+    "question": "عايز اعمل حساب",
+    "baseline": "PASS"
+  },
+  {
+    "id": 59,
+    "kind": "programs",
+    "question": "Browse programs and tracks",
+    "baseline": "PASS"
+  },
+  {
+    "id": 60,
+    "kind": "all_hire",
+    "question": "What tracks does HireReady offer?",
+    "baseline": "PASS"
+  },
+  {
+    "id": 61,
+    "kind": "comparative",
+    "question": "ايه الفرق بين hire ready و كرياتيفا",
+    "baseline": "PASS"
+  },
+  {
+    "id": 62,
+    "kind": "comparative",
+    "question": "الفرق بين كرياتيفا و summer training",
+    "baseline": "PASS"
+  },
+  {
+    "id": 63,
+    "kind": "comparative",
+    "question": "إيه الفرق بين HireReady وUpskilling؟",
+    "baseline": "PASS"
+  },
+  {
+    "id": 64,
+    "kind": "comparative",
+    "question": "مقارنة HireReady وUpskilling",
+    "baseline": "PASS"
+  },
+  {
+    "id": 65,
+    "kind": "comparative",
+    "question": "إيه الفرق بين Creativa وSummer Training؟",
+    "baseline": "PASS"
+  },
+  {
+    "id": 66,
+    "kind": "services",
+    "question": "إيه الخدمات اللي بيقدمها المعهد للشركات؟",
+    "baseline": "PASS"
+  },
+  {
+    "id": 67,
+    "kind": "pcb",
+    "question": "عايز أعمل دائرة إلكترونية PCB",
+    "baseline": "PASS"
+  },
+  {
+    "id": 68,
+    "kind": "vendor",
+    "question": "عايز أخد كورس سيسكو أو هواوي",
+    "baseline": "PASS"
+  },
+  {
+    "id": 69,
+    "kind": "status",
+    "question": "هل فيه تراك Odoo والتقديم مفتوح؟",
+    "baseline": "PASS"
+  },
+  {
+    "id": 70,
+    "kind": "cadence",
+    "question": "HireReady بيفتح كل قد إيه؟",
+    "baseline": "PASS"
+  },
+  {
+    "id": 71,
+    "kind": "prereq",
+    "question": "What are the prerequisites for Cloud DevOps Accelerator?",
+    "baseline": "PASS"
+  },
+  {
+    "id": 72,
+    "kind": "prereq_missing",
+    "question": "What are the prerequisites for Agentic AI Developer",
+    "baseline": "PASS"
+  },
+  {
+    "id": 73,
+    "kind": "duration_follow",
+    "question": "ومدة التدريب كام؟",
+    "baseline": "PASS"
+  },
+  {
+    "id": 74,
+    "kind": "keyboard",
+    "question": "حغفاخى",
+    "baseline": "PASS"
+  },
+  {
+    "id": 75,
+    "kind": "farewell",
+    "question": "كان يوم طويل، هقوم أرتاح شوية",
+    "baseline": "PASS"
+  },
+  {
+    "id": 76,
+    "kind": "clarify",
+    "question": "ضضغغثث",
+    "baseline": "PASS"
+  },
+  {
+    "id": 77,
+    "kind": "prereq_missing",
+    "question": "Any prior knowledge for I017?",
+    "baseline": "PASS"
+  },
+  {
+    "id": 78,
+    "kind": "comparative",
+    "question": "إيه اللي يفرق بين مسائي Upskilling والتدريب الصيفي؟",
+    "baseline": "PASS"
+  },
+  {
+    "id": 79,
+    "kind": "clarify",
+    "question": "تراكات محلات",
+    "baseline": "PASS"
+  },
+  {
+    "id": 80,
+    "kind": "fees_summer",
+    "question": "بكام التدريب الصيفي؟",
+    "baseline": "PASS"
+  },
+  {
+    "id": 81,
+    "kind": "status_summer",
+    "question": "هل التقديم في التدريب الصيفي مفتوح دلوقتي؟",
+    "baseline": "PASS"
+  },
+  {
+    "id": 82,
+    "kind": "fees_diploma",
+    "question": "هل الرسوم تشمل الامتحان في دبلومة الدراسات العليا؟",
+    "baseline": "PASS"
+  },
+  {
+    "id": 83,
+    "kind": "advisor",
+    "question": "مش عارف أختار مسار مناسب",
+    "baseline": "DEFERRED"
+  },
+  {
+    "id": 84,
+    "kind": "advisor_profile",
+    "question": "أنا طالب في سنة تانية حاسبات وعندي أساسيات Python",
+    "baseline": "DEFERRED"
+  },
+  {
+    "id": 85,
+    "kind": "career",
+    "question": "عايز أشتغل في تحليل البيانات",
+    "baseline": "PASS"
+  },
+  {
+    "id": 86,
+    "kind": "devops",
+    "question": "صباح الخير عايز اعرف تراكات ال devops",
+    "baseline": "PASS"
+  },
+  {
+    "id": 87,
+    "kind": "vendor",
+    "question": "Hi, are Cisco and Huawei courses available at NTI?",
+    "baseline": "PASS"
+  },
+  {
+    "id": 88,
+    "kind": "browse_req",
+    "question": "Entry requirements",
+    "baseline": "PASS"
+  },
+  {
+    "id": 89,
+    "kind": "browse_content",
+    "question": "Course content",
+    "baseline": "REVIEW"
+  },
+  {
+    "id": 90,
+    "kind": "browse_back",
+    "question": "Back to categories",
+    "baseline": "PASS"
+  },
+  {
+    "id": 91,
+    "kind": "location",
+    "question": "اين يقع مقر كرياتيفا المنوفية",
+    "baseline": "PASS"
+  }
+]

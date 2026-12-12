@@ -93,6 +93,7 @@ export function plannerMessages(input,state){
     'For an application request without a named program use get_application_steps so the user can browse the official programs.',
     'A catalog request with no field uses list_programs or list_program_tracks, not search_catalog. Listed is not open.',
     'Use get_registration_status for current enrollment, openings, schedules and deadlines. open/current can also accompany a catalog search; set current:true.',
+    'Distinguish training tracks and scholarships from official services and physical facilities. When asked which course or scholarship covers a subject, search the course catalog even if that term also names an NTI service. A request about making, measuring or accessing a service is not a request to enroll. For several labs/services use find_official_service and plural service terms.',
     'Use get_funding for costs or funding. A fee question is not a registration status question.',
     'Use get_eligibility for rules, education and previous-grant questions; never conflate this with current registration.',
     'Separate independent entities or intents into actions, especially vendor A and vendor B. Ask lookup plus registration in one registration action; the status tool also confirms listing when verified. Compare tracks or programs together when requested.',
