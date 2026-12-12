@@ -121,3 +121,20 @@ export function rankCatalogEvidence(hits,topic,programs,{limit=12}={}){
   }
   return [...all.values()].sort((a,b)=>b.rank-a.rank||a.track.title.localeCompare(b.track.title)).slice(0,limit);
 }
+// Extract a specific, literally named service, not a generic top-ranked chunk.
+// Restrict this shortcut to one official service identity and a substantive non-transactional introduction.
+export function serviceEvidence(hits,query){
+  const q=significant(query);
+  const matches=hits.filter(h=>h.initiative_id&&!h.track_id&&!h.track_name&&h.section_type==='overview'&&
+    official(h.url)&&/\b(?:lab|laboratory|fabrication|facility|service|center|centre)\b/iu.test(h.title)&&
+    [...significant(h.title)].some(t=>t.length>=3&&q.has(t)&&!['nti','service','lab','center','centre','facility','laboratory'].includes(t)));
+  if(new Set(matches.map(h=>h.initiative_id)).size!==1)return null;
+  for(const hit of matches){
+    const quote=String(hit.text).split('\n').map(t=>t.trim()).filter(t=>
+      t.length>=70&&!/^[#*\-]|\[|https?:|^Q:|^A:|^after placing|thanks|\bsubmit\b/iu.test(t)&&
+      [...significant(t)].some(term=>q.has(term))).map(t=>t.match(/^.{70,300}?[.!?](?=\s|$)/u)?.[0]??'')
+      .find(t=>t&&!protectedFact.test(t)&&!unsafeMarkup.test(t));
+    if(quote)return {hit,quote};
+  }
+  return null;
+}

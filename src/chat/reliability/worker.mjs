@@ -1,14 +1,14 @@
 import {sourceLink,socialReply} from '../api.mjs';
 import {entity,programList,portalList,tracks} from '../semantic/entities.mjs';
 import {applicantEligibility} from '../track-eligibility.mjs';
-import {catalogProgramIds,catalogSubjectReply} from '../catalog-search.mjs';
+import {catalogProgramIds,catalogScope,catalogSubjectReply} from '../catalog-search.mjs';
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
 import {callModel,literalTracks,parseState,plannerMessages,redact,selectEntities,validateUnderstanding} from './understanding.mjs';
-import {browse,eligibility,isTrack,isProgram,label,listCatalog,official,registration,shortTrack} from './facts.mjs';
-import {emailsIn,generationMessages,rankCatalogEvidence,selectEvidence,validateClaims} from './evidence.mjs';
+import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,official,registration,shortTrack} from './facts.mjs';
+import {emailsIn,generationMessages,rankCatalogEvidence,selectEvidence,serviceEvidence,validateClaims} from './evidence.mjs';
 
-export const VERSION='reliability-v1';
+export const VERSION='reliability-v1.1';
 const HOST='rag-confidence-experiment.nti-demo-source2.pages.dev';
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const CONTACT='https://www.nti.sci.eg/contact_us.html';
@@ -69,11 +69,32 @@ function exactFast(question,ar,resolve){
     if(found.length>1&&new Set(found.map(t=>t.title)).size===1)return {tool:'get_registration_status',reply:clarification(ar,found,'get_registration_status',safeMessage(question)),entities:found};
   }
   const programs=exactPrograms(question);
-  if(programs.length===1&&catalogGuard(question)&&!compound(question)){
+  const named=exactTracks(question).filter(t=>!programs.length||programs.some(p=>t.program.id===p.id));
+  if(named.length===1&&!compound(question)&&!applicantGuard(question)&&!statusGuard(question)&&
+      /\b(?:official|link|page|website)\b|لينك|رابط|الصفحه الرسميه|التفاصيل الرسميه/u.test(q)&&
+      !/\b(?:fees?|duration|cost|hours?|requirement|curriculum|content|start|enrollment)\b|رسوم|سعر|مده|محتوي|مواعيد/u.test(q)){
+    const t=named[0];
+    return {tool:'get_track_details',entities:[t],reply:{answer:shortTrack(t)+' · '+label(t.program),sources:[{title:shortTrack(t),url:resolve(t.url)}],selection:t.id,refused:false}};
+  }
+  if(/\b(?:where|address|location|located)\b|فين|اين|عنوان|مقر|يقع|مكان/u.test(q)&&!compound(question)){
+    const place=lookupLocation(question,ar,resolve);
+    if(place)return {tool:'find_location',reply:place.reply,evidenceId:place.fact.id};
+  }
+  if(catalogGuard(question)&&!compound(question)&&!applicantGuard(question)&&!statusGuard(question)){
     const tokens=q.split(' ');
-    const names=normalization(q.replace(/hire\s*ready|summer training|upskilling|creativa|career launch|erp|huawei|eta|كرياتيفا|كرييتيفا|التدريب الصيفي/giu,'')).split(' ');
-    const fillers=new Set('all every list show the me offer offers does what which are in of please tracks track courses course programs program training nti list catalog browse كل عرض اعرض وريني ايه هي اسماء برامج برنامج مسارات المسارات تراكات التراكات كورسات الكورسات دورات الدورات في ال المعهد المتاحه المتاح'.split(' '));
-    if(tokens.length<=10&&names.every(w=>!w||fillers.has(w)))return {tool:'list_program_tracks',reply:listCatalog(programs,ar,resolve),entities:programs};
+    const names=normalization(catalogScope(question).text).split(' ');
+    const fillers=new Set('all every list show the me offer offers does what which are in of please tracks track courses course programs program training nti list catalog browse listed under available كل عرض اعرض وريني ايه هي ما اسماء برامج برنامج لبرنامج البرامج مسارات المسارات لبرنامج تراكات التراكات كورسات الكورسات دورات الدورات في ال المعهد المتاحه المتاح المدرجه مدرجه تحت بتاع بتاعت بتاعه بتاعة هات هاتلي عايز اعرف اللي'.split(' '));
+    if(programs.length<=1&&tokens.length<=14&&names.every(w=>!w||fillers.has(w))){
+      const reply=listCatalog(programs,ar,resolve);
+      if(!programs.length&&/المتاحه|available/u.test(q)){
+        const status=registration([],ar);
+        reply.answer=status.answer+'\n\n'+reply.answer;
+        reply.sources=status.sources;
+      }
+      return {tool:programs.length?'list_program_tracks':'list_programs',reply,entities:programs};
+    }
+    const limited=programs.length<=1&&catalogSubjectReply(question,resolve,{language:ar?'ar':'en'});
+    if(limited?.trackList)return {tool:'search_catalog',reply:limited,entities:programs};
   }
   return null;
 }
@@ -147,6 +168,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const exact=!browseTrack&&exactFast(q,ar,resolve);
     if(exact){
       path=exact.tool;active=exact.entities??[];pending=exact.reply.disposition==='clarification_required'?exact.tool:null;
+      trace.actions.push({tool:exact.tool,entityIds:active.map(e=>e.id),evidenceId:exact.evidenceId,outcome:exact.reply.disposition??'supported'});
       return finish(exact.reply,lang,input,turn.greeted);
     }
     let plan=null;
@@ -187,7 +209,11 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       nextTopic=action.topic||(action.followUp?state.topic:nextTopic);
       let reply=null;
       try{
-      const tool=action.tool;
+      // A requested field plus an applicant question can list the matching tracks
+      // without claiming that any track accepts the individual.
+      const catalogWithUnverifiedEligibility=action.tool==='get_eligibility'&&!targets.length&&!!action.topic&&
+        (applicantEligibility(q)||/\b(?:graduate|degree|student|faculty)\b|خريج|طالب|كليه/u.test(normalization(q)));
+      const tool=catalogWithUnverifiedEligibility?'search_catalog':action.tool;
       if(tool==='social'||tool==='out_of_scope'){
         reply={answer:tool==='social'?SOCIAL[lang]:OUT[lang],sources:[],historyBoundary:true,refused:false,disposition:tool};
       }else if(tool==='clarify')reply=clarification(ar,targets);
@@ -195,6 +221,10 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         const a=action.account;
         reply=accountLinks(a==='sign_in'||a==='create_account'?[a]:['sign_in','create_account'],ar,resolve);
       }else if(tool==='list_programs')reply=listCatalog([],ar,resolve);
+      else if(tool==='find_location'){
+        const p=lookupLocation(action.followUp?action.query:q,ar,resolve);
+        if(p){reply=p.reply;diag.evidenceId=p.fact.id;}
+      }
       else if(tool==='get_track_details'&&targets.length===1&&isTrack(targets[0])&&!/\b(?:duration|cover|syllabus|curriculum|cost|length|prerequisites?|hours?|requirements)\b|مدته|مده|محتوي|شروط|رسوم|بفلوس|كام ساعه/u.test(normalization(q))&&!action.followUp){
         const tr=targets[0];reply={answer:shortTrack(tr)+' · '+label(tr.program),sources:[{title:shortTrack(tr),url:resolve(tr.url)}],selection:tr.id,refused:false};
       }
@@ -279,6 +309,14 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           reply=listCatalog(scope,ar,resolve,{filteredTracks:found.map(x=>x.track)});
           if(reply)diag.catalogMatches=found.map(x=>({id:x.track.id,chunk:x.hit.chunk_id}));
         }
+        if(!reply&&['find_official_service','search_knowledge'].includes(tool)&&!targets.length){
+          const match=serviceEvidence(hits,q);
+          if(match){
+            diag.evidence=[{chunk:match.hit.chunk_id,fact:'official_service_extract'}];
+            reply={answer:textFor(ar,'ده وصف الخدمة المنشور عند المعهد:','Here’s what NTI publishes about the service:')+'\n\n“'+match.quote+'”',
+              sources:[{title:match.hit.title,url:resolve(match.hit.url)}],selection:'',refused:false};
+          }
+        }
         if(!reply&&tool!=='search_catalog'&&evidence.length&&trace.calls.generation<2){
           if(tool==='get_eligibility')evidence=evidence.filter(e=>targets.length===1&&
             (isTrack(targets[0])?e.trackId===targets[0].id:e.programId===targets[0].id)&&
@@ -292,6 +330,11 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           });
           diag.evidence=evidence.map(e=>({chunk:e.chunkId,program:e.programId,track:e.trackId,fact:e.factType}));
           diag.contextBytes=12000-budget;
+          diag.confidenceSignals={evidenceCount:evidence.length,
+            targetCount:targets.length,coveredTargetCount:targets.filter(e=>evidence.some(x=>isTrack(e)?x.trackId===e.id:x.programId===e.id)).length,
+            agreeingCandidates:hits.filter(h=>Number.isFinite(h.dense_rank)&&Number.isFinite(h.sparse_rank)).length,
+            maxDenseSimilarity:hits.reduce((v,h)=>typeof h.dense_score==='number'?(v==null?h.dense_score:Math.max(v,h.dense_score)):v,null),
+            freshness:'no_live_registration_source',reranker:'not_enabled'};
           const gen=await run('generation',generationMessages(retrievalQuery,evidence,lang,tool,{followUp:action.followUp}),440);
           const v=validateClaims(gen,evidence,{tool});
           const coverage=uniq(v.accepted.flatMap(c=>[c.source.trackId,c.source.programId]).filter(Boolean));
@@ -313,6 +356,10 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           const e=targets[0];const verified=official(e.url??e.overview);
           reply={...reply,sources:verified?[{title:label(e),url:verified}]:[]};
         }
+      }
+      if(catalogWithUnverifiedEligibility&&!reply.refused){
+        const note=textFor(ar,'أهليتك مش مؤكدة لمجرد إن المسار موجود؛ راجع شروط كل تراك.','A catalog match does not confirm your eligibility; check each track’s published requirements.');
+        reply={...reply,answer:reply.answer+'\n\n'+note,trackList:reply.trackList&&{...reply.trackList,note:reply.trackList.note+' '+note}};
       }
       if(action.current&&['search_catalog','list_program_tracks','list_programs'].includes(tool)&&!reply.refused){
         const verified=registration(targets,ar);

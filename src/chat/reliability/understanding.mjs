@@ -51,6 +51,8 @@ export function plannerMessages(input,state){
     'Return only an object with topicChange:boolean and actions:1–3 objects {tool,ids,query,topic?,followUp?,current?,audience?,account?}.',
     'Tools: '+TOOLS.join(', ')+'. IDs only from the directory or candidate list; use [] when unknown. No URLs or arbitrary filters.',
     'query: a short corpus-oriented search phrase, retain all exact codes/proper names and explicit constraints. topic: the field or career search phrase using official English technical vocabulary if useful.',
+    'Any technical field fragment left after a catalog clarification can be a search_catalog request. For career-oriented lists, search_catalog with a short skills or job title topic.',
+    'For an application request without a named program use get_application_steps so the user can browse the official programs. A generic recommendation without a field or goal needs a brief clarification.',
     'A catalog request with no field uses list_programs or list_program_tracks, not search_catalog. Listed is not open.',
     'Use get_registration_status for current enrollment, openings, schedules and deadlines. open/current can also accompany a catalog search; set current:true.',
     'Use get_eligibility for rules, education and previous-grant questions; never conflate this with current registration.',

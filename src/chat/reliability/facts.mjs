@@ -1,3 +1,4 @@
+import contactDirectory from './locations.json' with {type:'json'};
 import {programList,tracks,ORIGIN} from '../semantic/entities.mjs';
 import rules from '../generated-program-eligibility.json' with {type:'json'};
 import requirements from '../generated-track-requirements.json' with {type:'json'};
@@ -91,4 +92,14 @@ export function eligibility(entities,ar,{applicant=null,audience=null}={}){
   };
   return {answer:[...rows.map(line),ar?'الشروط المعروضة مش تأكيد قبول أو فتح التقديم.':'These published requirements do not confirm admission or open registration.'].join('\n\n'),
     sources:rows.filter(({f})=>f.url).map(({e,f})=>({title:label(e),url:f.url})),selection:entities.length===1?entities[0].id:'',refused:false};
+}
+export function lookupLocation(question,ar,resolve){
+  const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+    .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const text=' '+normalize(question)+' ';
+  const places=contactDirectory.records.filter(r=>r.aliases.some(a=>text.includes(' '+normalize(a)+' ')));
+  if(places.length!==1)return null;
+  const p=places[0];
+  return {fact:p,reply:{answer:(ar?'العنوان المنشور على صفحة المعهد: ':'NTI’s published address for '+p.name+': ')+p.evidenceText,
+    sources:[{title:ar?'صفحة عناوين المعهد':'NTI Contact and Locations',url:resolve(p.sourceUrl)}],selection:'',refused:false}};
 }

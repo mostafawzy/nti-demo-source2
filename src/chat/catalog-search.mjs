@@ -46,7 +46,8 @@ function scope(question,text){
   return {ids,text};
 }
 
-export const catalogProgramIds=question=>[...scope(question,norm(question)).ids];
+export const catalogScope=question=>scope(question,norm(question));
+export const catalogProgramIds=question=>[...catalogScope(question).ids];
 
 function queryTerms(text){
   let clean=text;

@@ -174,3 +174,56 @@ test('hybrid continues on dense outage and distinguishes empty degraded from mis
  const empty=await degraded.retrieve('zxxyywwwww',{parallel:true});
  assert.equal(empty.result_status,'degraded_empty');
 });
+
+test('observed official branch address is returned from the structured directory without model calls',async()=>{
+ const {data,trace}=await ask({question:'اين يقع مقر كريتيفا المنوفية'},{bindings:{}});
+ assert.match(data.answer,/استاد الجامعه.*شبين الكوم/);
+ assert.equal(trace.actions[0].evidenceId,'location:monufia');
+ assert.equal(trace.calls.understanding,0);
+});
+test('unseen Arabic and code-switching plain catalog list variants are cheap and complete',async()=>{
+ for(const q of ['ما المسارات المدرجة لبرنامج هاير ريدي؟','هاتلي كل التراكات بتاعة هاير ريدي','إيه ال tracks listed تحت HireReady؟']){
+  const {data,trace}=await ask({question:q},{bindings:{}});
+  assert.equal(data.trackList.groups[0].tracks.length,tracks.filter(t=>t.program.id===hire.id).length,q);
+  assert.equal(trace.calls.understanding,0);
+ }
+});
+test('topic list still returns supported tracks, with the program scope and popup links',async()=>{
+ for(const q of ['ai track in hire ready','كورسات الذكاء الاصطناعي في HireReady']){
+  const {data,trace}=await ask({question:q},{bindings:{}});
+  assert.equal(data.trackList.groups.length,1,q);
+  assert.ok(data.trackList.groups[0].tracks.length>=4);
+  assert.ok(data.trackList.groups[0].tracks.every(t=>t.url.includes('#track-')));
+  assert.equal(trace.calls.understanding,0);
+ }
+});
+test('exact track popup navigation need not search, generate, or claim availability',async()=>{
+ const {data,trace}=await ask({question:'Take me to the official Core Data Network Infrastructure (N002) track page in HireReady'},{bindings:{}});
+ assert.equal(data.sources[0].url,tracks.find(t=>t.code==='N002').url);
+ assert.deepEqual(trace.calls,{understanding:0,generation:0});
+});
+test('one bounded corrective pass can recover scoped evidence',async()=>{
+ let n=0;const asks=[];
+ const rr={retrieve:async(q,o)=>{asks.push([q,o.mode]);n++;return result(n===1?[]:[pcb]);}};
+ const {data,trace}=await ask({question:'عمل لوحة PCB'},{plans:plan('find_official_service',{query:'printed board'}),rr,answer:{status:'supported',claims:[{
+  text:'PCB fabrication includes prototype design and assembly.',quote:'PCB fabrication includes prototype design and assembly.',source:'S1'
+ }]}});
+ assert.equal(data.refused,false);
+ assert.deepEqual(asks,[['printed board',undefined],['عمل لوحة PCB','sparse']]);
+ assert.equal(trace.actions[0].retrieval[1].variant,'original_sparse_retry');
+});
+test('named service result can safely quote the real source even if generation is unavailable',async()=>{
+ const {data,trace}=await ask({question:'اريد عمل دائرة الكترونية مطبوعة PCB'},{
+  plans:plan('find_official_service',{query:'PCB fabrication'}),rr:r
+ });
+ assert.match(data.answer,/printed circuit board/);
+ assert.equal(data.sources[0].url,nti+'/pcbfab/');
+ assert.equal(trace.calls.generation,0);
+});
+
+test('field recommendation plus applicant background does not exclude an entire field',async()=>{
+ const {data}=await ask({question:'انا خريج اداب رشحلي تراك ai'},{plans:plan('get_eligibility',{topic:'artificial intelligence',query:'artificial intelligence'})});
+ assert.ok(data.trackList.groups.length>1);
+ assert.match(data.trackList.note,/أهليتك مش مؤكدة/);
+ assert.doesNotMatch(data.answer,/لا توجد مسارات|غير مؤهل/);
+});

@@ -1,5 +1,6 @@
 """Read verified eligibility sections from the local track popup snapshots."""
 import json
+import os
 import re
 from html.parser import HTMLParser
 from pathlib import Path
@@ -166,9 +167,13 @@ def main():
     (out.parent/'generated-track-snapshots.json').write_text(json.dumps(snapshots,ensure_ascii=False,separators=(',',':'))+'\n')
     programs = program_eligibility()
     (out.parent/'generated-program-eligibility.json').write_text(json.dumps(programs,ensure_ascii=False,separators=(',',':'))+'\n')
+    raw_revision = os.environ.get('CF_PAGES_COMMIT_SHA', '')
+    revision = raw_revision if re.fullmatch(r'[0-9a-f]{40}', raw_revision) else None
+    (out.parent/'generated-build-revision.json').write_text(json.dumps({'commit': revision})+'\n')
     print(f'Found published audience restrictions for {len(programs)} program pages.')
     print(f'Indexed popup text for {len(snapshots)} of {count} catalog tracks.')
     print(f'Found published requirement/audience sections for {len(records)} of {count} catalog tracks.')
 
 if __name__=='__main__':
     main()
+

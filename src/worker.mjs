@@ -1,3 +1,4 @@
+import buildRevision from './chat/generated-build-revision.json' with {type:'json'};
 import site, {routes} from './site.mjs';
 import widget from './widget.mjs';
 import {baselineStatus} from './chat/baseline/cloudflare.mjs';
@@ -13,7 +14,7 @@ export default {
     if (pathname === '/private-preview-seed') return new Response('Not found', {status:404});
     if (pathname === '/preview-status') {
       const response = await baselineStatus(request, env);
-      return Response.json({...await response.json(), activePipeline:VERSION}, {status:response.status,headers:response.headers});
+      return Response.json({...await response.json(), activePipeline:VERSION,deployedCommit:buildRevision.commit}, {status:response.status,headers:response.headers});
     }
     if (pathname === '/nti-favicon.png') {
       return env.ASSETS.fetch(request);
