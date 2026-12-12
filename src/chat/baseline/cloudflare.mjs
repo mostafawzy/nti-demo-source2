@@ -2,6 +2,7 @@ import {sourceLink, socialReply} from '../api.mjs';
 import {entity} from '../semantic/entities.mjs';
 import {catalogTurn} from '../../catalog.mjs';
 import {accountLinks,present,registrationReply,splitGreeting,subjectList,publicAccountAction,explicitTrackStatus,publishedEligibility,scopedSubjectFollowUp} from './preview-turn.mjs';
+import {programEvidenceReply,careerEvidenceReply} from './preview-evidence.mjs';
 import {trackCitation} from '../navigation.mjs';
 import {generateAnswer} from './generation.mjs';
 import {Retriever, matchesFilters, PAYLOAD_FIELDS} from './retrieval.mjs';
@@ -10,7 +11,7 @@ import packed from './payload-metadata.mjs';
 const HOST='rag-confidence-experiment.nti-demo-source2.pages.dev';
 const PIPELINE='nti-team-rag-hybrid-e02';
 const HYBRID_GENERATION_MIN_SCORE=0;
-const PRESENTATION='semantic-v4';
+const PRESENTATION='semantic-v5';
 const CONTACT_URL='https://www.nti.sci.eg/contact_us.html';
 const CORPUS='nti-main-v1:corpus';
 const CORPUS_SHA='c8d5c1929eccfeea3a3d7e7ea41de7f07c0bb8962cd078fb482e8e8544139a10';
@@ -141,6 +142,8 @@ export async function baselineAsk(request,env,routes,{getRetriever=retriever}={}
     :publishedEligibility(turn.question,resolve);
   if(exact)return show(exact);
   if(!body?.browseTracks){
+    const programAnswer=programEvidenceReply(turn.question,ar,resolve);
+    if(programAnswer)return show(programAnswer);
     const followUp=scopedSubjectFollowUp(turn.question,body?.recentUserTurns,resolve);
     if(followUp)return show(followUp);
     const list=subjectList(turn.question,resolve);
@@ -154,8 +157,12 @@ export async function baselineAsk(request,env,routes,{getRetriever=retriever}={}
   const trace={id,pipeline:PIPELINE,corpus_sha256:CORPUS_SHA,index:INDEX,model:MODEL,embedding:EMBEDDING};
   try{
     const r=await getRetriever(env);
+    const career=!track&&careerEvidenceReply(turn.question,ar,resolve,r.payloads);
+    if(career)return show(career);
     // RagPipeline only passes question and top_k. Widget history stays local, matching the upstream pipeline's stateless behavior.
     const retrieved=await r.retrieve(question,{top_k:5,trace:true});
+    const scopedCareer=!track&&careerEvidenceReply(turn.question,ar,resolve,retrieved.hits);
+    if(scopedCareer)return show(scopedCareer);
     Object.assign(trace,{query_processing:{language:retrieved.query.language,dialect:retrieved.query.dialect,
       dense_length:retrieved.query.dense_query.length,sparse_length:retrieved.query.sparse_query.length,
       clarification:!!retrieved.query.needs_clarification},filters:safeFilters(retrieved.query.filters),

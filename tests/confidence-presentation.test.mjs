@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {buildMessages,generateAnswer} from '../src/chat/baseline/generation.mjs';
 import {baselineAsk} from '../src/chat/baseline/cloudflare.mjs';
 import catalog from '../src/catalog.json' with {type:'json'};
@@ -167,4 +168,54 @@ test('a free-text answer exposes its cited service link, not unrelated retrieved
   const unrelated=hit({url:nti+'/dey/HireReady.html',title:'HireReady',text:'Training catalog',chunk_id:'other'});
   const {data}=await scenario('عمل دائرة pcb','متاح تصنيع لوحات PCB في المعمل [1].',[hit(),unrelated]);
   assert.deepEqual(data.sources.map(x=>x.url),['/pcbfab/']);
+});
+
+test('program comparison resolves both program identities and uses published rules',async()=>{
+  const data=await localTurn({question:'إيه الفرق بين HireReady وكرياتيفا؟'});
+  assert.match(data.answer,/HireReady.*التوظيف.*الخريجين.*5/u);
+  assert.match(data.answer,/Creativa.*للشغل الحر.*طلبة السنوات النهائية/u);
+  assert.doesNotMatch(data.answer,/العاصمة الإدارية|البرمجيات/u);
+  assert.deepEqual(data.sources.map(s=>new URL(s.url,nti).pathname),['/dey/HireReady.html','/dey/creativa.html']);
+  const alternate=await localTurn({question:'Compare Career Launch and Summer Training'});
+  assert.match(alternate.answer,/Career Launch.*Graduates/u);
+  assert.match(alternate.answer,/Summer Training.*Students in years 1, 2, 3/u);
+});
+test('audience inventory separates students from graduates and retains mixed eligibility',async()=>{
+  const {answer,sources}=await localTurn({question:'إيه المنح المخصصة للطلبة، وإيه اللي للخريجين؟'});
+  const parts=answer.split('للخريجين حسب الشروط المنشورة:');
+  assert.equal(parts.length,2);
+  assert.match(parts[0],/Summer Training/i);
+  assert.doesNotMatch(parts[0],/HireReady/i);
+  assert.match(parts[1],/HireReady/i);
+  assert.doesNotMatch(parts[1],/Summer Training/i);
+  assert.match(parts[0],/Creativa/i);
+  assert.match(parts[1],/Creativa/i);
+  assert.equal(new Set(sources.map(x=>x.url)).size,sources.length);
+});
+test('current enrollment and potential student eligibility stay separate',async()=>{
+  const {answer,sources}=await localTurn({question:'أنا لسه في الجامعة، فيه منحة مفتوحة أقدر أقدم عليها دلوقتي؟'});
+  assert.match(answer,/ما عنديش تأكيد.*مفتوح حاليًا/u);
+  assert.match(answer,/Summer Training.*طلبة الفرق/u);
+  assert.doesNotMatch(answer,/HireReady|Career Launch/u);
+  assert.ok(sources.some(x=>x.url===nti+'/summertraining/register.php'));
+  assert.ok(sources.every(x=>new URL(x.url).origin===nti));
+  const broad=await localTurn({question:'إيه المنح المفتوحة دلوقتي؟'});
+  assert.match(broad.answer,/ما عنديش تأكيد.*مفتوح/u);
+});
+test('career recommendations cite verified job profiles from the corpus, not distractors or live enrollment claims',async()=>{
+  const replay=JSON.parse(await readFile(new URL('../integration/confidence-experiment/live-traces.json',import.meta.url),'utf8'));
+  const fixture=replay.caseResults.find(x=>x.question.includes('Data Engineer')).hybrid.hits;
+  const withBindings={AI:{run(){throw Error('unexpected model call');}},NTI_INDEX:{query(){}},NTI_CORPUS:{get(){}}};
+  const getRetriever=()=>({payloads:fixture,retrieve(){throw Error('unexpected vector call');}});
+  for(const question of ['أنا عايز أشتغل Data Engineer، أنهي تراك تنصحني بيه؟','Which NTI track should I take to become a data engineer?']){
+    const response=await baselineAsk(req({question}),withBindings,routes,{getRetriever});
+    assert.equal(response.status,200);
+    const {answer,sources,trackList}=await response.json();
+    assert.match(answer,/DataOps Engineering.*Data Engineer/u);
+    assert.match(answer,/Big Data Engineering/u);
+    assert.doesNotMatch(answer,/NOC|مغلق|registration is closed/u);
+    assert.ok(sources.every(s=>/#track-\d+$/.test(s.url)&&!s.title.includes('NOC')));
+    const first=trackList.groups[0].tracks[0].title;
+    assert.match(first,/DataOps Engineering/);
+  }
 });
