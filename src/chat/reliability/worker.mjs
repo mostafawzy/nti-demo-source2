@@ -70,7 +70,6 @@ function applicationDirectory(ar,resolve){
   return {...list,answer:textFor(ar,'اختار البرنامج اللي يناسبك عشان تشوف صفحة التقديم وشروطه.','Choose a program to see its application information and requirements.'),
     sources:programList.map(p=>({title:label(p),url:official(p.registration??p.overview??p.catalog)}))};
 }
-const fillers=new Set('all every list show the me offer offers does what which are in of please tracks track courses course programs program training nti list catalog browse listed under available كل عرض اعرض وريني ايه هي ما اسماء برامج برنامج لبرنامج البرامج مسارات المسارات لبرنامج تراكات التراكات كورسات الكورسات دورات الدورات في ال المعهد المتاحه المتاح المدرجه مدرجه تحت بتاع بتاعت بتاعه بتاعة هات هاتلي عايز اعرف اللي'.split(' '));
 function trackLink(t,resolve){
   const title=shortTrack(t);
   return {answer:title+' · '+label(t.program),sources:[{title,url:resolve(t.url)}],selection:t.id,refused:false};
@@ -101,19 +100,11 @@ function exactFast(route,ar,resolve,state){
       /^(?:(?:how (?:do|can) i|i want to) apply(?: (?:at|to|for)(?: the)? (?:nti|institute|training))?|(?:(?:انا )?(?:عايز|عاوزه|عايزه|عاوز|اريد|محتاج)|ازاي) (?:اقدم|التقديم)(?: (?:في|ف|ل|على) (?:ال )?(?:المعهد|nti))?)$/u.test(q))
     return {tool:'get_application_steps',reply:applicationDirectory(ar,resolve)};
   if(route.compound||route.applicant||route.status)return null;
-  if(route.catalog){
-    const tokens=q.split(' ');
-    const names=route.catalogText.split(' ');
-    if(programs.length<=1&&tokens.length<=14&&names.every(w=>!w||fillers.has(w))){
-      const reply=listCatalog(programs,ar,resolve);
-      if(!programs.length&&/المتاحه|available/u.test(q)){
-        const status=registration([],ar);
-        reply.answer=status.answer+'\n\n'+reply.answer;
-        reply.sources=status.sources;
-      }
-      return {tool:programs.length?'list_program_tracks':'list_programs',reply,entities:programs};
-    }
+  if(route.browse&&programs.length<=1&&!state.pending&&!state.ids.length){
+    return {tool:programs.length?'list_program_tracks':'list_programs',reply:listCatalog(programs,ar,resolve),entities:programs};
   }
+  // Preserve references to a previously selected program or track for the planner.
+  if(route.browse&&!programs.length)return null;
   const catalogRequest=route.catalog&&programs.length<=1;
   if(catalogRequest||!state.pending&&q.split(' ').length<=4){
     const reply=catalogSubjectReply(question,resolve,{language:ar?'ar':'en',registrationNote:false});
@@ -365,9 +356,14 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }
       if(tool==='search_catalog'){
         const topic=action.topic||action.query;
-        const listed=catalogSubjectReply(topic,resolve,{subject:topic,programId:scope.length===1?scope[0].id:undefined,
-          overrideScope:true,language:lang,registrationNote:false});
-        if(listed?.trackList&&scope.length<=1)reply=listed;
+        const matches=targets.filter(t=>isTrack(t)&&namedTracks.some(n=>n.id===t.id));
+        if(matches.length&&!independent){
+          reply=listCatalog(scope,ar,resolve,{filteredTracks:matches});
+        }else if(scope.length<=1){
+          const listed=catalogSubjectReply(topic,resolve,{subject:topic,programId:scope[0]?.id,
+            overrideScope:true,language:lang,registrationNote:false});
+          if(listed?.trackList)reply=listed;
+        }
       }
       if(!reply){
         if(!env.AI?.run||(!directTrackEvidence.length&&(!env.NTI_INDEX?.query||!env.NTI_CORPUS?.get))){
@@ -498,7 +494,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }
       if(action.current&&['search_catalog','list_program_tracks','list_programs'].includes(tool)&&!reply.refused){
         const verified=registration(targets,ar);
-        reply={...reply,answer:reply.answer+'\n\n'+verified.answer,trackList:reply.trackList&&{...reply.trackList,note:verified.answer},sources:[...(reply.sources??[]),...verified.sources]};
+        reply={...reply,answer:reply.answer+'\n\n'+verified.answer,trackList:reply.trackList&&{...reply.trackList,note:verified.answer},sources:reply.choices?.length?reply.sources:[...(reply.sources??[]),...verified.sources]};
       }
       }catch{diag.providerFailure='action_failed';reply=missing(ar,'temporary_system_failure');}
       diag.outcome=reply.disposition??(reply.refused?'insufficient_evidence':'supported');

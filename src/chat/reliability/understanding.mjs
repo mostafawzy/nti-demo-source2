@@ -117,7 +117,7 @@ export function plannerMessages(input,state,route){
     'Any technical field fragment left after a catalog clarification can be a search_catalog request. For career-oriented lists, search_catalog with a short skills topic and the specific requested role in careerGoal, in English if appropriate. Do not invent a role.',
     'For an application request without a named program use get_application_steps so the user can browse the official programs.',
     'A catalog request with no field uses list_programs or list_program_tracks, not search_catalog. Listed is not open.',
-    'Use get_registration_status for current enrollment, openings, schedules and deadlines. open/current can also accompany a catalog search; set current:true.',
+    'Infer intent from the whole request and history. Separate catalog existence from accepting applications. Only use get_registration_status for enrollment status, application windows or deadlines. Set current:true only when the user explicitly requests both a catalog and current enrollment. Resolve a follow-up against the previously selected program.',
     'Set entityKind to training for courses and scholarship listings, services for facilities or institutional services. Omit it otherwise. When asked which course or scholarship covers a subject, search the course catalog even if that term also names an NTI service. A request about making, measuring or accessing a service is not a request to enroll. For several labs/services use find_official_service and plural service terms.',
     'Use get_funding for costs or funding. A fee question is not a registration status question.',
     'Use get_eligibility for rules, education and previous-grant questions; never conflate this with current registration.',

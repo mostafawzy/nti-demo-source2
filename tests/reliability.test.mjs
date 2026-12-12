@@ -55,7 +55,7 @@ test('scope and freshness are different from snapshot status, even for old close
  assert.equal(f.observedStatus,'closed');
  assert.equal(f.observationDate,null);
  assert.equal(f.currentStatus,'unknown');
- const {data,trace}=await ask({question:'هل متاح تراك Odoo'});
+ const {data,trace}=await ask({question:'هل التسجيل مفتوح في تراك Odoo؟'});
  assert.equal(data.disposition,'status_unconfirmed');assert.ok(data.sources.length>=1);
  assert.deepEqual(data.sources.map(s=>s.url).sort(),tracks.filter(t=>t.title.startsWith('Odoo')).map(t=>t.url).sort());
  assert.doesNotMatch(data.answer,/مغلق|مفتوح الآن/);
@@ -739,4 +739,39 @@ test('a long extract can pass locally but added detail needs review',()=>{
  const rows=[{id:'E1',anchored:true,text}];
  assert.equal(validateClaims({claims:[['E1',text]]},rows).accepted.length,1);
  assert.equal(validateClaims({claims:[['E1',text+' It also supports inspection.']]},rows).pending.length,1);
+});
+
+test('browse requests expose each catalog choice once without enrollment claims',async()=>{
+ for(const question of ['tracks','available tracks','What tracks do you offer?','البرامج المتاحة','ما هي المسارات المتاحة؟']){
+   const {data,trace}=await ask({question});
+   assert.deepEqual(data.choices?.map(c=>c.id),programList.map(p=>p.id),question);
+   assert.ok(data.choices.every(c=>c.control==='browse'));
+   assert.ok(data.answer.includes(String(tracks.length)));
+   assert.ok(data.answer.includes(String(programList.length)));
+   assert.deepEqual(data.sources,[]);
+   assert.doesNotMatch(data.answer,/registration|applications|التقديم|التسجيل/iu);
+   assert.equal(trace.calls.understanding,0);
+ }
+});
+
+test('ambiguous track availability follows the semantic intent and preserves catalog evidence',async()=>{
+ const question='هل متاح تراك Odoo';
+ const listed=await ask({question},{plans:plan('search_catalog',{topic:'Odoo'})});
+ assert.equal(listed.trace.calls.understanding,1);
+ assert.ok(listed.data.trackList.groups.flatMap(g=>g.tracks).some(t=>t.title.includes('Odoo')));
+ assert.doesNotMatch(listed.data.answer,/التقديم|التسجيل/);
+ const status=await ask({question},{plans:plan('get_registration_status')});
+ assert.equal(status.data.disposition,'status_unconfirmed');
+ assert.ok(status.data.sources.length);
+});
+
+test('catalog follow-ups retain the selected program and mixed intents avoid duplicate program links',async()=>{
+ const state={ids:[hire.id],turns:[{user:'HireReady',assistant:'HireReady'}]};
+ const follow=await ask({question:'available tracks',state},{plans:plan('list_program_tracks',{followUp:true,ids:[hire.id]})});
+ assert.equal(follow.data.trackList.groups.length,1);
+ assert.equal(follow.data.trackList.groups[0].tracks.length,tracks.filter(t=>t.program.id===hire.id).length);
+ const mixed=await ask({question:'Show the catalog and tell me whether enrollment has begun.'},{plans:plan('list_programs',{current:true})});
+ assert.equal(mixed.data.choices.length,programList.length);
+ assert.match(mixed.data.answer,/applications/);
+ assert.deepEqual(mixed.data.sources,[]);
 });

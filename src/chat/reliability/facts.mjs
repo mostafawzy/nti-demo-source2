@@ -43,7 +43,9 @@ export function registration(entities,ar){
 export function listCatalog(entities,ar,resolve,{filteredTracks=null}={}){
   const programs=entities.length?entities:programList;
   if(!filteredTracks&&!entities.length){
-    return {answer:ar?'دي برامج NTI المدرجة. اختار برنامج لتصفح تصنيفاته ومساراته.':'These are the listed NTI programs. Choose a program to browse its tracks.',
+    const answer=ar?`${tracks.length} مسار · ${programs.length} برامج`:
+      `${tracks.length} tracks · ${programs.length} programs`;
+    return {answer,
       choices:programs.map(p=>({title:label(p),id:p.id,kind:'clarification',control:'browse'})),sources:[],refused:false,selection:'browse'};
   }
   const listed=filteredTracks??tracks.filter(t=>programs.some(p=>p.id===t.program.id));

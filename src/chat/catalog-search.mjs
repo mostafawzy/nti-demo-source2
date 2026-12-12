@@ -50,6 +50,11 @@ function scope(question,text){
 }
 
 export const catalogScope=question=>scope(question,norm(question));
+// A browse operation has no subject or detail constraint left after scope resolution.
+const navigationWords=new Set(norm('every listed under names لبرنامج المدرجة المدرجه تحت بتاعت بتاعه بتاعة هاتلي').split(' '));
+export const isCatalogBrowse=text=>itemWords.test(text)&&!details.test(text)&&
+  rawTerms(text).every(word=>navigationWords.has(word));
+
 export const catalogProgramIds=question=>[...catalogScope(question).ids];
 
 function queryTerms(text){

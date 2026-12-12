@@ -1,5 +1,5 @@
 import {protectedFact} from './evidence.mjs';
-import {catalogProgramIds,catalogScope} from '../catalog-search.mjs';
+import {catalogProgramIds,catalogScope,isCatalogBrowse} from '../catalog-search.mjs';
 import {entity} from '../semantic/entities.mjs';
 import {literalTracks} from './understanding.mjs';
 import {isProgram} from './facts.mjs';
@@ -16,7 +16,7 @@ const withoutNames=(catalogText,tracks)=>{
   return text.trim();
 };
 const statusGuard=remainder=>/\b(?:when (?:does|do|will|can)|next intake|deadline|accepting applications|registration status|still open|open for enrollment|open now|currently (?:open|closed))\b|(?:مفتوحه?|مقفوله?|مغلقه?|ميعاد|موعد|هتفتح|هيفتح|هتتفتح)(?:\s|$)|(?:التسجيل|التقديم).*?(?:امتي|متى|دلوقتي|حاليا)|(?:امتي|متى).*?(?:التقديم|التسجيل)/iu.test(remainder);
-const simpleTrackStatus=remainder=>/\b(?:open|closed|available)\b|مفتوح|مغلق|مقفول|متاح/u.test(remainder);
+const simpleTrackStatus=remainder=>/\b(?:open|closed)\b|مفتوح|مغلق|مقفول/u.test(remainder);
 const applicantGuard=q=>/\b(?:eligib\w*|qualify|previous scholarship|second scholarship|can i apply|who can apply|requirements|conscription|military service)\b|شروط|ينفع اقدم|اقدر اقدم|منحه (?:تانيه|ثانيه)|منحه من قبل|خريج|طلبه|طلاب|(?:^| )(?:جيش|تجنيد|الخدمه العسكريه)(?: |$)/u.test(q);
 const catalogGuard=q=>/\b(?:tracks?|courses?|programs?|catalog)\b|تراك(?:ات)?|مسار(?:ات)?|برامج|كورس(?:ات)?|الدورات/u.test(q);
 const comparisonIntent=q=>/\b(?:compare|vs|versus|difference between)\b|الفرق بين|يفرق بين|اختلاف بين|قارن|(?:^| )مقارنه(?: |$)/u.test(q);
@@ -24,16 +24,17 @@ const compound=(q,remainder)=>/\b(?:and|or|versus|vs)\b|(?:^| )او(?: |$)/u.tes
 
 // Resolve names once after keyboard recovery. Only a bare comparison can bypass planning.
 export function analyzeQuestion(q){
-  const programs=exactPrograms(q),tracks=exactTracks(q);
+  const {ids,text}=catalogScope(q);
+  const programs=[...ids].map(entity).filter(isProgram),tracks=exactTracks(q);
   const named=tracks.filter(t=>!programs.length||programs.some(p=>p.id===t.program.id));
   const normalized=normalization(q);
-  const catalogText=normalization(catalogScope(q).text);
+  const catalogText=normalization(text);
   const remainder=withoutNames(catalogText,tracks);
   const status=statusGuard(remainder),applicant=applicantGuard(normalized);
   const compare=programs.length>1&&programs.length<=MAX_ACTIONS&&comparisonIntent(normalized)&&!status;
   const bareComparison=compare&&!tracks.length&&!applicant&&
     /^(?:compare(?: and)?|vs|versus|(?:what is the )?difference between and|(?:ايه |ما )?الفرق بين(?: و)?|قارن بين(?: و)?)$/u.test(remainder);
-  return {q,normalized,catalogText,programs,tracks,named,remainder,status,applicant,compare,bareComparison,
+  return {q,normalized,browse:isCatalogBrowse(text),programs,tracks,named,remainder,status,applicant,compare,bareComparison,
     trackStatus:!!tracks.length&&simpleTrackStatus(remainder),catalog:catalogGuard(normalized),compound:compound(q,remainder)};
 }
 
