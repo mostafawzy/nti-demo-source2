@@ -4,13 +4,13 @@ import {applicantEligibility} from '../track-eligibility.mjs';
 import {catalogProgramIds,catalogScope,catalogSubjectReply} from '../catalog-search.mjs';
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
-import {callModel,literalTracks,parseState,plannerMessages,keyboardCandidate,redact,selectEntities,validateUnderstanding} from './understanding.mjs';
+import {callModel,literalTracks,parseState,plannerMessages,keyboardCandidate,isCasualFarewell,redact,selectEntities,validateUnderstanding} from './understanding.mjs';
 import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines} from './facts.mjs';
 import {emailsIn,generationMessages,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,validateClaims,verificationMessages,verifiedTranslations} from './evidence.mjs';
 
 import {institutionalReply,programDuration} from './institutional.mjs';
 
-export const VERSION='reliability-v1.6.3';
+export const VERSION='reliability-v1.6.4';
 const HOST='rag-confidence-experiment.nti-demo-source2.pages.dev';
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const CONTACT='https://www.nti.sci.eg/contact_us.html';
@@ -34,7 +34,7 @@ const statusGuard=q=>/\b(?:when (?:does|do|will|can)|next intake|deadline|accept
 const simpleTrackStatus=q=>exactTracks(q).length&&/\b(?:open|closed|available)\b|مفتوح|مغلق|مقفول|متاح/u.test(withoutNames(q));
 const applicantGuard=q=>/\b(?:eligib\w*|qualify|previous scholarship|second scholarship|can i apply|who can apply|requirements|conscription|military service)\b|شروط|ينفع اقدم|اقدر اقدم|منحه (?:تانيه|ثانيه)|منحه من قبل|خريج|طلبه|طلاب|(?:^| )(?:جيش|تجنيد|الخدمه العسكريه)(?: |$)/u.test(normalization(q));
 const catalogGuard=q=>/\b(?:tracks?|courses?|programs?|catalog)\b|تراك(?:ات)?|مسار(?:ات)?|برامج|كورس(?:ات)?|الدورات/u.test(normalization(q));
-const comparisonIntent=q=>/\b(?:compare|vs|versus|difference between)\b|الفرق بين|قارن|(?:^| )مقارنه(?: |$)/u.test(normalization(q));
+const comparisonIntent=q=>/\b(?:compare|vs|versus|difference between)\b|الفرق بين|يفرق بين|اختلاف بين|قارن|(?:^| )مقارنه(?: |$)/u.test(normalization(q));
 const compound=q=>/\b(?:and|or|versus|vs)\b|(?:^| )او(?: |$)/u.test(withoutNames(q))||(q.match(/[؟?]/gu)?.length??0)>1;
 const durationTerms=/\b(?:duration|how long|how many hours)\b|مده|مدته|مدتها|مدتهم|كام ساعه|قد ايه التدريب/u;
 const prereqTerms=/\b(?:prerequisites?|required skills|prior knowledge|prior experience)\b|متطلبات فنيه|مهارات مطلوبه قبل|خلفيه مطلوبه/u;
@@ -190,6 +190,11 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     if(!input)return json({error:'Enter a question.'},400);
     if(socialReply(input)){path='greeting';return finish({answer:SOCIAL[lang],historyBoundary:true,sources:[],refused:false,disposition:'social'},lang,input);}
+    if(isCasualFarewell(input)){
+      path='social_farewell';
+      return finish({answer:textFor(ar,'خد راحتك، ولو احتجت حاجة عن المعهد أنا معاك.','Take care! I’m here if you need help with NTI later.'),
+        historyBoundary:true,sources:[],refused:false,disposition:'social'},lang,input);
+    }
     const turn=splitGreeting(input);
     let q=safeMessage(turn.question);
     const decoded=keyboardCandidate(q);

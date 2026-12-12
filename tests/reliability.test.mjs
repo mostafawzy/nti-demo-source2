@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
-import {validateUnderstanding,parseState,keyboardCandidate} from '../src/chat/reliability/understanding.mjs';
+import {validateUnderstanding,parseState,keyboardCandidate,isCasualFarewell} from '../src/chat/reliability/understanding.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout} from '../src/chat/reliability/evidence.mjs';
 import {registrationFact,trackFacts} from '../src/chat/reliability/facts.mjs';
 import {tracks,programList,entity} from '../src/chat/semantic/entities.mjs';
@@ -464,7 +464,7 @@ test('Arabic-layout recovery only runs when decoded text matches the catalog',as
 });
 
 test('casual personal statements answer briefly without calling retrieval or attaching a contact link',async()=>{
- const result=await ask({question:'النهارده كان طويل، هقفّل دلوقتي'},{
+ const result=await ask({question:'أنا مرهق شوية بعد اليوم الطويل'},{
    plans:plan('social',{conversation:'تصبح على خير، نشوفك على خير.'}),
    rr:{retrieve:async()=>assert.fail('must not retrieve for casual conversation')}
  });
@@ -488,4 +488,31 @@ test('comparison formatting pairs the same axis and flags mismatched axes',()=>{
  assert.deepEqual(a.lines,['Audience:',parts[0].text,parts[2].text,parts[1].text]);
  assert.equal(a.comparable,true);
  assert.equal(comparisonLayout(parts.slice(1),p,false).comparable,false);
+});
+
+test('a short farewell or rest statement never goes to evidence search, but account questions still do',async()=>{
+ for(const q of ['عاي انام','كان يوم طويل، هقوم أرتاح شوية','I am heading off']){
+   const result=await ask({question:q},{bindings:{}});
+   assert.equal(result.data.disposition,'social',q);
+   assert.equal(result.data.sources.length,0);
+   assert.equal(result.trace.calls.understanding,0);
+ }
+ for(const q of ['هل هقفل حسابي في المعهد؟','عايز أرتاح قبل محاضرة التدريب','امتى هرتاح من التدريب'])assert.equal(isCasualFarewell(q),false);
+});
+
+test('colloquial difference request takes the comparison path despite a knowledge-only planner output',async()=>{
+ const summer=entity('nti-summer-training'),up=entity('dey-upskilling-evening');
+ const hits=[summer,up].map((p,i)=>({initiative_id:p.id,chunk_id:p.id,title:p.name,url:nti+p.overview,section_type:'overview',
+   text:i?'The programme offers evening training to students and graduates.':'The summer training programme offers practical education for undergraduate students.'}));
+ const data=await ask({question:'إيه اللي يفرق بين مسائي Upskilling والتدريب الصيفي؟'},{
+  plans:plan('search_knowledge',{query:'internship duration'}),
+  rr:{payloads:hits,retrieve:async(q,o)=>result(hits.filter(h=>h.initiative_id===o.filters.initiative_id))},
+  answer:m=>({claims:JSON.parse(m[1].content).sources.slice(0,2).map(s=>[s.id,
+   s.programId===summer.id?'الصيفي بيستهدف الطلبة قبل التخرج.':'Upskilling بيستهدف الطلبة والخريجين.','audience'])}),
+  verification:{supported:[1,2]}
+ });
+ assert.equal(data.trace.actions[0].tool,'compare_tracks');
+ assert.deepEqual(new Set(data.trace.actions[0].entityIds),new Set([summer.id,up.id]));
+ assert.equal(data.data.sources.length,2);
+ assert.match(data.data.answer,/مين بيستهدف/);
 });
