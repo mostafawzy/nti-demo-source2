@@ -1,3 +1,4 @@
+import {composer,modelRunner} from './generation.mjs';
 import {budgets} from './budgets.mjs';
 import {requestRetrieval} from './retrieval.mjs';
 import {analyzeQuestion,comparisonAction,resolveActions,exactPrograms,exactTracks,normalization} from './routing.mjs';
@@ -9,7 +10,7 @@ import {accountLinks,publicAccountAction,splitGreeting,present} from '../baselin
 import {retriever} from '../baseline/cloudflare.mjs';
 import {callModel,parseState,plannerMessages,keyboardCandidate,isCasualFarewell,redact,selectEntities,validateUnderstanding} from './understanding.mjs';
 import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison} from './facts.mjs';
-import {emailsIn,generationMessages,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits,validateClaims,verificationMessages,verifiedTranslations} from './evidence.mjs';
+import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits} from './evidence.mjs';
 
 import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
 import {institutionalReply,programDuration} from './institutional.mjs';
@@ -42,6 +43,8 @@ const clarification=(ar,entities=[],tool='clarify',input='')=>({
 const missing=(ar,disposition='insufficient_evidence')=>({
   answer:disposition==='temporary_system_failure'
     ?textFor(ar,'في مشكلة مؤقتة في الخدمة. جرّب مرة تانية.','The service is temporarily unavailable. Please try again.')
+    :disposition==='output_truncated'
+      ?textFor(ar,'الرد ما اكتملش. ممكن نبدأ بجزء من السؤال؟','The response was cut off. Could we start with one part of the question?')
     :disposition==='invalid_generation'
       ?textFor(ar,'ما قدرتش أصيغ إجابة موثوقة من المعلومات المتاحة. جرّب إعادة السؤال.','I could not produce a verified answer. Please try asking again.')
       :UNKNOWN[ar?'ar':'en'],
@@ -130,12 +133,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       ['compose',trace.stages.generation_ms],['verify',trace.stages.verification_ms],['checks',trace.stages.local_validation_ms]].filter(([,v])=>Number.isFinite(v)).map(([k,v])=>k+';dur='+Math.round(v)).join(', ')}});
   let path='invalid',end='validation_error',state,active=[],nextTopic='',pending=null;
   const resolve=value=>sourceLink(value,routes);
-  const run=async(kind,messages,maxTokens)=>{
-    trace.calls[kind]++;
-    const t=performance.now();
-    try{const res=await model(env.AI,MODEL,messages,maxTokens);if(res.format)trace.format.push({stage:kind,...res.format});if(res.usage)trace.usage.push({stage:kind,...res.usage});return res.payload;}
-    finally{trace.stages[kind+'_ms']=(trace.stages[kind+'_ms']??0)+Math.round(performance.now()-t);}
-  };
+  const run=modelRunner(env,model,trace);
   const finish=(reply,lang,question,greeted=false)=>{
     end=reply.disposition??(reply.refused?'insufficient_evidence':'supported');
     const r=present(reply,lang==='ar',greeted);
@@ -268,7 +266,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       plan={topicChange:true,actions:[comparisonAction(route)]};
     }
     if(!plan&&env.AI?.run)try{plan=validateUnderstanding(await run('understanding',plannerMessages(q,state,route),budgets(q,{targets:knownPrograms,parts:route.compound?2:1}).planner),q,state);}
-    catch{trace.understandingFailure='provider_error';}
+    catch(error){trace.understandingFailure=error.truncated?'output_truncated':'provider_error';}
     trace.context={pending:state.pending,topicChange:plan?.topicChange??null};
     trace.understanding=plan?'validated':trace.understandingFailure??'invalid_or_missing';
     path=directTrackEvidence.length?'track_field':plan?'semantic':'fallback';
@@ -413,48 +411,35 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             maxDenseSimilarity:hits.reduce((v,h)=>typeof h.dense_score==='number'?(v==null?h.dense_score:Math.max(v,h.dense_score)):v,null),
             freshness:'no_live_registration_source',reranker:'not_enabled'};
           const composedQuestion=missingTechnical?action.query:action.followUp?retrievalQuery:actions.length>1?q+'\nAnswer only this part: '+retrievalQuery:q;
-          const prompt=generationMessages(composedQuestion,evidence,lang,answerTool,{followUp:action.followUp});
-          trace.composeBytes=(trace.composeBytes??0)+new TextEncoder().encode(JSON.stringify(prompt)).length;
           localTime();
-          const gen=evidence.length?await run('generation',prompt,budget.generation(evidence)):null;
-          const checkStarted=performance.now();
-          const v=validateClaims(gen,evidence,{tool:answerTool,lang});
-          trace.stages.local_validation_ms=(trace.stages.local_validation_ms??0)+Math.round(performance.now()-checkStarted);
-          let verified=[],pendingCount=v.pending?.length??0;
-          if(v.pending?.length&&trace.calls.verification<actions.length){
-            try{verified=verifiedTranslations(await run('verification',verificationMessages(composedQuestion,v.pending),budget.verification(v.pending)),v.pending);}
-            catch{diag.verificationFailure='provider_error';}
-          }
-          v.accepted.push(...verified);
+          const compose=composer({run,trace,budget,diag,tool:answerTool,lang,strict:env.NTI_STRICT_CLAIMS==='enabled'});
+          const v=await compose(composedQuestion,evidence,action.followUp);
           const covered=()=>uniq(v.accepted.flatMap(c=>[c.source.trackId,c.source.programId]).filter(Boolean));
           const missingTargets=comparison?targets.filter(e=>!covered().includes(e.id)&&evidence.some(c=>c.trackId===e.id||c.programId===e.id)):[];
           const unusableComposition=v.accepted.length===0&&
             v.failures.some(e=>['invalid_answer_schema','invalid_evidence_id'].includes(e));
           const groundedFallbackReady=comparison&&unusableComposition&&
             publishedComparison(targets,p=>programOverviewHits(r?.payloads,p),ar,resolve);
-          if(missingTargets.length&&!groundedFallbackReady&&actions.length===1&&trace.calls.generation<2&&performance.now()-started<9000){
+          if(missingTargets.length&&!diag.verificationFailure&&!v.failures.includes('output_truncated')&&!groundedFallbackReady&&actions.length===1&&trace.calls.generation<2&&performance.now()-started<9000){
             const repairIds=new Set(missingTargets.map(e=>e.id));
             const repairEvidence=evidence.filter(c=>repairIds.has(c.trackId??c.programId)).slice(0,6);
             const repairQuestion=composedQuestion+'\nOnly fill the still-missing comparison rows, using cards for: '+missingTargets.map(label).join(', ')+'. State the program name and a relevant purpose or audience fact. Do not make up a parallel detail.';
-            const repairPrompt=generationMessages(repairQuestion,repairEvidence,lang,tool);
-            trace.composeBytes+=new TextEncoder().encode(JSON.stringify(repairPrompt)).length;
             try{
-              const repair=validateClaims(await run('generation',repairPrompt,budget.generation(repairEvidence)),repairEvidence,{tool,lang});
+              const repair=await compose(repairQuestion,repairEvidence);
               v.accepted.push(...repair.accepted);
-              pendingCount+=repair.pending?.length??0;
-              if(repair.pending?.length&&trace.calls.verification<2){
-                const extra=verifiedTranslations(await run('verification',verificationMessages(repairQuestion,repair.pending),budget.verification(repair.pending)),repair.pending);
-                v.accepted.push(...extra);verified.push(...extra);
-              }
+              v.pendingCount+=repair.pendingCount;
+              v.verified+=repair.verified;
+              v.partial||=repair.partial;
+              v.failures.push(...repair.failures);
               diag.coverageRepair={requested:[...repairIds],covered:covered().filter(id=>repairIds.has(id)),validation:repair.failures};
             }catch{diag.coverageRepair={requested:[...repairIds],outcome:'provider_error'};}
           }
           const coverage=covered();
-          diag.validation={accepted:v.accepted.length,verifiedParaphrases:verified.length,unverifiedParaphrases:pendingCount-verified.length,failures:v.failures,coveredEntities:coverage};
+          diag.validation={accepted:v.accepted.length,verifiedParaphrases:v.verified,unverifiedParaphrases:v.pendingCount-v.verified,failures:v.failures,coveredEntities:coverage};
           if(v.accepted.length){
             const uncovered=comparison?targets.filter(e=>!coverage.includes(e.id)):[];
             const layout=comparison&&targets.length>1?comparisonLayout(v.accepted,targets,ar):null;
-            const rest=v.partial||uncovered.length>0||pendingCount>verified.length||
+            const rest=v.partial||uncovered.length>0||v.pendingCount>v.verified||
               !!(layout&&!layout.comparable);
             const gap=uncovered.length?textFor(ar,'المقارنة لسه ناقصة في '+uncovered.map(label).join('، ')+'.','The comparison is incomplete for '+uncovered.map(label).join(', ')+'.'):'';
             reply={answer:[...(layout?.lines??v.accepted.map(c=>c.text)),gap].filter(Boolean).join('\n'),
@@ -465,7 +450,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
               const ids=uniq(v.accepted.map(c=>c.source.trackId??c.source.programId).filter(Boolean));
               if(ids.length<=2)targets=ids.map(entity).filter(Boolean);
             }
-          }else if(v.failures.some(x=>['invalid_answer_schema','invalid_evidence_id'].includes(x)))reply=missing(ar,'invalid_generation');
+          }else if(v.failures.includes('output_truncated')||diag.verificationFailure==='output_truncated')reply=missing(ar,'output_truncated');
+          else if(diag.verificationFailure)reply=missing(ar,'temporary_system_failure');
+          else if(v.failures.some(x=>['invalid_answer_schema','invalid_evidence_id'].includes(x)))reply=missing(ar,'invalid_generation');
         }
         if(comparison&&(!reply||reply.refused)){
           const factual=publishedComparison(targets,p=>programOverviewHits(r?.payloads,p),ar,resolve);
@@ -485,10 +472,10 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         }
         if(!reply)reply=missing(ar,failed?'temporary_system_failure':'insufficient_evidence');
         if(shortUnclearCandidate&&reply.refused&&['search_knowledge','search_catalog'].includes(tool)
-           &&reply.disposition!=='temporary_system_failure'&&!route.status&&!action.followUp&&!targets.length){
+           &&reply.disposition==='insufficient_evidence'&&!route.status&&!action.followUp&&!targets.length){
           reply={...clarification(ar),answer:textFor(ar,'ممكن توضّح قصدك؟','Could you clarify what you mean?')};
         }
-        if(tool==='get_eligibility'&&reply.refused&&targets.length===1){
+        if(tool==='get_eligibility'&&reply.disposition==='insufficient_evidence'&&targets.length===1){
           const e=targets[0];const verified=official(e.url??e.overview);
           reply={...reply,answer:textFor(ar,'ما لقيتش الشرط ده بشكل واضح في الشروط المنشورة لـ '+label(e)+'. الأفضل تتأكد من صفحة البرنامج قبل التقديم.',
             'I couldn’t verify that specific condition in the published requirements for '+label(e)+'. Check the official program page before applying.'),

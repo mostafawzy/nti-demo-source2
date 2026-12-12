@@ -1,0 +1,52 @@
+import {claimSchema,generationMessages,validateClaims,verificationMessages,verifiedTranslations} from './evidence.mjs';
+
+const bytes=new TextEncoder();
+export function modelRunner(env,model,trace){
+  return async (kind,messages,maxTokens,schema)=>{
+    trace.calls[kind]++;
+    const inputBytes=bytes.encode(JSON.stringify(messages)).length;
+    if(kind==='generation')trace.composeBytes=(trace.composeBytes??0)+inputBytes;
+    const t=performance.now();
+    try{
+      const res=await model(env.AI,trace.model,messages,maxTokens,schema);
+      const format={stage:kind,inputBytes,maxTokens,schema:!!schema,...res.format};
+      trace.format.push(format);
+      if(res.usage)trace.usage.push({stage:kind,...res.usage});
+      if(format.finish==='length')throw Object.assign(Error('Incomplete model response'),{truncated:true});
+      return res.payload;
+    }finally{
+      const key=kind+'_ms';
+      trace.stages[key]=(trace.stages[key]??0)+Math.round(performance.now()-t);
+    }
+  };
+}
+
+// Initial composition and scoped repair must follow exactly the same evidence policy.
+export function composer({run,trace,budget,diag,tool,lang,strict}){
+  return async (question,rows,followUp=false)=>{
+    if(!rows.length)return {accepted:[],failures:['no_cards'],verified:0,pendingCount:0};
+    const messages=generationMessages(question,rows,lang,tool,{followUp,strict});
+    let raw;
+    try{
+      raw=await run('generation',messages,budget.generation(rows),strict?claimSchema(rows,tool):undefined);
+    }catch(error){
+      if(!error.truncated)throw error;
+      return {accepted:[],failures:['output_truncated'],verified:0,pendingCount:0};
+    }
+    const start=performance.now();
+    const result=validateClaims(raw,rows,{tool,lang});
+    trace.stages.local_validation_ms+=Math.round(performance.now()-start);
+    const pending=result.pending??[];
+    let verified=[];
+    if(pending.length){
+      try{
+        const verdict=await run('verification',verificationMessages(question,pending),budget.verification(pending));
+        verified=verifiedTranslations(verdict,pending);
+      }catch(error){
+        diag.verificationFailure=error.truncated?'output_truncated':'provider_error';
+      }
+    }
+    result.accepted.push(...verified);
+    return {...result,verified:verified.length,pendingCount:pending.length};
+  };
+}

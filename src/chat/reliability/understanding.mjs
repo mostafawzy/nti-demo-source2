@@ -105,7 +105,7 @@ export function plannerMessages(input,state){
     programs:programList.map(p=>[p.key,p.id,label(p)]),candidateTracks:options})}];
 }
 
-export function readJSON(text,max=12000){
+export function readJSON(text,max=65536){
   if(typeof text!=='string'||text.length>max)return null;
   const body=text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/gi,'').trim();
   try{return JSON.parse(body);}catch{}
@@ -157,17 +157,18 @@ export function selectEntities(action,input,state){
   return action.followUp?state.ids.map(entity).filter(Boolean):[];
 }
 
-export async function callModel(ai,model,messages,maxTokens){
-  const raw=await ai.run(model,{messages,stream:false,temperature:0,max_tokens:maxTokens,
-    chat_template_kwargs:{enable_thinking:false},response_format:{type:'json_object'}});
+export async function callModel(ai,model,messages,maxTokens,schema){
+  const raw=await ai.run(model,{messages,stream:false,temperature:0,max_completion_tokens:maxTokens,
+    chat_template_kwargs:{enable_thinking:false},response_format:schema?{type:'json_schema',json_schema:schema}:{type:'json_object'}});
   const choice=raw?.choices?.[0]??raw?.result?.choices?.[0];
+  const finish=choice?.finish_reason??raw?.finish_reason??raw?.result?.finish_reason;
   const candidate=choice?.message?.content??raw?.response??raw?.result?.response;
   const content=Array.isArray(candidate)?candidate.filter(x=>x?.type==='text').map(x=>x.text).join(''):candidate;
   const text=typeof content==='string'?content.replace(/<think>[\s\S]*?<\/think>/gu,''):null;
-  const payload=content&&typeof content==='object'?content:readJSON(text);
+  const payload=finish==='length'?null:content&&typeof content==='object'?content:readJSON(text);
   return {payload,format:{
-    status:payload==null?(text?.length?'unparseable_text':'empty'):typeof payload==='object'?'parsed_json':'non_object_json',
+    status:finish==='length'?'output_truncated':payload==null?(text?.length?'unparseable_text':'empty'):typeof payload==='object'?'parsed_json':'non_object_json',
     chars:text?.length??null,
-    finish:['stop','length','content_filter','tool_calls'].includes(choice?.finish_reason)?choice.finish_reason:null},
+    finish:['stop','length','content_filter','tool_calls'].includes(finish)?finish:null},
     usage:raw?.usage?{input:raw.usage.prompt_tokens,output:raw.usage.completion_tokens}:undefined};
 }

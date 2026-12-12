@@ -636,3 +636,33 @@ test('adaptive context grows for detail and memoization isolates different scope
  await requestRetrieval(trace)(rr,{...input,targets:[hire]});
  assert.equal(calls,3);
 });
+
+test('schema uses only served IDs and truncated JSON never becomes an answer',async()=>{
+ for(const finish_reason of ['length','stop']){
+   let count=0;
+   const AI={run:async(model,options)=>{
+     count++;
+     assert.ok(options.max_completion_tokens>0);
+     if(count===1)return {response:plan('find_official_service',{query:'PCB fabrication'})};
+     const ids=options.response_format.json_schema.properties.claims.items.properties.source.enum;
+     assert.deepEqual(ids,JSON.parse(options.messages[1].content).sources.map(s=>s.id));
+     const text=JSON.stringify({claims:[{source:finish_reason==='length'?ids[0]:'E404',text:'PCB fabrication includes prototype design and assembly.'}]});
+     return {choices:[{finish_reason,message:{content:text}}]};
+   }};
+   const response=await reliabilityAsk(request({question:'How does PCB fabrication work at NTI?'}),{...env,AI,NTI_STRICT_CLAIMS:'enabled'},{},{
+     getRetriever:async()=>({retrieve:async()=>result([pcb])}),log:()=>{}
+   });
+   const data=await response.json();
+   assert.equal(count,2);
+   assert.equal(data.disposition,finish_reason==='length'?'output_truncated':'invalid_generation');
+   assert.deepEqual(data.sources,[]);
+   assert.doesNotMatch(data.answer,/assembly/);
+ }
+});
+
+test('structured claims still require exact grounding and pass the same number checks',()=>{
+ const row={id:'E9',anchored:true,text:'The program runs for 12 weeks.'};
+ const v=validateClaims({claims:[{source:'E9',text:row.text},{source:'E9',text:'The program runs for 22 weeks.'}]},[row],{lang:'en'});
+ assert.equal(v.accepted.length,1);
+ assert.deepEqual(v.failures,['number_not_in_evidence']);
+});
