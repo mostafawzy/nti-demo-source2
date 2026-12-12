@@ -5,13 +5,13 @@ import {catalogProgramIds,catalogScope,catalogSubjectReply} from '../catalog-sea
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
 import {callModel,literalTracks,parseState,plannerMessages,keyboardCandidate,isCasualFarewell,redact,selectEntities,validateUnderstanding} from './understanding.mjs';
-import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence} from './facts.mjs';
+import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison} from './facts.mjs';
 import {emailsIn,generationMessages,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits,validateClaims,verificationMessages,verifiedTranslations} from './evidence.mjs';
 
 import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
 import {institutionalReply,programDuration} from './institutional.mjs';
 
-export const VERSION='reliability-v1.7';
+export const VERSION='reliability-v1.7.1';
 const HOST='rag-confidence-experiment.nti-demo-source2.pages.dev';
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const CONTACT='https://www.nti.sci.eg/contact_us.html';
@@ -488,7 +488,11 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           v.accepted.push(...verified);
           const covered=()=>uniq(v.accepted.flatMap(c=>[c.source.trackId,c.source.programId]).filter(Boolean));
           const missingTargets=comparison?targets.filter(e=>!covered().includes(e.id)&&evidence.some(c=>c.trackId===e.id||c.programId===e.id)):[];
-          if(missingTargets.length&&trace.calls.generation<2&&performance.now()-started<9000){
+          const unusableComposition=v.accepted.length===0&&
+            v.failures.some(e=>['invalid_answer_schema','invalid_evidence_id'].includes(e));
+          const groundedFallbackReady=comparison&&unusableComposition&&
+            publishedComparison(targets,p=>programOverviewHits(r?.payloads,p),ar,resolve);
+          if(missingTargets.length&&!groundedFallbackReady&&trace.calls.generation<2&&performance.now()-started<9000){
             const repairIds=new Set(missingTargets.map(e=>e.id));
             const repairEvidence=evidence.filter(c=>repairIds.has(c.trackId??c.programId)).slice(0,6);
             const repairQuestion=composedQuestion+'\nOnly fill the still-missing comparison rows, using cards for: '+missingTargets.map(label).join(', ')+'. State the program name and a relevant purpose or audience fact. Do not make up a parallel detail.';
@@ -522,8 +526,12 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             }
           }else if(v.failures.includes('invalid_answer_schema'))reply=missing(ar,'invalid_generation');
         }
+        if(comparison&&(!reply||reply.refused)){
+          const factual=publishedComparison(targets,p=>programOverviewHits(r?.payloads,p),ar,resolve);
+          if(factual){reply=factual;diag.publishedComparisonFallback=true;}
+        }
         if(relatedOnly){
-          const lead=textFor(ar,'ما لقيتش دليل رسمي إن فيه كورس أو منحة بالتخصص ده. المصدر ده بيوثّق خدمة مرتبطة بالسؤال:','I couldn’t verify a course or scholarship in that subject. The official source documents this related service:');
+          const lead=textFor(ar,'ما لقيتش في الكتالوج دليل رسمي على كورس مستقل أو منحة للتخصص ده. المصدر ده بيوثّق خدمة مرتبطة بالسؤال:','I couldn’t verify a standalone course or scholarship for that subject in the catalog. The official source documents this related service:');
           reply={answer:[lead,...(reply&&!reply.refused?[reply.answer]:[])].join('\n\n'),selection:'',
             sources:reply&&!reply.refused?reply.sources:evidence.slice(0,2).map(c=>({title:c.title,url:resolve(c.url)})),refused:false,
             disposition:'partially_supported'};

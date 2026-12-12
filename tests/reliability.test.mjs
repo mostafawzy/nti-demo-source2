@@ -529,7 +529,7 @@ test('a service cited beside an unsupported scholarship never confirms a course'
    return {claims:[[card.id,'يوجد برنامج تدريبي خاص للمعايرة.'],[card.id,'المعمل بيقدم خدمات معايرة وقياسات.']]};
  },verification:{supported:[1]}});
  assert.equal(r.data.disposition,'partially_supported');
- assert.match(r.data.answer,/ما لقيتش دليل رسمي/);
+ assert.match(r.data.answer,/ما لقيتش.*دليل رسمي/);
  assert.match(r.data.answer,/خدمات معايرة/);
  assert.doesNotMatch(r.data.answer,/يوجد برنامج تدريبي/);
  assert.equal(r.data.sources[0].url,facility.url);
@@ -562,4 +562,23 @@ test('an explicit contextual content question uses the selected track snapshot b
  assert.equal(test.trace.calls.understanding,0);
  assert.equal(test.trace.calls.generation,1);
  assert.equal(test.data.sources[0].url,d.url);
+});
+
+test('invalid comparison card IDs fall back to shared, sourced catalog fields without another model call',async()=>{
+ const up=entity('dey-upskilling-evening');
+ const rows=[hire,up].map((p,i)=>({title:p.name,url:nti+p.overview,text:'The programme provides official technical training to applicants.',chunk_id:p.id,initiative_id:p.id,
+   section_type:'overview',metadata:i?{mode:['online_live','onsite'],hours_per_week:12}:{mode:['onsite'],duration_months:4}}));
+ const rr={payloads:rows,retrieve:async(q,o)=>result(rows.filter(h=>h.initiative_id===o.filters.initiative_id))};
+ const r=await ask({question:'Compare HireReady and Upskilling.'},{
+   plans:plan('compare_tracks',{query:'program format and audience',ids:[hire.id,up.id]}),rr,
+   answer:{claims:[['E999','This could be anything.']]}
+ });
+ assert.equal(r.data.disposition,'partially_supported');
+ assert.equal(r.trace.calls.generation,1);
+ assert.match(r.data.answer,/Published audience/);
+ assert.match(r.data.answer,/On-site/);
+ assert.match(r.data.answer,/12 hours weekly/);
+ assert.doesNotMatch(r.data.answer,/This could be anything/);
+ assert.equal(r.data.sources.length,2);
+ assert.equal(r.trace.actions[0].publishedComparisonFallback,true);
 });

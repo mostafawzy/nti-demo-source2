@@ -110,7 +110,7 @@ async function execute(c,prior=null){
  else if(kind==='browse_req')direct(!r.refused&&links.length,'track requirements via chosen track');
  else if(kind==='browse_back')direct(Array.isArray(r.choices),'browse choices');
  else if(kind==='browse_content'){assert.match(a,/Python for Data Engineering/);assert.equal(timing[0].calls.understanding,0);direct(links.some(x=>x.includes('#track-5523')),'I016 popup');}
- else if(kind==='pcb_course'){assert.equal(r.disposition,'partially_supported');assert.match(a,/ما لقيتش دليل رسمي/);direct(links.some(x=>x.endsWith('/pcbfab/')),'related lab link only');assert.doesNotMatch(a,/يوجد برنامج خاص|منحة متاحة/u);}
+ else if(kind==='pcb_course'){assert.equal(r.disposition,'partially_supported');assert.match(a,/ما لقيتش.*دليل رسمي/);direct(links.some(x=>x.endsWith('/pcbfab/')),'related lab link only');assert.doesNotMatch(a,/يوجد برنامج خاص|منحة متاحة/u);}
  else assert.fail('Unhandled historical case '+kind);
  return r.state??null;
 }

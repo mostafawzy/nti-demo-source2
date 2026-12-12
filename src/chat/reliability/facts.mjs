@@ -166,3 +166,32 @@ export function trackDuration(track,ar,resolve){
   return {answer:rows.map(x=>(ar?x.labelAr:x.part||'Published duration')+': '+x.num+' '+(ar?units[x.key]:x.key)+'.').join('\n'),
     sources:[{title:shortTrack(track),url:resolve(track.url)}],selection:track.id,refused:false};
 }
+
+// Fall back to structured published fields only after composition has failed.
+// Values come from program policy records/official overview metadata, never
+// a stored answer for a pair of programs or an inferred intake status.
+export function publishedComparison(targets,overviewHitsFor,ar,resolve){
+  if(targets.length<2||targets.some(p=>!isProgram(p)))return null;
+  const tr=(a,e)=>ar?a:e;
+  const unit={onsite:tr('حضوري','On-site'),online_live:tr('أونلاين مباشر','Live online')};
+  const rows=targets.map(p=>{
+    const fact=policyFact(p);
+    const hits=overviewHitsFor(p).filter(h=>h.metadata?.mode||h.metadata?.duration_weeks||h.metadata?.duration_months||h.metadata?.hours_per_week);
+    const uniqueValue=k=>{
+      const values=[...new Set(hits.map(h=>h.metadata?.[k]).filter(v=>Number.isInteger(v)&&v>0&&v<600))];
+      return values.length===1?values[0]:null;
+    };
+    const modes=[...new Set(hits.flatMap(h=>Array.isArray(h.metadata?.mode)?h.metadata.mode:[]).filter(k=>Object.hasOwn(unit,k)))];
+    const months=uniqueValue('duration_months'),weeks=uniqueValue('duration_weeks'),weekly=uniqueValue('hours_per_week');
+    const pace=[months?months+tr(' شهور',' months'):weeks?weeks+tr(' أسابيع',' weeks'):'',
+      weekly?weekly+tr(' ساعة أسبوعيًا',' hours weekly'):''].filter(Boolean).join(tr('، ', ', '));
+    return {p,url:official(p.overview)??fact.url,audience:audienceDescription(fact,ar),mode:modes.map(k=>unit[k]).join(tr(' أو ',' or ')),pace};
+  });
+  const axes=[['audience',tr('الفئة المذكورة في الشروط','Published audience')],
+    ['mode',tr('طريقة الدراسة','Delivery format')],['pace',tr('المدة والجدول المنشور','Published timing')]]
+    .filter(([k])=>rows.every(r=>r[k]&&r.url));
+  if(!axes.length)return null;
+  return {answer:axes.map(([k,title])=>title+':\n'+rows.map(r=>'- '+label(r.p)+': '+r[k]).join('\n')).join('\n\n'),
+    sources:rows.map(r=>({title:label(r.p),url:resolve(r.url)})),
+    selection:'',refused:false,disposition:'partially_supported'};
+}
