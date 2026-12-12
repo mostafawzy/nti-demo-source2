@@ -775,3 +775,52 @@ test('catalog follow-ups retain the selected program and mixed intents avoid dup
  assert.match(mixed.data.answer,/applications/);
  assert.deepEqual(mixed.data.sources,[]);
 });
+
+test('application subjects resolve catalog alternatives and keep both typed and button follow-ups',async()=>{
+ const first=await ask({question:'عايز اقدم odoo'});
+ assert.equal(first.data.choices.length,2);
+ assert.equal(first.trace.calls.understanding,0);
+ const state=first.data.state;
+ const again=await ask({question:'odoo',state});
+ assert.deepEqual(again.data.choices,first.data.choices);
+ for(const choice of first.data.choices){
+   const {data,trace}=await ask({question:choice.question,state,selection:choice.id,control:choice.control});
+   const t=entity(choice.id);
+   assert.equal(data.selection,t.id);
+   assert.equal(trace.language,'ar');
+   assert.match(data.answer,/مش مؤكّد/);
+   assert.ok(data.sources.some(s=>s.url===t.url));
+   assert.ok(data.sources.some(s=>s.url===new URL(t.program.registration??t.program.overview??t.program.catalog,nti).href));
+ }
+ const typed=await ask({question:'HireReady',state});
+ assert.equal(typed.data.selection,tracks.find(t=>t.code==='I019').id);
+ const other=await ask({question:'I want to apply for DevOps'});
+ assert.ok(other.data.choices.some(c=>c.title.includes('DevOps')));
+});
+
+test('audience and verified funding persist across scope changes without inheriting a previous track',async()=>{
+ let state=(await ask({question:'عايز اقدم odoo'})).data.state;
+ for(const question of ['odoo','المنح المخصصة للطلبة','المنح المخصصة للخريجين','في كل البرامج']){
+   const {data,trace}=await ask({question,state},{plans:plan('clarify')});
+   state=data.state;
+   assert.equal(trace.calls.understanding,0);
+   if(question==='odoo')continue;
+   assert.equal(data.sources.length,3);
+   assert.match(data.answer,/Upskilling/);
+   assert.match(data.answer,/Creativa/);
+   assert.doesNotMatch(data.answer,/ERP|Odoo/);
+   if(state.audience==='students'){
+     assert.match(data.answer,/Summer Training/);
+     assert.doesNotMatch(data.answer,/HireReady/);
+   }else{
+     assert.equal(state.audience,'graduates');
+     assert.match(data.answer,/HireReady/);
+     assert.doesNotMatch(data.answer,/Summer Training/);
+   }
+ }
+ const old=await ask({question:'في كل البرامج',state:{turns:[{user:'المنح المخصصة للخريجين'}]}});
+ assert.match(old.data.answer,/HireReady/);
+ const english=await ask({question:'Which scholarships are available to students?'});
+ assert.match(english.data.answer,/Summer Training/);
+ assert.doesNotMatch(english.data.answer,/HireReady/);
+});

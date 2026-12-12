@@ -1,3 +1,4 @@
+import institutional from './institutional-facts.json' with {type:'json'};
 import contactDirectory from './locations.json' with {type:'json'};
 import snapshots from '../generated-track-snapshots.json' with {type:'json'};
 import {programList,tracks,ORIGIN} from '../semantic/entities.mjs';
@@ -77,9 +78,11 @@ export function audienceDescription(fact,ar){
   return r.audience==='graduates'?grads:r.audience==='graduatesOrFinalStudents'?grads+(ar?' أو ':' or ')+students:
     r.audience==='studentYears'&&r.years?.length?(ar?'طلبة الفرق ':'Students in years ')+r.years.join(ar?'، ':', '):'';
 }
-export function eligibility(entities,ar,{applicant=null,audience=null}={}){
+const funding=new Map(institutional.funding.filter(f=>f.type==='funded').map(f=>[f.id,f]));
+export function eligibility(entities,ar,{applicant=null,audience=null,funded=false}={}){
   let rows=entities.map(e=>({e,f:policyFact(e)}));
   if(!rows.length&&audience)rows=programList.map(e=>({e,f:policyFact(e)})).filter(({f})=>{
+    if(funded&&!funding.has(f.programId))return false;
     const a=f.rule?.audience;
     return a==='graduatesOrFinalStudents'||audience==='students'&&a==='studentYears'||audience==='graduates'&&a==='graduates';
   });
@@ -91,7 +94,8 @@ export function eligibility(entities,ar,{applicant=null,audience=null}={}){
     const notMet=a&&((applicant?.type==='student'||applicant?.type==='studentYear')&&a.audience==='graduates'
       ||applicant?.type==='studentYear'&&a.audience==='studentYears'&&a.years?.length&&!a.years.includes(applicant.year)
       ||applicant?.type==='graduateYears'&&Number.isInteger(a.maxYearsSinceGraduation)&&applicant.years>a.maxYearsSinceGraduation);
-    return label(e)+': '+(base||unknown)+(notMet?(ar?'؛ الشرط المنشور ده مش متحقق في الحالة اللي ذكرتها.':'; this published criterion is not met in the situation you described.'):'');
+    const grant=funded?funding.get(e.id):null;
+    return label(e)+': '+(grant?grant[ar?'ar':'en']+' · ':'')+(base||unknown)+(notMet?(ar?'؛ الشرط المنشور ده مش متحقق في الحالة اللي ذكرتها.':'; this published criterion is not met in the situation you described.'):'');
   };
   return {answer:[...rows.map(line),ar?'الشروط المعروضة مش تأكيد قبول أو فتح التقديم.':'These published requirements do not confirm admission or open registration.'].join('\n\n'),
     sources:rows.filter(({f})=>f.url).map(({e,f})=>({title:label(e),url:f.url})),selection:entities.length===1?entities[0].id:'',refused:false};

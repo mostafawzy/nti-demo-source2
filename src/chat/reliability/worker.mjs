@@ -1,7 +1,7 @@
 import {composer,modelRunner} from './generation.mjs';
 import {budgets} from './budgets.mjs';
 import {requestRetrieval} from './retrieval.mjs';
-import {analyzeQuestion,comparisonAction,resolveActions,exactPrograms,exactTracks} from './routing.mjs';
+import {applicationTracks,analyzeQuestion,comparisonAction,resolveActions,exactPrograms,exactTracks} from './routing.mjs';
 import {sourceLink,socialReply} from '../api.mjs';
 import {entity,programList,portalList} from '../semantic/entities.mjs';
 import {applicantEligibility} from '../track-eligibility.mjs';
@@ -70,6 +70,18 @@ function applicationDirectory(ar,resolve){
   return {...list,answer:textFor(ar,'اختار البرنامج اللي يناسبك عشان تشوف صفحة التقديم وشروطه.','Choose a program to see its application information and requirements.'),
     sources:programList.map(p=>({title:label(p),url:official(p.registration??p.overview??p.catalog)}))};
 }
+function applicationReply(matches,ar,resolve){
+  if(matches.length>8)return listCatalog(uniq(matches.map(t=>t.program)),ar,resolve,{filteredTracks:matches});
+  if(matches.length>1){
+    return {answer:textFor(ar,'اختار المسار اللي عايز تقدم عليه عشان تشوف صفحة التقديم الخاصة بالبرنامج.','Choose a track to see its program application page.'),
+      choices:matches.map(t=>({id:t.id,title:label(t.program)+' · '+shortTrack(t),kind:'clarification',
+        control:'application_steps',question:shortTrack(t)})),sources:[],refused:false,disposition:'clarification_required'};
+  }
+  const t=matches[0],p=t.program;
+  return {answer:shortTrack(t)+' · '+label(p)+'\n'+textFor(ar,'راجع شروط المسار، وبعدها ادخل على صفحة البرنامج للتقديم. فتح التقديم حاليًا مش مؤكّد.','Check the track requirements, then use the program page to apply. Current enrollment is unconfirmed.'),
+    sources:[{title:shortTrack(t),url:resolve(t.url)},{title:label(p),url:official(p.registration??p.overview??p.catalog)}],
+    selection:t.id,refused:false};
+}
 function trackLink(t,resolve){
   const title=shortTrack(t);
   return {answer:title+' · '+label(t.program),sources:[{title,url:resolve(t.url)}],selection:t.id,refused:false};
@@ -106,7 +118,7 @@ function exactFast(route,ar,resolve,state){
   // Preserve references to a previously selected program or track for the planner.
   if(route.browse&&!programs.length)return null;
   const catalogRequest=route.catalog&&programs.length<=1;
-  if(catalogRequest||!state.pending&&q.split(' ').length<=4){
+  if(catalogRequest||state.pending!=='get_registration_status'&&q.split(' ').length<=4){
     const reply=catalogSubjectReply(question,resolve,{language:ar?'ar':'en',registrationNote:false});
     if(reply?.trackList)return {tool:'search_catalog',reply,entities:programs,topic:catalogRequest?'':remainder||question};
   }
@@ -125,6 +137,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     'server-timing':[['worker',performance.now()-started],['request',trace.stages.request_ms],['plan',trace.stages.understanding_ms],['init',trace.stages.initialization_ms],['rag',trace.stages.retrieval_ms],
       ['compose',trace.stages.generation_ms],['verify',trace.stages.verification_ms],['checks',trace.stages.local_validation_ms]].filter(([,v])=>Number.isFinite(v)).map(([k,v])=>k+';dur='+Math.round(v)).join(', ')}});
   let resetHistory=false,path='invalid',end='validation_error',state,active=[],nextTopic='',pending=null;
+  let audienceFilter=null;
   const resolve=value=>sourceLink(value,routes);
   const run=modelRunner(env,model,trace);
   const finish=(reply,lang,question,greeted=false)=>{
@@ -132,7 +145,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const r=present(reply,lang==='ar',greeted);
     const choices=Array.isArray(r.choices)?r.choices.flatMap(x=>entity(x.id)?[entity(x.id).id]:[]).slice(0,8):[];
     const ids=uniq([...active.map(x=>x.id),...(entity(r.selection)?[r.selection]:[])]).slice(0,5);
-    const stateOut=r.historyBoundary?null:{ids,choices,pending,topic:nextTopic,
+    const stateOut=r.historyBoundary?null:{...audienceFilter,ids,choices,pending,topic:nextTopic,
       turns:conversationTurns([...(resetHistory?[]:state?.turns??[]),{user:question,assistant:r.answer}])};
     return json({...r,disposition:end,state:stateOut,sources:safeSources(r.sources??[])});
   };
@@ -153,7 +166,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const bareTechnical=/^[A-Za-z][A-Za-z0-9+#.-]{1,20}$/u.test(input)&&
       (/^[A-Z][A-Z\d+#.-]{1,16}$/u.test(input)||exactTracks(input).length||
         catalogSubjectReply(input,()=>'',{registrationNote:false})?.trackList);
-    const inherited=bareTechnical&&/\p{Script=Arabic}/u.test(prev?.assistant||prev?.user||'');
+    const inherited=(bareTechnical||body.control==='application_steps')&&/\p{Script=Arabic}/u.test(prev?.assistant||prev?.user||'');
     const lang=['ar','en'].includes(body.lang)?body.lang:/\p{Script=Arabic}/u.test(input)||inherited?'ar':'en',ar=lang==='ar';
     trace.language=lang;
     if(inherited&&!['ar','en'].includes(body.lang))trace.languageInherited=true;
@@ -190,6 +203,37 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       !catalogSubjectReply(q,resolve,{registrationNote:false})?.trackList;
     if(browseTrack&&body.control==='track_requirements'){
       path='requirements_control';active=[browseTrack];return finish(eligibility([browseTrack],ar),lang,input);
+    }
+    const priorSearch=route.allPrograms&&route.browse&&!state.audience&&prev?analyzeQuestion(prev.user):null;
+    const audience=route.audience??(route.allPrograms&&route.browse?state.audience??priorSearch?.audience:null);
+    if(audience&&(route.audienceOnly||route.allPrograms&&route.browse)&&!route.apply&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.compound&&
+       (route.funded||route.catalog)&&!requirementDimension(route.normalized)){
+      const funded=route.funded||(!route.audience&&(state.funded||priorSearch?.funded===true));
+      const reply=eligibility([],ar,{audience,funded});
+      if(reply){
+        path='audience_catalog';audienceFilter={audience,funded};resetHistory=!!route.audience;
+        trace.actions.push({tool:'get_eligibility',audience,funded});
+        return finish(reply,lang,input,turn.greeted);
+      }
+    }
+    const applicationChoice=state.pending==='get_application_steps'&&body.control==='application_steps'&&
+      isTrack(selected)&&state.choices.includes(selected.id)?selected:null;
+    let applicationTargets=applicationChoice?[applicationChoice]:[];
+    if(!applicationChoice&&state.pending==='get_application_steps'&&knownPrograms.length===1&&!route.remainder){
+      applicationTargets=state.choices.map(entity).filter(t=>t?.program?.id===knownPrograms[0].id);
+    }
+    if(state.pending==='get_application_steps'&&!applicationTargets.length&&(bareTechnical||namedTracks.length&&!route.remainder)){
+      applicationTargets=applicationTracks(route).filter(t=>state.choices.includes(t.id));
+    }
+    if(!applicationTargets.length&&route.apply&&!route.status&&!route.applicant&&!route.compound&&!applicantEligibility(q)){
+      applicationTargets=applicationTracks(route);
+    }
+    if(applicationTargets.length){
+      path='application_catalog';active=applicationTargets;
+      const reply=applicationReply(applicationTargets,ar,resolve);
+      if(reply.choices)pending='get_application_steps';
+      trace.actions.push({tool:'get_application_steps',entityIds:active.map(t=>t.id)});
+      return finish(reply,lang,input,turn.greeted);
     }
     const pendingProgram=state.pending==='get_registration_status'&&q.split(/\s+/u).length<=7
       ?knownPrograms:[];
@@ -335,14 +379,21 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         }
       }else if(tool==='get_eligibility'&&!directTrackEvidence.length){
         const applicant=applicantEligibility(q)??(action.followUp?state.applicant:null);
-        reply=eligibility(targets,ar,{applicant,audience:action.audience});
+        const audience=route.audience??action.audience??(action.followUp?state.audience:null);
+        const funded=route.funded||action.followUp&&state.funded;
+        if(audience)audienceFilter={audience,funded};
+        reply=eligibility(targets,ar,{applicant,audience,funded});
         const preciseApplicant=applicant||action.audience;
         const questionIsAboutNonAudienceConstraint=requirementDimension(route.normalized);
         if(questionIsAboutNonAudienceConstraint&&!preciseApplicant){
           reply=targets.length?null:clarification(ar);
         }else if(!reply)reply=clarification(ar);
       }else if(tool==='get_application_steps'){
-        if(scope.length===1){
+        const matches=targets.some(isTrack)?targets.filter(isTrack):applicationTracks(route,action.topic);
+        if(matches.length){
+          targets=matches;reply=applicationReply(matches,ar,resolve);
+          if(reply.choices)pending=tool;
+        }else if(scope.length===1){
           const p=scope[0], portal=portalList[p.portal];
           const sources=[{title:label(p),url:official(p.registration??p.overview??p.catalog)}];
           const guide=official(portal?.help);

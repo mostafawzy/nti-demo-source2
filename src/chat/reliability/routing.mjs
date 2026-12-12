@@ -1,6 +1,6 @@
 import {protectedFact} from './evidence.mjs';
-import {catalogProgramIds,catalogScope,isCatalogBrowse} from '../catalog-search.mjs';
-import {entity} from '../semantic/entities.mjs';
+import {catalogSubjectReply,catalogProgramIds,catalogScope,isCatalogBrowse} from '../catalog-search.mjs';
+import {entity,tracks as directory} from '../semantic/entities.mjs';
 import {literalTracks} from './understanding.mjs';
 import {isProgram} from './facts.mjs';
 
@@ -22,6 +22,25 @@ const catalogGuard=q=>/\b(?:tracks?|courses?|programs?|catalog)\b|تراك(?:ا�
 const comparisonIntent=q=>/\b(?:compare|vs|versus|difference between)\b|الفرق بين|يفرق بين|اختلاف بين|قارن|(?:^| )مقارنه(?: |$)/u.test(q);
 const compound=(q,remainder)=>/\b(?:and|or|versus|vs)\b|(?:^| )او(?: |$)/u.test(remainder)||(q.match(/[؟?]/gu)?.length??0)>1;
 
+// Resolve application subjects through the same catalog used for discovery.
+const applyVerb=/\b(?:apply|enrol|enroll|register|join)\b|(?:^| )(?:اقدم|اسجل|التحق)(?= |$)/u;
+export function applicationTracks(route,topic){
+  if(route.named.length)return route.named;
+  const subject=route.remainder.replace(applyVerb,' ').replace(/\b(?:i|want|to|for|in|how|do|can|please)\b|(?:^| )(?:عايزه?|عاوزه?|انا|اريد|ازاي|في|علي|على|ل)(?= |$)/gu,' ').trim();
+  const terms=subject||topic;
+  if(!terms)return [];
+  const groups=catalogSubjectReply(terms,url=>url,{subject:terms,registrationNote:false})?.trackList?.groups??[];
+  const urls=new Set(groups.flatMap(g=>g.tracks.map(t=>t.url)));
+  return directory.filter(t=>urls.has(t.url)&&(!route.programs.length||route.programs.some(p=>p.id===t.program.id)));
+}
+
+function audienceSearch(text){
+  const students=/\b(?:students?|undergraduates?)\b|طلاب|طلبه|طالبات/u.test(text);
+  const graduates=/\bgraduates?\b|خريج/u.test(text);
+  if(students===graduates)return null;
+  return students?'students':'graduates';
+}
+
 // Resolve names once after keyboard recovery. Only a bare comparison can bypass planning.
 export function analyzeQuestion(q){
   const {ids,text}=catalogScope(q);
@@ -30,11 +49,16 @@ export function analyzeQuestion(q){
   const normalized=normalization(q);
   const catalogText=normalization(text);
   const remainder=withoutNames(catalogText,tracks);
+  const audience=audienceSearch(normalized);
+  // Only take the audience-wide shortcut when no subject, year or other constraint remains.
+  const audienceOnly=audience&&isCatalogBrowse(text.replace(/\b(?:to|students?|undergraduates?|graduates?)\b|(?:^| )ل{0,2}(?:ال)?(?:طلاب|طلبه|طالبات|خريجين|خريجون|مخصصه)(?= |$)/gu,' ').replace(/\s+/gu,' ').trim());
+  const funded=/\bscholarships?\b|(?:^| )(?:ال)?منح(?:ه)?(?= |$)/u.test(normalized);
+  const allPrograms=/\b(?:all|every) programs?\b|(?:كل|جميع) البرامج/u.test(normalized);
   const status=statusGuard(remainder),applicant=applicantGuard(normalized);
   const compare=programs.length>1&&programs.length<=MAX_ACTIONS&&comparisonIntent(normalized)&&!status;
   const bareComparison=compare&&!tracks.length&&!applicant&&
     /^(?:compare(?: and)?|vs|versus|(?:what is the )?difference between and|(?:ايه |ما )?الفرق بين(?: و)?|قارن بين(?: و)?)$/u.test(remainder);
-  return {q,normalized,browse:isCatalogBrowse(text),programs,tracks,named,remainder,status,applicant,compare,bareComparison,
+  return {q,normalized,audience,audienceOnly,funded,allPrograms,apply:applyVerb.test(normalized),browse:isCatalogBrowse(text),programs,tracks,named,remainder,status,applicant,compare,bareComparison,
     trackStatus:!!tracks.length&&simpleTrackStatus(remainder),catalog:catalogGuard(normalized),compound:compound(q,remainder)};
 }
 

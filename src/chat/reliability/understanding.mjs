@@ -104,7 +104,8 @@ export function parseState(raw,legacy=[]){
   const choiceIds=Array.isArray(safe.choices)?unique(safe.choices.slice(0,8).map(entity).filter(x=>isTrack(x)||isProgram(x)).map(e=>e.id)):[];
   // Do not accept new profile facts from the planner. Only use a user-stated value when a follow-up needs it.
   const applicant=[...turns].reverse().map(t=>applicantEligibility(t.user)).find(Boolean)??null;
-  return {ids,turns,choices:choiceIds,pending:safe.pending==='get_registration_status'?'get_registration_status':null,
+  return {ids,turns,choices:choiceIds,pending:['get_registration_status','get_application_steps'].includes(safe.pending)?safe.pending:null,
+    audience:['students','graduates'].includes(safe.audience)?safe.audience:null,funded:safe.funded===true,
     topic:bounded(safe.topic,90),applicant};
 }
 export function plannerMessages(input,state,route){
@@ -115,7 +116,7 @@ export function plannerMessages(input,state,route){
     'Tools: '+TOOLS.join(', ')+'. IDs only from the directory or candidate list; use [] when unknown. No URLs or arbitrary filters.',
     'query: a short corpus-oriented search phrase, retain all exact codes/proper names and explicit constraints. topic: the field or career search phrase using official English technical vocabulary when the corpus is mostly English. For a request about services use find_official_service and translate the requested service or customer type into concise technical search terms.',
     'Any technical field fragment left after a catalog clarification can be a search_catalog request. For career-oriented lists, search_catalog with a short skills topic and the specific requested role in careerGoal, in English if appropriate. Do not invent a role.',
-    'For an application request without a named program use get_application_steps so the user can browse the official programs.',
+    'Use get_application_steps for applying. Preserve the subject in topic even without a program name. For audience discovery set get_eligibility and audience students or graduates. A scope clarification retains the previous audience.',
     'A catalog request with no field uses list_programs or list_program_tracks, not search_catalog. Listed is not open.',
     'Infer intent from the whole request and history. Separate catalog existence from accepting applications. Only use get_registration_status for enrollment status, application windows or deadlines. Set current:true only when the user explicitly requests both a catalog and current enrollment. Resolve a follow-up against the previously selected program.',
     'Set entityKind to training for courses and scholarship listings, services for facilities or institutional services. Omit it otherwise. When asked which course or scholarship covers a subject, search the course catalog even if that term also names an NTI service. A request about making, measuring or accessing a service is not a request to enroll. For several labs/services use find_official_service and plural service terms.',
@@ -127,7 +128,7 @@ export function plannerMessages(input,state,route){
     'Continue from history only for an actual follow-up; set followUp:true. Mark a new topic explicitly and do not copy prior constraints. Resolve references precisely; clarify briefly if there is no clear target.',
     'A narrow location request needs an address. Account links are public sign-in/create-account actions only. Distinguish casual greeting from a greeting plus real request.'
   ].join('\n')},{role:'user',content:JSON.stringify({question:redact(input),
-    history:state.turns,previousEntities:state.ids,topic:state.topic,pending:state.pending,
+    history:state.turns,audience:state.audience,funded:state.funded,previousEntities:state.ids,topic:state.topic,pending:state.pending,
     programs:programList.map(p=>[p.key,p.id,label(p)]),candidateTracks:options})}];
 }
 
