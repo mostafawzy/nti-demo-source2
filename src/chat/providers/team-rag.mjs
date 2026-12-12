@@ -72,14 +72,19 @@ async function readJson(request, maxBytes = 4096) {
   return {value:JSON.parse(raw+decoder.decode())};
 }
 
+function mainHost(env) {
+  const candidate = env.NTI_TEAM_RAG_MAIN_HOST;
+  return typeof candidate === "string" && /^[a-z0-9-]+\.pages\.dev$/.test(candidate) ? candidate : PRODUCTION_HOST;
+}
+
 export function isMainTeamRag(request, env) {
-  return new URL(request.url).hostname === PRODUCTION_HOST &&
+  return new URL(request.url).hostname === mainHost(env) &&
     env.NTI_TEAM_RAG_MAIN === 'enabled' && env.TEAM_RAG_MODE === 'cloud-native';
 }
 
 export function usesTeamRag(request, env) {
   const hostname = new URL(request.url).hostname;
-  if (hostname === PRODUCTION_HOST) return isMainTeamRag(request, env);
+  if (hostname === mainHost(env)) return isMainTeamRag(request, env);
   return hostname === (env.TEAM_RAG_HOST || PREVIEW_HOST);
 }
 

@@ -1,3 +1,3 @@
 # Ask NTI demo source
 
-Starts from the Team RAG release at `cf537bd91b15fb9a105258f41946fa2a9671a9bb`. Website pages, chatbot, text corpus, styles, scripts and tests are present. Binary website assets and Cloudflare runtime bindings are handled separately. Do not deploy this interim snapshot.
+Fresh Team RAG deployment source. This repository contains the site pages, chatbot code, rebuildable Worker, and [private RAG seeds](integration/seed/README.md). Do not publish the seed directory. The original site is unchanged. Cloudflare bindings and mirrored binary asset verification are separate migration steps.

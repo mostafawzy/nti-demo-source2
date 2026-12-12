@@ -1,6 +1,5 @@
 {
-  "name": "nti-sci-eg",
+  "name": "nti-demo-source2",
   "pages_build_output_dir": "./dist",
-  "compatibility_date": "2026-12-05",
-  "ai": {"binding": "AI"}
+  "compatibility_date": "2026-12-05"
 }
