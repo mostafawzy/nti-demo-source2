@@ -588,3 +588,17 @@ test('invalid comparison card IDs fall back to shared, sourced catalog fields wi
  assert.equal(r.data.sources.length,2);
  assert.equal(r.trace.actions[0].publishedComparisonFallback,true);
 });
+
+test('long answers validate each claim and audit every pending translation',async()=>{
+ const {generationMessages,verificationMessages,verifiedTranslations}=await import('../src/chat/reliability/evidence.mjs');
+ const rows=Array.from({length:6},(_,i)=>({id:'E'+(i+5),anchored:true,text:'The laboratory provides technical assistance for project '+i+'.'}));
+ const prompt=generationMessages('What services?',rows,'en','search_knowledge');
+ assert.match(prompt[0].content,/"E5"/);
+ const local=validateClaims({claims:[...rows.map(r=>[r.id,r.text]),['E1','Invented detail.']]},rows,{lang:'en'});
+ assert.equal(local.accepted.length,6);
+ assert.deepEqual(local.failures,['invalid_evidence_id']);
+ const {pending}=validateClaims({claims:rows.map((r,i)=>[r.id,'المعمل بيقدم دعم فني للمشروع '+i])},rows,{lang:'ar'});
+ assert.equal(JSON.parse(verificationMessages('ما الخدمات؟',pending)[1].content).claims.length,6);
+ assert.equal(verifiedTranslations({supported:[1,2,3,4,5,6]},pending).length,6);
+ assert.deepEqual(verifiedTranslations({supported:[7]},pending),[]);
+});

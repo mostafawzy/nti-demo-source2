@@ -59,6 +59,7 @@ const missing=(ar,disposition='insufficient_evidence')=>({
       ?textFor(ar,'ما قدرتش أصيغ إجابة موثوقة من المعلومات المتاحة. جرّب إعادة السؤال.','I could not produce a verified answer. Please try asking again.')
       :UNKNOWN[ar?'ar':'en'],
   sources:[],selection:'',refused:true,disposition});
+const verificationBudget=pending=>48+pending.length*6;
 const generationBudget=(evidence,comparison)=>Math.min(2048,Math.max(512,256+evidence.length*128+(comparison?256:0)));
 const contextualFilters=(targets)=>targets.length===1?(isTrack(targets[0])?{
   initiative_id:targets[0].program.corpusId??targets[0].program.id,...(targets[0].code?{track_code:targets[0].code}:{})
@@ -486,9 +487,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           const checkStarted=performance.now();
           const v=validateClaims(gen,evidence,{tool:answerTool,lang});
           trace.stages.local_validation_ms=(trace.stages.local_validation_ms??0)+Math.round(performance.now()-checkStarted);
-          let verified=[];
+          let verified=[],pendingCount=v.pending?.length??0;
           if(v.pending?.length&&trace.calls.verification===0){
-            try{verified=verifiedTranslations(await run('verification',verificationMessages(composedQuestion,v.pending),75),v.pending);}
+            try{verified=verifiedTranslations(await run('verification',verificationMessages(composedQuestion,v.pending),verificationBudget(v.pending)),v.pending);}
             catch{diag.verificationFailure='provider_error';}
           }
           v.accepted.push(...verified);
@@ -505,21 +506,22 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             const repairPrompt=generationMessages(repairQuestion,repairEvidence,lang,tool);
             trace.composeBytes+=new TextEncoder().encode(JSON.stringify(repairPrompt)).length;
             try{
-              const repair=validateClaims(await run('generation',repairPrompt,230),repairEvidence,{tool,lang});
+              const repair=validateClaims(await run('generation',repairPrompt,generationBudget(repairEvidence,true)),repairEvidence,{tool,lang});
               v.accepted.push(...repair.accepted);
+              pendingCount+=repair.pending?.length??0;
               if(repair.pending?.length&&trace.calls.verification<2){
-                const extra=verifiedTranslations(await run('verification',verificationMessages(repairQuestion,repair.pending),65),repair.pending);
+                const extra=verifiedTranslations(await run('verification',verificationMessages(repairQuestion,repair.pending),verificationBudget(repair.pending)),repair.pending);
                 v.accepted.push(...extra);verified.push(...extra);
               }
               diag.coverageRepair={requested:[...repairIds],covered:covered().filter(id=>repairIds.has(id)),validation:repair.failures};
             }catch{diag.coverageRepair={requested:[...repairIds],outcome:'provider_error'};}
           }
           const coverage=covered();
-          diag.validation={accepted:v.accepted.length,verifiedParaphrases:verified.length,unverifiedParaphrases:(v.pending?.length??0)-verified.length,failures:v.failures,coveredEntities:coverage};
+          diag.validation={accepted:v.accepted.length,verifiedParaphrases:verified.length,unverifiedParaphrases:pendingCount-verified.length,failures:v.failures,coveredEntities:coverage};
           if(v.accepted.length){
             const uncovered=comparison?targets.filter(e=>!coverage.includes(e.id)):[];
             const layout=comparison&&targets.length>1?comparisonLayout(v.accepted,targets,ar):null;
-            const rest=v.partial||uncovered.length>0||(v.pending?.length??0)>verified.length||
+            const rest=v.partial||uncovered.length>0||pendingCount>verified.length||
               !!(layout&&!layout.comparable);
             const gap=uncovered.length?textFor(ar,'المقارنة لسه ناقصة في '+uncovered.map(label).join('، ')+'.','The comparison is incomplete for '+uncovered.map(label).join(', ')+'.'):'';
             reply={answer:[...(layout?.lines??v.accepted.map(c=>c.text)),gap].filter(Boolean).join('\n'),
