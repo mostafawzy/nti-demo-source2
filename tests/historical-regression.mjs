@@ -16,7 +16,7 @@ const raw=gunzipSync(readFileSync(new URL('../integration/seed/corpus.json.gz',i
 const {payloads}=await corpus({get:async()=>raw});
 const retrieval=new Retriever({payloads});
 const env={AI:{run(){}},NTI_INDEX:{query(){}},NTI_CORPUS:{get:async()=>raw}};
-const host='https://rag-confidence-experiment.nti-demo-source2.pages.dev';
+const host='https://rag-performance-refactor.nti-demo-source2.pages.dev';
 const planFor={
  vendor:'search_catalog', funding:'get_funding', fees_summer:'get_funding', fees_diploma:'get_funding', accounts:'account_links',
  status:'get_registration_status',status_hire:'get_registration_status',status_summer:'get_registration_status',

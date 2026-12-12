@@ -3,7 +3,7 @@ import site, {routes} from './site.mjs';
 import widget from './widget.mjs';
 import {baselineStatus} from './chat/baseline/cloudflare.mjs';
 
-import {reliabilityAsk, VERSION} from './chat/reliability/worker.mjs';
+import {reliabilityAsk, VERSION, HOST} from './chat/reliability/worker.mjs';
 import {confidenceLab} from './chat/baseline/confidence-lab.mjs';
 
 export default {
@@ -13,7 +13,7 @@ export default {
     if (pathname === '/private-preview-login') return new Response('Not found', {status:404});
     if (pathname === '/private-preview-seed') return new Response('Not found', {status:404});
     if (pathname === '/preview-status') {
-      const response = await baselineStatus(request, env);
+      const response = await baselineStatus(request, env, {hostname:HOST});
       return Response.json({...await response.json(), activePipeline:VERSION,deployedCommit:buildRevision.commit}, {status:response.status,headers:response.headers});
     }
     if (pathname === '/nti-favicon.png') {

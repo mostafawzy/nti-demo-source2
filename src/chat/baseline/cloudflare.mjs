@@ -84,8 +84,8 @@ export async function retriever(env){
   cache.set(env.NTI_INDEX,{corpus:c,ai:env.AI,retriever:r});
   return r;
 }
-export async function baselineStatus(request,env){
-  if(!eligible(request)||request.method!=='GET')return json({error:'Not found.'},404);
+export async function baselineStatus(request,env,{hostname=HOST}={}){
+  if(new URL(request.url).hostname!==hostname||request.method!=='GET')return json({error:'Not found.'},404);
   if(!hasBindings(env))return json({ready:false,pipeline:PIPELINE},503);
   try{
     const [c,i]=await Promise.all([corpus(env.NTI_CORPUS),env.NTI_INDEX.describe()]);

@@ -11,7 +11,7 @@ import {Retriever} from '../src/chat/baseline/retrieval.mjs';
 import {corpus} from '../src/chat/baseline/cloudflare.mjs';
 import worker from '../src/worker.mjs';
 
-const host='https://rag-confidence-experiment.nti-demo-source2.pages.dev';
+const host='https://rag-performance-refactor.nti-demo-source2.pages.dev';
 const nti='https://www.nti.sci.eg';
 const root=new URL('../',import.meta.url);
 const raw=gunzipSync(readFileSync(new URL('integration/seed/corpus.json.gz',root))).toString('utf8');
@@ -42,6 +42,12 @@ test('deployed Worker entry hands off to the experimental reliability pipeline',
  assert.equal((await response.json()).disposition,'social');
  const status=await worker.fetch(new Request(host+'/preview-status'),env);
  assert.equal((await status.json()).activePipeline,VERSION);
+ for(const other of ['https://nti-demo-source2.pages.dev','https://rag-confidence-experiment.nti-demo-source2.pages.dev']){
+   assert.equal((await worker.fetch(new Request(other+'/preview-status'),env)).status,404);
+   assert.equal((await worker.fetch(new Request(other+'/api/ask',{method:'POST',body:JSON.stringify({question:'Hello!'})}),env)).status,404);
+ }
+ assert.equal((await worker.fetch(new Request(host+'/api/ask'),env)).status,405);
+
 });
 test('scope and freshness are different from snapshot status, even for old closed tracks',async()=>{
  const closed=tracks.find(t=>t.closed);
