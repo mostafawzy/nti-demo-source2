@@ -1,0 +1,9 @@
+# Ask NTI Preview: routing and evidence
+
+This document describes the isolated team-rag-review Cloudflare preview, not the production demo or upstream team repository.
+
+1. Navigation and verification. Account links, catalog lists, registration data, and explicitly published eligibility checks are deterministic. They do not use chat transcripts, training examples, or model-made links. Application status is private; no chatbot session reads it. Program requirements and track requirements have different sources.
+2. Open-ended questions. Normalize and expand the question, apply supported metadata filters, use BGE-M3 and BM25 with RRF, then send a small evidence bundle to Gemma. Keep the existing dense evidence threshold. If the vector service fails, use bounded lexical failover only when at least two uncommon query terms overlap and the records pass the existing filters.
+3. Named tracks. Retrieve only the exact published track popup when answering a selected track question. Do not mix similarly named courses from different programs.
+4. Grounded generation. Both generation routes use one response contract: each short answer point carries one or more evidence IDs. The server rejects unknown IDs or URLs embedded in generated text, and constructs links from the verified evidence records. Source ID validation is not proof of semantic entailment. Treat results as evidence-grounded assistance, not as decisions about registration, eligibility, or enrollment.
+5. Evaluation. Automated tests exercise format validation, lexical failover, navigation, track scope, and account boundaries. A separate smoke evaluation can use real-world questions paraphrased from public discussion; those questions and their source posts do not belong in the production prompt or retrieval corpus. Score correctness, correct source scope, and justified abstention separately. Do not interpret the preview smoke run as a representative quality or latency benchmark.

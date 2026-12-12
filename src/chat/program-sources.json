@@ -1,0 +1,9 @@
+{
+  "dey-hireready":{"overview":"/dey/HireReady.html","catalog":"/dey/cat4m.php","portal":"dey","corpusId":"dey-hireready"},
+  "dey-upskilling-evening":{"overview":"/dey/specialized_programs.html","catalog":"/dey/catev.php","portal":"dey","corpusId":"dey-upskilling-evening"},
+  "dey-creativa":{"overview":"/dey/creativa.html","catalog":"/dey/catcr.php","portal":"dey","corpusId":"dey-creativa"},
+  "dey-career-launch":{"overview":"/dey/CareerLaunch.html","catalog":"/dey/cat6m.php","portal":"dey","corpusId":"dey-career-launch"},
+  "nti-erp-courses":{"overview":"/erp/","catalog":"/erp/","portal":"erp","corpusId":"nti-erp-courses"},
+  "nti-huawei-eta":{"overview":"/eta/","catalog":"/eta/courses.php?catID=601","portal":"eta","corpusId":"nti-huawei-eta"},
+  "nti-summer-training":{"overview":"/summertraining/","catalog":"/summertraining/summermodules.php","registration":"/summertraining/register.php","portal":"summer","corpusId":"nti-summer-training"}
+}

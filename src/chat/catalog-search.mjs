@@ -1,0 +1,114 @@
+import programs from '../catalog.json' with {type:'json'};
+import {mentionedCoursePrograms} from '../catalog.mjs';
+
+const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670\u0640]/gu,'')
+  .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}+#]+/gu,' ').trim();
+const itemWords=/\b(?:courses?|tracks?|programs?|training|scholarships?|workshops?)\b|كورس(?:ات)?|مسارات?|تراكات?|برامج|برنامج|دور(?:ات|ه)|منح(?:ه)?|تدريب/u;
+const details=/\b(?:compare|versus|vs|difference|best|duration|hours?|eligib\w*|requirements?|prerequisites?|fees?|prices?|schedule|curriculum|content|cover|included|includes|syllabus|topics?|registration|register|sign up|apply|deadline|costs?|paid|free|open|closed)\b|الفرق|قارن|افضل|احسن|مده|مدته|مدتها|مدتهم|قد ايه|ساعه|شروط|متطلبات|مواعيد|التقديم|التسجيل|مفتوح|مقفول|محتوي|تكلفه|رسوم|بفلوس|مجاني|موجود في منح|\b(?:this|that) (?:track|course)\b|التراك ده|الكورس ده|المسار ده/u;
+const programNames={
+  'dey-hireready':['HireReady','Hire Ready','هاير ريدي'],
+  'dey-upskilling-evening':['Upskilling','اب سكيلنج','ابسكيلنج','رفع المهارات'],
+  'dey-creativa':['Creativa','كرياتيفا','كرييتيفا'],
+  'nti-huawei-eta':['NTI–Huawei ETA','Huawei','ETA','هواوي'],
+  'nti-summer-training':['Summer Training','التدريب الصيفي'],
+  'dey-career-launch':['Career Launch','CIT Career Launch'],
+  'nti-erp-courses':['ERP','Odoo']
+};
+// Vocabulary only: neither catalog memberships nor results are kept here.
+// Unlisted terms (e.g. optics, Flutter, or accounting) match catalog words as-is.
+const equivalents=[
+  ['artificial intelligence', /\b(?:artificial intelligence|ai|machine learning|deep learning|computer vision|nlp|natural language processing|llms?|large language models?)\b|(?:ال)?ذكاء (?:ال)?اصطناعي|ايه اي|تعلم الاله/u,'ai'],
+  ['networking', /\b(?:networks?|networking|ccna|ccnp|datacom|wlan|voip|noc|routing|switching|5g|4g|lte|fttx|o ran)\b|(?:ال)?شبكات|نتورك|نت ورك/u,'network'],
+  ['cybersecurity', /\b(?:cyber security|cybersecurity|security|secops|devsecops|firewalls?|ethical hacking|grc|fortigate|fortinet)\b|الامن السيبراني|امن سيبراني|امن الشبكات|سيكيوريتي|سيكورتي|سيكيورتي/u,'security']
+];
+const skip=new Set(norm('what which do does list offer offers find show me us see browse get have has any the some a an please in on at of for by from with about and or all more available offered currently now nti dey egypt institute program programs tracks track courses course trainings training catalog scholarship scholarships workshops workshop is are i can you tell my عايز عاوز عايزه عايزه عاوزه انا ممكن اريد ايه ما هي هي في عند فين عن بتاع خاص لي ل عندكم عندكو وريني اعرض هات اذكر اسماء اي كل مجال تخصص ال اعرف اشوف اطلب متاح متاحه اللي المتاح المتاحه المتوفر المتوفره دلوقتي حاليا مع او و ويني نشوف المعهد المعهد القومي للاتصالات').split(' '));
+const courseTerms=/^(?:(?:ال)?(?:كورس(?:ات)?|تراكات?|مسارات?|دور(?:ات|ه)|برامج|برنامج|تدريب|منح(?:ه)?))$/u;
+const rawTerms=s=>s.split(' ').filter(w=>w&&!skip.has(w)&&!courseTerms.test(w));
+const contains=(text,phrase)=>(' '+text+' ').includes(' '+phrase+' ');
+const replacePhrase=(t,phrase)=>(' '+t+' ').replaceAll(' '+phrase+' ',' ').trim();
+const tokens=s=>new Set(rawTerms(norm(s)).map(w=>w.length>4&&/^[a-z]+s$/.test(w)&&!/ss$/.test(w)?w.slice(0,-1):w));
+const related=(text,c)=>equivalents.some(([,test,key])=>key===c&&test.test(text));
+const concepts=text=>new Set(equivalents.filter(([,test])=>test.test(text)).map(([, ,key])=>key));
+
+function scope(question,text){
+  const ids=new Set(mentionedCoursePrograms(question));
+  if (!contains(text,'erp')&&contains(text,'odoo'))ids.delete('nti-erp-courses');
+  const phrases=[];
+  for(const [id,p] of Object.entries(programs)){
+    for(const name of [p.title,...(programNames[id]??[])]){
+      const key=norm(name);
+      if(contains(text,key) && (id!=='nti-erp-courses'||key!=='odoo'||ids.has(id))){
+        ids.add(id);phrases.push(key);
+      }
+    }
+  }
+  for(const name of phrases.sort((a,b)=>b.length-a.length))text=replacePhrase(text,name);
+  return {ids,text};
+}
+
+function queryTerms(text){
+  let clean=text;
+  // The broad AI query covers its subfields, but a query for one subfield still matches its own name.
+  clean=clean.replace(/\bartificial intelligence\b|(?:ال)?ذكاء (?:ال)?اصطناعي|ايه اي/gu,' ai ')
+    .replace(/الامن السيبراني|امن سيبراني|امن الشبكات|سيكيوريتي|سيكورتي|سيكيورتي|\bcyber security\b/gu,' security ')
+    .replace(/(?:ال)?شبكات|نتورك|نت ورك|\b(?:networks?|networking)\b/gu,' network ')
+    .replace(/\bcybersecurity\b/gu,' security ');
+  return tokens(clean);
+}
+
+function matches(track,category,wanted){
+  const title=norm(track.title), code=norm(track.code??''), cat=norm(category.title);
+  const titleTokens=tokens(title+' '+code), categoryTokens=queryTerms(cat);
+  const broad=equivalents.map(([, ,key])=>key);
+  const titleConcepts=concepts(title);
+  const exactCategory=wanted.size===categoryTokens.size&&[...wanted].every(k=>categoryTokens.has(k));
+  return [...wanted].every(k=>{
+    if(titleTokens.has(k)|| (broad.includes(k)&&related(title,k)))return true;
+    // Dedicated category only, not unrelated courses in a bundled category.
+    return exactCategory&&(!broad.includes(k)||!titleConcepts.size||titleConcepts.has(k));
+  });
+}
+
+export function catalogSubjectReply(question,resolve,{subject}={}){
+  const t=norm(question), ar=/\p{Script=Arabic}/u.test(t);
+  if(details.test(t)||/\b[DEINSW]\d{3}\b/i.test(t))return null;
+  const {ids,text}=scope(question,t);
+  const listing=itemWords.test(text);
+  const bare=!listing&&!subject&&/^[\p{L}\p{N}+#]+(?: [\p{L}\p{N}+#]+){0,2}$/u.test(text);
+  if(!listing&&!subject&&!bare)return null;
+  const terms=queryTerms(subject?norm(subject):text);
+  if(!terms.size)return null; // normal program browsing keeps its own flow
+  const groups=[];
+  for(const [id,p] of Object.entries(programs)){
+    if(ids.size&&!ids.has(id))continue;
+    const hits=new Map();
+    for(const cat of Object.values(p.categories)){
+      for(const track of Object.values(cat.tracks)){
+        if(matches(track,cat,terms) && !hits.has(track.url)){
+          hits.set(track.url,{title:track.title+(track.code?' ('+track.code+')':''),url:resolve(track.url)});
+        }
+      }
+    }
+    if(hits.size)groups.push({name:programNames[id]?.[0]??p.title,tracks:[...hits.values()]});
+  }
+  if(!groups.length&&(bare||subject))return null;
+  if(!groups.length)return {
+    answer:ar?'ملقيتش مسارات مطابقة للمجال ده في الكتالوج. جرّب اسم المجال أو اسم التراك زي ما هو مكتوب.':
+      'I found no matching tracks in the catalog. Try the field or the track’s published name.',
+    selection:'',sources:[],catalogNoMatch:true
+  };
+  const intro=ar?'دي المسارات المطابقة لسؤالك، حسب البرنامج:':'Matching tracks, grouped by program:';
+  const note=ar?'وجود مسار في القائمة مش معناه إن التقديم مفتوح دلوقتي.':'A track being listed does not mean registration is currently open.';
+  return {
+    answer:[intro,...groups.map(g=>g.name+'\n'+g.tracks.map(t=>'- '+t.title).join('\n')),note].join('\n\n'),
+    trackList:{intro,note,groups},
+    sources:groups.flatMap(g=>g.tracks.map(t=>({title:g.name+' · '+t.title,url:t.url}))).filter(s=>s.url),
+    selection:''
+  };
+}
+
+export function couldBeCatalogIntent(question){
+  const t=norm(question);
+  return !details.test(t)
+    && (itemWords.test(t)||/\b(?:offer|offered|available|learn|study|start|speciali[sz]e|interested|something|looking|looking for|options)\b|عندكم|عندكو|فيه|اتعلم|اتدرب|ابدا|عايز|عاوز|مهتم|حاجه|اختيارات|فرص|بتقدموا|بتقدم|موجود/u.test(t));
+}

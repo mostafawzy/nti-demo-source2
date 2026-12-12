@@ -1,0 +1,183 @@
+import {browseRequest, catalogTurn, findNamedTrack} from "../catalog.mjs";
+import {buildMessages, generalMessages, routingMessages} from "./prompt.mjs";
+const official = 'https://www.nti.sci.eg';
+export function sourceLink(value, routes) {
+  try {
+    const url = new URL(value, official);
+    if (url.origin !== official) return null;
+    url.searchParams.sort();
+    const key = url.pathname + url.search;
+    return Object.hasOwn(routes, key) && routes[key].startsWith('/') && !routes[key].startsWith('//')
+      ? key + url.hash : url.href;
+  } catch {
+    return null;
+  }
+}
+
+function accountReply(question, routes) {
+  const signIn = /\b(?:log[ -]?in|sign[ -]?in)\b|تسجيل الدخول|تسجيل دخول|اسجل دخول|ادخل على حسابي/iu.test(question);
+  const signUp = /\b(?:sign[ -]?up|create (?:an? |my |a new )?(?:account|profile)|register (?:an? |my )?account)\b|إنشاء حساب|انشاء حساب|اعمل حساب|أعمل حساب|حساب جديد/iu.test(question);
+  if (!signIn && !signUp) return null;
+
+  const arabic = /[\p{Script=Arabic}]/u.test(question);
+  const pcb = /\bpcb(?:fab)?\b/i.test(question);
+  const eta = /\b(?:huawei|eta)\b/i.test(question);
+  const signInPath = pcb ? '/pcbfab/signin.php' : eta ? '/eta/signin.php' : '/dey/signin.php';
+  const profilePath = pcb ? '/pcbfab/PCBCreateAccount.php' : eta ? '/eta/help.html' : '/dey/help.html';
+
+  const sources = [];
+  if (signIn) sources.push({title: arabic ? 'تسجيل الدخول' : 'Sign in', url: sourceLink(signInPath, routes)});
+  if (signUp) sources.push({title: arabic ? 'إنشاء حساب' : 'Create a profile', url: sourceLink(profilePath, routes)});
+  const answer = signIn && signUp
+    ? (arabic ? 'اختار تسجيل الدخول أو إنشاء حساب من الروابط أدناه.' : 'Choose Sign in or Create a profile below.')
+    : signIn
+      ? (arabic ? 'افتح صفحة تسجيل الدخول من الرابط أدناه.' : 'Open the sign-in page using the link below.')
+      : (arabic ? 'افتح رابط إنشاء الحساب أدناه.' : 'Use the link below to create a profile.');
+  return {answer, sources};
+}
+
+export async function ask(request, {retrieve, generate, routes}) {
+  if (request.method !== 'POST') return json({error: 'Send questions using POST.'}, 405);
+  if (request.headers.get('origin') && request.headers.get('origin') !== new URL(request.url).origin) {
+    return json({error: 'Origin not allowed.'}, 403);
+  }
+  let question, selection;
+  try {
+    const reader = request.body?.getReader();
+    const decoder = new TextDecoder();
+    let size = 0;
+    let payload = '';
+    while (reader) {
+      const {value, done} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 4096) {
+        await reader.cancel();
+        return json({error: 'Question is too long.'}, 413);
+      }
+      payload += decoder.decode(value, {stream: true});
+    }
+    ({question, selection} = JSON.parse(payload + decoder.decode()) ?? {});
+  } catch {
+    return json({error: 'Enter a question.'}, 400);
+  }
+  if (typeof question !== 'string' || (!question.trim() && typeof selection !== 'string') || question.length > 500) {
+    return json({error: 'Enter a question of up to 500 characters.'}, 400);
+  }
+  const social = socialReply(question);
+  if (social) return json(social);
+
+  const named = findNamedTrack(question, selection);
+  const resolve = url => sourceLink(url, routes);
+  const browse = !named && browseRequest(question, resolve);
+  if (browse) return json(browse);
+
+  const selectedTrack = catalogTurn('details', selection, resolve).track;
+  const trackCode = named?.track.code;
+  const explicitNTI = /\b(?:nti|national telecommunication institute|hireready|hire ready)\b|المعهد القومي للاتصالات/iu.test(question)
+    || (trackCode && question.toLowerCase().includes(trackCode.toLowerCase()));
+  if (question.trim() && !explicitNTI && await isGeneral(question, selectedTrack, generate)) {
+    const arabic = /[\p{Script=Arabic}]/u.test(question);
+    const catalogs = [
+      {title: arabic ? 'تصفح مسارات HireReady' : 'Browse HireReady tracks', url: sourceLink('/dey/HireReady.html', routes)},
+      {title: arabic ? 'تصفح برامج رفع المهارات' : 'Browse Upskilling programs', url: sourceLink('/dey/catev.php', routes)}
+    ];
+    return generateReply(request, generate, generalMessages(question), catalogs, undefined, 110);
+  }
+
+  const account = accountReply(question, routes);
+  if (account) return json(account);
+  if (named) selection = named.id;
+  const catalog = catalogTurn(question, selection, resolve);
+  const selected = question && /\bthis track\b|\bthis course\b/i.test(question)
+    ? selectedTrack : null;
+  if (catalog.reply && ((!named && !selected) || /\b(?:open|registration status)\b/i.test(question))) return json(catalog.reply);
+  const track = named?.track ?? selected ?? catalog.track;
+  const content = /\b(?:content|curriculum|syllabus|topics|cover|modules?|learn)\b|محتوى|هنتعلم/u.test(question.toLowerCase());
+  let chunks;
+  try {
+    chunks = await retrieve({question, track, curriculum: content});
+  } catch {
+    return json({error: 'Retrieval is temporarily unavailable.'}, 503);
+  }
+  if (!chunks.length) return json({
+    answer: /[\p{Script=Arabic}]/u.test(question)
+      ? 'ملقيتش تفاصيل كفاية عن السؤال ده في بيانات NTI. ممكن تختار برنامج من الكتالوج.'
+      : 'I couldn’t find enough information about that in the NTI material. You can browse the catalog below.',
+    choices: [{title: /[\p{Script=Arabic}]/u.test(question) ? 'تصفح البرامج' : 'Browse programs', id: 'browse', question: /[\p{Script=Arabic}]/u.test(question) ? 'تصفح البرامج' : undefined}],
+    sources: []
+  });
+  const sources = track ? [{title: "View full track details · " + track.title, url: sourceLink(track.url, routes)}] : [...new Map(chunks.map(([title, , url]) => [sourceLink(url, routes), title]))]
+    .filter(([url]) => url).map(([url, title]) => ({url, title}));
+  return generateReply(request, generate, buildMessages(question, chunks), sources, named?.id, track && content ? 230 : 420);
+}
+
+function socialReply(question) {
+  const text = question.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/[^\p{L}\s]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  const arabic = /[\p{Script=Arabic}]/u.test(text);
+  const howAreYou = /^(?:(?:hi|hello|hey|اهلا|مرحبا|السلام عليكم) )?(?:how are (?:you|u)|how are you doing|how s it going|ازيك|عامل ايه|عامله ايه|اخبارك ايه|كيف حالك)$/u.test(text);
+  const greeting = /^(?:hi|hello|hey|good morning|good evening|hey there|السلام عليكم|اهلا|مرحبا)$/u.test(text);
+  const thanks = /^(?:thanks|thank you|شكرا|متشكر|تسلم)$/u.test(text);
+  if (!greeting && !howAreYou && !thanks) return null;
+
+  const answer = howAreYou
+    ? (arabic ? 'أنا تمام، شكراً لسؤالك! أنا هنا أساعدك في برامج NTI والمسارات والتقديم. تحب تعرف إيه؟' : 'I’m doing well, thanks for asking! I’m here to help with NTI programs, tracks, and applications. What would you like to know?')
+    : thanks
+      ? (arabic ? 'العفو! لو عندك سؤال تاني، اتفضل.' : 'You’re welcome! Feel free to ask another question.')
+      : (arabic ? 'أهلاً! أنا هنا أساعدك في برامج NTI والمسارات وشروط التقديم. تحب تعرف إيه؟' : 'Hi! I’m here to help with NTI programs, tracks, and entry requirements. What would you like to know?');
+  return {answer, choices: [{title: 'Browse programs', id: 'browse'}]};
+}
+
+async function isGeneral(question, selectedTrack, generate) {
+  try {
+    const result = await generate({
+      messages: routingMessages(question, selectedTrack?.title),
+      maxTokens: 12,
+      streaming: false
+    });
+    const label = result.response ?? result.choices?.[0]?.message?.content;
+    return typeof label === 'string' && /^general[.!]?$/i.test(label.trim());
+  } catch {
+    return false;
+  }
+}
+
+async function generateReply(request, generate, messages, sources, selection, maxTokens) {
+  const streaming = request.headers.get('Accept') === 'text/event-stream';
+  try {
+    const result = await generate({
+      messages,
+      maxTokens,
+      streaming
+    });
+    if (streaming && result instanceof ReadableStream) return streamReply(result, sources, selection);
+    const answer = result.response ?? result.choices?.[0]?.message?.content;
+    if (typeof answer !== 'string' || !answer.trim()) throw new Error('No answer');
+    return json({answer: answer.replace(/https?:\/\/[^\s<>]+/gi, '').trim(), sources, selection});
+  } catch {
+    return json({error: 'Answer generation is temporarily unavailable.', sources}, 503);
+  }
+}
+
+function streamReply(stream, sources, selection) {
+  const reader = stream.getReader();
+  const encoder = new TextEncoder();
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(encoder.encode('data: ' + JSON.stringify({sources, selection}) + '\n\n'));
+    },
+    async pull(controller) {
+      const {value, done} = await reader.read();
+      if (done) controller.close();
+      else controller.enqueue(value);
+    },
+    cancel(reason) { return reader.cancel(reason); }
+  });
+  return new Response(body, {headers: {
+    'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store'
+  }});
+}
+
+function json(data, status = 200) {
+  return Response.json(data, {status, headers: {'Cache-Control': 'no-store'}});
+}

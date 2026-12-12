@@ -1,0 +1,8 @@
+{
+  "dey":{"default":true,"title":"NTI training account","sign_in":"/dey/signin.php","create_account":"/dey/help.html","help":"/dey/help.html"},
+  "eta":{"title":"Huawei ETA","sign_in":"/eta/signin.php","create_account":"/eta/help.html","help":"/eta/help.html"},
+  "summer":{"title":"Summer Training","sign_in":"/summertraining/signin.php","create_account":"/summertraining/help.html","help":"/summertraining/help.html"},
+  "pcb":{"title":"PCB Lab","sign_in":"/pcbfab/signin.php","create_account":"/pcbfab/PCBCreateAccount.php","help":"/pcbfab/"},
+  "erp":{"title":"ERP","help":"/erp/"},
+  "contact":{"title":"NTI Contact Us","help":"/contact_us.html"}
+}
