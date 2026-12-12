@@ -1,3 +1,4 @@
+import {isProgram} from './facts.mjs';
 import {entity, programList} from '../semantic/entities.mjs';
 
 const norm=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[أإآ]/gu,'ا').replace(/ة/gu,'ه').replace(/[\u064b-\u065f]/gu,'');
@@ -21,7 +22,7 @@ export function evidenceEntityKind(hit){
  const id=hit.initiative_id??hit.programId;
  const type=norm(hit.metadata?.program_type??hit.programType);
  if(type==='scholarship')return 'scholarship';
- if(verifiedPrograms.has(id)||isProgramEntity(id)||/^(?:degree|postgraduate|training|initiative|program|professional development)\b/u.test(type))return 'initiative';
+ if(verifiedPrograms.has(id)||isProgram(entity(id))||/^(?:degree|postgraduate|training|initiative|program|professional development)\b/u.test(type))return 'initiative';
  if(/laborator|facility|lab\b|معمل|مختبر/u.test(type))return 'facility';
  if(/consult|service|scientific_department|research_department|استشار|خدم/u.test(type))return 'service';
  // Older source records may omit metadata; infer only from the page identity
@@ -31,7 +32,6 @@ export function evidenceEntityKind(hit){
  if(/\b(?:consultation|consultancy|fabrication|technical services?|scientific departments?)\b|خدمات فنيه|استشار/u.test(heading))return 'service';
  return 'reference';
 }
-const isProgramEntity=id=>{const p=entity(id);return !!(p?.name&&!p?.program);};
 export const isServiceEvidence=hit=>['service','facility'].includes(evidenceEntityKind(hit));
 const classifyAsTraining=/\b(?:a |an |the )?(?:training (?:program(?:me)?|track|course)|scholarship|training initiative)\b|منحه|برنامج تدريبي|مبادره تدريبيه|تراك تدريبي|كورس تدريبي|(?:^| )يوجد برنامج/u;
 export function miscastsService(text){
