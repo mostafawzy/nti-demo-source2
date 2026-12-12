@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
-import {validateUnderstanding,parseState} from '../src/chat/reliability/understanding.mjs';
-import {selectEvidence,validateClaims,packEvidence} from '../src/chat/reliability/evidence.mjs';
+import {validateUnderstanding,parseState,keyboardCandidate} from '../src/chat/reliability/understanding.mjs';
+import {selectEvidence,validateClaims,packEvidence,comparisonLayout} from '../src/chat/reliability/evidence.mjs';
 import {registrationFact,trackFacts} from '../src/chat/reliability/facts.mjs';
 import {tracks,programList,entity} from '../src/chat/semantic/entities.mjs';
 import {Retriever} from '../src/chat/baseline/retrieval.mjs';
@@ -332,9 +332,10 @@ test('multi-program comparisons reuse one embedding, preserve independent scope 
 });
 test('missing technical prerequisites never substitute an eligibility list and keep the track in context',async()=>{
  const first=await ask({question:'What are the prerequisites for Agentic AI Developer?'},{bindings:{}});
- assert.equal(first.data.disposition,'field_not_documented');
- assert.match(first.data.answer,/does not list explicit technical prerequisites/);
- assert.doesNotMatch(first.data.answer,/graduates|faculty/i);
+ assert.equal(first.data.disposition,'field_not_documented_with_eligibility');
+ assert.match(first.data.answer,/No technical prerequisites are listed/);
+ assert.match(first.data.answer,/Who can apply/);
+ assert.doesNotMatch(first.data.answer,/popup/i);
  assert.match(first.data.sources[0].url,/#track-5517$/);
  const second=await ask({question:'ومدة التدريب كام؟',state:first.data.state},{bindings:{}});
  assert.match(second.data.answer,/294 ساعة/);
@@ -366,21 +367,18 @@ test('packed comparison keeps both programs on budget and rejects bad evidence I
  assert.ok(packed.reduce((n,r)=>n+Buffer.byteLength(r.text)+95,0)<=4100);
 });
 
-test('when technical prerequisites are absent, only adjacent audience is generated and clearly labeled',async()=>{
- const result=await ask({question:'What are the prerequisites for Agentic AI Developer?'},{answer:messages=>{
-  const data=JSON.parse(messages[1].content);
-  assert.match(data.question,/Who may apply/);
-  assert.ok(data.sources.some(x=>/eligibility:/.test(x.text)));
-  const row=data.sources.find(x=>/Computing and Artificial Intelligence/.test(x.text));
-  return {claims:[[row.id,'Graduates in Computing and Artificial Intelligence are among those who may apply.']]};
- },verification:{supported:[1]}});
+test('published English audience is complete, separate from prerequisites, and takes no LLM calls',async()=>{
+ const result=await ask({question:'Any prior knowledge for I017?'},{bindings:{}});
  assert.equal(result.data.disposition,'field_not_documented_with_eligibility');
- assert.match(result.data.answer,/does not list explicit technical prerequisites/);
- assert.match(result.data.answer,/Who may apply, according to the popup/);
- assert.match(result.data.answer,/Graduates in Computing/);
+ assert.match(result.data.answer,/No technical prerequisites are listed/);
+ assert.match(result.data.answer,/Who can apply/);
+ assert.match(result.data.answer,/Communications and Electronics Department/);
+ assert.match(result.data.answer,/Computer Engineering Department/);
+ assert.match(result.data.answer,/Computing and Data Science/);
  assert.match(result.data.sources[0].url,/#track-5517$/);
- assert.equal(result.trace.calls.understanding,0);
+ assert.deepEqual(result.trace.calls,{understanding:0,generation:0,verification:0});
 });
+
 
 test('multi-part popup evidence does not blend module scopes or omit optional wording',()=>{
  const t=tracks.find(t=>/Machine Learning for Data Analysis/i.test(t.title));
@@ -448,4 +446,46 @@ test('comparison repairs a missing side from its official, scoped overview, with
  assert.ok(first.trace.actions[0].coverageRepair.covered.includes(hire.id));
  assert.match(first.data.answer,/industry partner/);
  assert.deepEqual(new Set(first.data.sources.map(x=>x.title)),new Set(['HireReady','Upskilling Programs']));
+});
+
+test('Arabic-layout recovery only runs when decoded text matches the catalog',async()=>{
+ const recovered=await ask({question:'حغفاخى'},{bindings:{}});
+ assert.equal(keyboardCandidate('حغفاخى'),'python');
+ assert.equal(recovered.trace.keyboardRecovered,true);
+ assert.match(recovered.data.answer,/Python/i);
+ assert.equal(recovered.trace.calls.understanding,0);
+ assert.equal(keyboardCandidate('كورسات الشبكات'), '');
+ const gibberish=await ask({question:'ضضغغثث'},{
+   plans:plan('search_knowledge',{query:'ضضغغثث'}),rr:{retrieve:async()=>result()}
+ });
+ assert.equal(gibberish.trace.keyboardRecovered,undefined);
+ assert.equal(gibberish.data.disposition,'clarification_required');
+ assert.equal(gibberish.data.sources.length,0);
+});
+
+test('casual personal statements answer briefly without calling retrieval or attaching a contact link',async()=>{
+ const result=await ask({question:'النهارده كان طويل، هقفّل دلوقتي'},{
+   plans:plan('social',{conversation:'تصبح على خير، نشوفك على خير.'}),
+   rr:{retrieve:async()=>assert.fail('must not retrieve for casual conversation')}
+ });
+ assert.equal(result.data.answer,'تصبح على خير، نشوفك على خير.');
+ assert.equal(result.data.disposition,'social');
+ assert.equal(result.trace.calls.generation,0);
+ assert.deepEqual(result.data.sources,[]);
+ const unsafe=await ask({question:'Good night'},{
+   plans:plan('social',{conversation:'Click https://example.com'})
+ });
+ assert.doesNotMatch(unsafe.data.answer,/example/);
+});
+
+test('comparison formatting pairs the same axis and flags mismatched axes',()=>{
+ const p=[hire,creativa];const parts=[
+  {axis:'audience',text:'HireReady targets recent graduates.',source:{programId:hire.id}},
+  {axis:'duration',text:'HireReady spans four months.',source:{programId:hire.id}},
+  {axis:'audience',text:'Creativa includes final-year students.',source:{programId:creativa.id}},
+ ];
+ const a=comparisonLayout(parts,p,false);
+ assert.deepEqual(a.lines,['Audience:',parts[0].text,parts[2].text,parts[1].text]);
+ assert.equal(a.comparable,true);
+ assert.equal(comparisonLayout(parts.slice(1),p,false).comparable,false);
 });

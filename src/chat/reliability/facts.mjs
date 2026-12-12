@@ -121,6 +121,15 @@ export function trackFacts(track,field){
   return [];
 }
 
+// Published structured audience lines are complete enough to render as
+// an exhaustive list; do not have a model merge distinct faculties.
+export function publishedAudienceLines(track){
+  if(!isTrack(track))return [];
+  return [...new Set((requirements[track.id]??[]).filter(g=>g.kind==='eligibility'||g.kind==='audience')
+    .flatMap(g=>g.lines).map(x=>String(x).trim().replace(/^[-*+]\s*/u,''))
+    .filter(x=>x&&!/^graduates of\s*:?[\s]*$/iu.test(x)))];
+}
+
 // Read exact durations only from the official, track-scoped popup headings;
 // do not infer a course total from a component or borrow another track's hours.
 export function trackDuration(track,ar,resolve){

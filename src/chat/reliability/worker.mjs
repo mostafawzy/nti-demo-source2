@@ -4,13 +4,13 @@ import {applicantEligibility} from '../track-eligibility.mjs';
 import {catalogProgramIds,catalogScope,catalogSubjectReply} from '../catalog-search.mjs';
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
-import {callModel,literalTracks,parseState,plannerMessages,redact,selectEntities,validateUnderstanding} from './understanding.mjs';
-import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,official,registration,shortTrack,trackDuration,trackFacts} from './facts.mjs';
-import {emailsIn,generationMessages,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,validateClaims,verificationMessages,verifiedTranslations} from './evidence.mjs';
+import {callModel,literalTracks,parseState,plannerMessages,keyboardCandidate,redact,selectEntities,validateUnderstanding} from './understanding.mjs';
+import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines} from './facts.mjs';
+import {emailsIn,generationMessages,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,validateClaims,verificationMessages,verifiedTranslations} from './evidence.mjs';
 
 import {institutionalReply,programDuration} from './institutional.mjs';
 
-export const VERSION='reliability-v1.6.2';
+export const VERSION='reliability-v1.6.3';
 const HOST='rag-confidence-experiment.nti-demo-source2.pages.dev';
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const CONTACT='https://www.nti.sci.eg/contact_us.html';
@@ -191,7 +191,18 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     if(!input)return json({error:'Enter a question.'},400);
     if(socialReply(input)){path='greeting';return finish({answer:SOCIAL[lang],historyBoundary:true,sources:[],refused:false,disposition:'social'},lang,input);}
     const turn=splitGreeting(input);
-    const q=safeMessage(turn.question);
+    let q=safeMessage(turn.question);
+    const decoded=keyboardCandidate(q);
+    if(decoded&&!catalogSubjectReply(q,resolve,{registrationNote:false})?.trackList&&!exactTracks(q).length&&!exactPrograms(q).length){
+      const aliasOnly=exactPrograms(decoded).length===1&&!catalogScope(decoded).text.trim();
+      const knownSubject=catalogSubjectReply(decoded,resolve,{language:lang,registrationNote:false})?.trackList;
+      if(aliasOnly||knownSubject||exactTracks(decoded).length){
+        trace.keyboardRecovered=true;
+        q=decoded;
+      }
+    }
+    const shortUnclearCandidate=q.split(/\s+/u).length<=2&&!exactPrograms(q).length&&!exactTracks(q).length&&
+      !catalogSubjectReply(q,resolve,{registrationNote:false})?.trackList;
     if(browseTrack&&body.control==='track_requirements'){
       path='requirements_control';active=[browseTrack];return finish(eligibility([browseTrack],ar),lang,input);
     }
@@ -225,8 +236,16 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const missingTechnical=!!(canReadRequirement&&field==='prerequisites'&&!requestedTrackEvidence.length);
     const besideTechnical=missingTechnical?trackFacts(target,'eligibility'):[];
     const directTrackEvidence=[...requestedTrackEvidence,...besideTechnical];
-    const noTechnical=missingTechnical?textFor(ar,'الـpopup بتاع '+shortTrack(target)+' ما بيذكرش متطلبات فنية مسبقة بشكل صريح.',
-      'The '+shortTrack(target)+' track popup does not list explicit technical prerequisites.'):'';
+    const noTechnical=missingTechnical?textFor(ar,'مفيش متطلبات فنية مسبقة مذكورة لـ '+shortTrack(target)+'.',
+      'No technical prerequisites are listed for '+shortTrack(target)+'.'):'';
+    if(missingTechnical&&!ar){
+      const audience=publishedAudienceLines(target);
+      path='track_field';active=[target];
+      trace.actions.push({tool:'get_track_details',field,entityIds:[target.id],outcome:'field_not_documented',audienceRows:audience.length});
+      return finish({answer:[noTechnical,...(audience.length?['Who can apply?\n'+audience.map(x=>'- '+x).join('\n')]:[])].join('\n\n'),
+        sources:[{title:shortTrack(target),url:resolve(target.url)}],selection:target.id,refused:false,
+        disposition:audience.length?'field_not_documented_with_eligibility':'field_not_documented'},lang,input,turn.greeted);
+    }
     if(missingTechnical&&(!besideTechnical.length||!env.AI?.run)){
       path='track_field';active=[target];
       trace.actions.push({tool:'get_track_details',field,entityIds:[target.id],outcome:'field_not_documented'});
@@ -298,8 +317,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       try{
       const tool=action.tool;
       if(tool==='social'||tool==='out_of_scope'){
-        reply={answer:tool==='social'?SOCIAL[lang]:OUT[lang],sources:[],historyBoundary:true,refused:false,disposition:tool};
-      }else if(tool==='clarify')reply=clarification(ar,targets);
+        reply={answer:action.conversation||(tool==='social'?SOCIAL[lang]:OUT[lang]),sources:[],historyBoundary:true,refused:false,disposition:tool};
+      }else if(tool==='clarify')reply=targets.length?clarification(ar,targets):{...clarification(ar),
+        answer:textFor(ar,'ممكن توضّح قصدك؟ ممكن تكتب اسم البرنامج أو التراك لو بتسأل عن حاجة في المعهد.','Could you clarify? If it’s about NTI, a program or track name may help.')};
       else if(tool==='get_funding'){
         const scoped=uniq(targets.map(e=>e.program??e)).filter(isProgram);
         const fact=institutionalReply(action.query,scoped,ar,resolve,{hadTrack:targets.some(isTrack),onlyFunding:true});
@@ -454,9 +474,11 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           diag.validation={accepted:v.accepted.length,verifiedParaphrases:verified.length,unverifiedParaphrases:(v.pending?.length??0)-verified.length,failures:v.failures,coveredEntities:coverage};
           if(v.accepted.length){
             const uncovered=comparison?targets.filter(e=>!coverage.includes(e.id)):[];
-            const rest=v.partial||uncovered.length>0||(v.pending?.length??0)>verified.length;
+            const layout=comparison&&targets.length>1?comparisonLayout(v.accepted,targets,ar):null;
+            const rest=v.partial||uncovered.length>0||(v.pending?.length??0)>verified.length||
+              !!(layout&&!layout.comparable);
             const gap=uncovered.length?textFor(ar,'المقارنة لسه ناقصة في '+uncovered.map(label).join('، ')+'.','The comparison is incomplete for '+uncovered.map(label).join(', ')+'.'):'';
-            reply={answer:[...v.accepted.map(c=>c.text),gap].filter(Boolean).join('\n'),
+            reply={answer:[...(layout?.lines??v.accepted.map(c=>c.text)),gap].filter(Boolean).join('\n'),
               contacts:uniq(v.accepted.flatMap(c=>emailsIn(c.text))),refused:false,sources:[...v.accepted.map(c=>({title:comparison&&c.source.programId&&isProgram(entity(c.source.programId))?label(entity(c.source.programId)):c.source.inline_title??c.source.title,url:resolve(c.source.url),inline_title:c.source.inline_title})),
                 ...uncovered.filter(isProgram).filter(p=>official(p.overview)).map(p=>({title:label(p),url:resolve(p.overview)}))],
               selection:targets.length===1?targets[0].id:'',disposition:rest?'partially_supported':'supported'};
@@ -468,11 +490,15 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         }
         if(missingTechnical){
           reply={answer:[noTechnical,...(!reply||reply.refused?[]:[
-            textFor(ar,'مين يقدر يقدم حسب الـpopup:','Who may apply, according to the popup:')+'\n'+reply.answer])].join('\n\n'),
+            textFor(ar,'مين يقدر يقدّم؟','Who can apply?')+'\n'+reply.answer])].join('\n\n'),
             selection:target.id,sources:[{title:shortTrack(target),url:resolve(target.url)}],refused:false,
             disposition:reply&&!reply.refused?'field_not_documented_with_eligibility':'field_not_documented'};
         }
         if(!reply)reply=missing(ar,failed?'temporary_system_failure':'insufficient_evidence');
+        if(shortUnclearCandidate&&reply.refused&&['search_knowledge','search_catalog'].includes(tool)
+           &&reply.disposition!=='temporary_system_failure'&&!statusGuard(q)&&!action.followUp&&!targets.length){
+          reply={...clarification(ar),answer:textFor(ar,'ممكن توضّح قصدك؟','Could you clarify what you mean?')};
+        }
         if(tool==='get_eligibility'&&reply.refused&&targets.length===1){
           const e=targets[0];const verified=official(e.url??e.overview);
           reply={...reply,answer:textFor(ar,'ما لقيتش الشرط ده بشكل واضح في الشروط المنشورة لـ '+label(e)+'. الأفضل تتأكد من صفحة البرنامج قبل التقديم.',
