@@ -1,0 +1,39 @@
+name: Seed replacement Cloudflare RAG
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Write validated seed data to the replacement Cloudflare account
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: seed-replacement-rag
+  cancel-in-progress: false
+jobs:
+  seed:
+    if: github.repository == 'mostafawzy/nti-demo-source2' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare and verify seed data
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/nti-venv"
+          "$RUNNER_TEMP/nti-venv/bin/pip" --disable-pip-version-check install numpy==2.2.6
+          gzip -dc integration/seed/corpus.json.gz > "$RUNNER_TEMP/corpus.json"
+          "$RUNNER_TEMP/nti-venv/bin/python" integration/seed/build-vectorize.py integration/seed/NTI-BGE-M3-embeddings.zip "$RUNNER_TEMP/corpus.json" "$RUNNER_TEMP/vectors.ndjson"
+          python3 integration/seed/seed-cloudflare.py "$RUNNER_TEMP/corpus.json" "$RUNNER_TEMP/vectors.ndjson"
+      - name: Seed only the replacement account
+        if: inputs.apply
+        env:
+          CLOUDFLARE_ACCOUNT_ID: da50e0d8bcf7665ed41e230819a500a9
+          CLOUDFLARE_API_TOKEN: ${{ secrets.NEW_CLOUDFLARE_SEED_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_API_TOKEN:?Add the replacement account seed token as a GitHub Actions secret}"
+          python3 integration/seed/seed-cloudflare.py "$RUNNER_TEMP/corpus.json" "$RUNNER_TEMP/vectors.ndjson" --apply
