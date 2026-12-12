@@ -1,0 +1,336 @@
+{
+  "upstream_commit": "d2661174aae33b69f7e31c3f49dce9eae77b238b",
+  "note": "Storage-seam replay, not live model or backend parity",
+  "indexed_corpus_size": 1123,
+  "corpus_sha256": "c8d5c1929eccfeea3a3d7e7ea41de7f07c0bb8962cd078fb482e8e8544139a10",
+  "rrf_k": 60,
+  "max_two_rank_rrf": 0.03278688524590164,
+  "generation_min_score": 0.35,
+  "rows": [
+    {
+      "case": "ايه التراكات المناسبة لحد عايز يشتغل Data Engineer؟",
+      "dense_source": "supplied_fixture",
+      "processed_query": {
+        "original_query": "ايه التراكات المناسبة لحد عايز يشتغل Data Engineer؟",
+        "normalized_query": "ايه التراكات المناسبة لحد عايز يشتغل Data Engineer؟",
+        "rewritten_query": null,
+        "effective_query": "ايه التراكات المناسبة لحد عايز يشتغل Data Engineer؟",
+        "dense_query": "ايه التراكات المناسبة لحد عايز يشتغل Data Engineer؟",
+        "sparse_query": "ايه التراكات المناسبة لحد عايز يشتغل Data Engineer؟",
+        "retrieval_queries": [
+          "ايه التراكات المناسبة لحد عايز يشتغل Data Engineer؟"
+        ],
+        "language": "mixed",
+        "dialect": "ar-EG",
+        "expanded_terms": [],
+        "filters": {
+          "language": null,
+          "initiative_id": null,
+          "record_type": null,
+          "section_type": null,
+          "category_id": null,
+          "track_code": null,
+          "audience": null,
+          "student_year": null,
+          "years_since_graduation": null,
+          "soft_preferences": {
+            "query_language": "mixed"
+          }
+        },
+        "is_empty": false,
+        "needs_clarification": false,
+        "rewrite_applied": false,
+        "warnings": []
+      },
+      "selected": [
+        {
+          "rank": 1,
+          "chunk_id": "track-7ebbba7b07b33fc4db87-d3131dd726f6222a",
+          "record_id": "track-7ebbba7b07b33fc4db87",
+          "title": "DataOps Engineering",
+          "url": "https://www.nti.sci.eg/dey/courses4m.php?catID=306",
+          "score": 0.03278688524590164,
+          "fusion_score": 0.03278688524590164,
+          "dense_rank": 1,
+          "dense_score": 0.65143645,
+          "sparse_rank": 1,
+          "sparse_score": 6.934358889438425
+        },
+        {
+          "rank": 2,
+          "chunk_id": "track-6cb8fec9ce060f57d6cd-9f35b030491edd5b",
+          "record_id": "track-6cb8fec9ce060f57d6cd",
+          "title": "NOC (Network Operations Center) Automation Engineer",
+          "url": "https://www.nti.sci.eg/dey/courses4m.php?catID=302",
+          "score": 0.029138513513513514,
+          "fusion_score": 0.029138513513513514,
+          "dense_rank": 14,
+          "dense_score": 0.56928945,
+          "sparse_rank": 4,
+          "sparse_score": 6.675591566742819
+        },
+        {
+          "rank": 3,
+          "chunk_id": "track-cf8ec67f2a594a396ac7-66f0259dfa65c1d3",
+          "record_id": "track-cf8ec67f2a594a396ac7",
+          "title": "Big Data Engineering",
+          "url": "https://www.nti.sci.eg/dey/courses4m.php?catID=306",
+          "score": 0.028949545078577336,
+          "fusion_score": 0.028949545078577336,
+          "dense_rank": 18,
+          "dense_score": 0.56394774,
+          "sparse_rank": 2,
+          "sparse_score": 6.7759122914431025
+        },
+        {
+          "rank": 4,
+          "chunk_id": "track-7ebbba7b07b33fc4db87-7955054c2a455662",
+          "record_id": "track-7ebbba7b07b33fc4db87",
+          "title": "DataOps Engineering",
+          "url": "https://www.nti.sci.eg/dey/courses4m.php?catID=306",
+          "score": 0.028850145288501453,
+          "fusion_score": 0.028850145288501453,
+          "dense_rank": 6,
+          "dense_score": 0.5794039,
+          "sparse_rank": 13,
+          "sparse_score": 5.777432233384586
+        },
+        {
+          "rank": 5,
+          "chunk_id": "track-a7bd444c4e7b161d9736-1ea7d8e9ec6dd168",
+          "record_id": "track-a7bd444c4e7b161d9736",
+          "title": "Big Data Analysis",
+          "url": "https://www.nti.sci.eg/summertraining/modulesSumm.php?catID=503",
+          "score": 0.028790389395194696,
+          "fusion_score": 0.028790389395194696,
+          "dense_rank": 11,
+          "dense_score": 0.57241476,
+          "sparse_rank": 8,
+          "sparse_score": 6.148802275586721
+        }
+      ],
+      "result_status": "ok",
+      "refused": true,
+      "llm_calls": 0,
+      "citations": []
+    },
+    {
+      "case": "تراك devops",
+      "dense_source": "supplied_fixture",
+      "processed_query": {
+        "original_query": "تراك devops",
+        "normalized_query": "تراك devops",
+        "rewritten_query": null,
+        "effective_query": "تراك devops",
+        "dense_query": "تراك devops",
+        "sparse_query": "تراك devops track course",
+        "retrieval_queries": [
+          "تراك devops",
+          "تراك devops track course"
+        ],
+        "language": "mixed",
+        "dialect": "ar-EG",
+        "expanded_terms": [
+          "track",
+          "course"
+        ],
+        "filters": {
+          "language": null,
+          "initiative_id": null,
+          "record_type": null,
+          "section_type": null,
+          "category_id": null,
+          "track_code": null,
+          "audience": null,
+          "student_year": null,
+          "years_since_graduation": null,
+          "soft_preferences": {
+            "query_language": "mixed"
+          }
+        },
+        "is_empty": false,
+        "needs_clarification": false,
+        "rewrite_applied": false,
+        "warnings": []
+      },
+      "selected": [
+        {
+          "rank": 1,
+          "chunk_id": "track-6b9b15cf508cd45b69fc-049b8a6d6da5c83c",
+          "record_id": "track-6b9b15cf508cd45b69fc",
+          "title": "Cloud DevOps Accelerator",
+          "url": "https://www.nti.sci.eg/dey/courses4m.php?catID=304",
+          "score": 0.03125763125763126,
+          "fusion_score": 0.03125763125763126,
+          "dense_rank": 5,
+          "dense_score": 0.44633242,
+          "sparse_rank": 3,
+          "sparse_score": 6.927511597801545
+        },
+        {
+          "rank": 2,
+          "chunk_id": "track-4d1059c730512747488e-2dc571f2558d3c88",
+          "record_id": "track-4d1059c730512747488e",
+          "title": "DevOps Engineer",
+          "url": "https://www.nti.sci.eg/dey/courses6m.php?catID=802",
+          "score": 0.030621785881252923,
+          "fusion_score": 0.030621785881252923,
+          "dense_rank": 9,
+          "dense_score": 0.43908235,
+          "sparse_rank": 2,
+          "sparse_score": 7.06524297977277
+        },
+        {
+          "rank": 3,
+          "chunk_id": "track-aa5c1f3ebd67b470b467-0db9a248f4fb7d98",
+          "record_id": "track-aa5c1f3ebd67b470b467",
+          "title": "Professional DevSecOps Engineer",
+          "url": "https://www.nti.sci.eg/dey/courses4m.php?catID=304",
+          "score": 0.029857397504456328,
+          "fusion_score": 0.029857397504456328,
+          "dense_rank": 8,
+          "dense_score": 0.4392127,
+          "sparse_rank": 6,
+          "sparse_score": 6.732542462268578
+        },
+        {
+          "rank": 4,
+          "chunk_id": "track-6b9b15cf508cd45b69fc-ce1024427c10bcb1",
+          "record_id": "track-6b9b15cf508cd45b69fc",
+          "title": "Cloud DevOps Accelerator",
+          "url": "https://www.nti.sci.eg/dey/courses4m.php?catID=304",
+          "score": 0.028958333333333336,
+          "fusion_score": 0.028958333333333336,
+          "dense_rank": 15,
+          "dense_score": 0.4315057,
+          "sparse_rank": 4,
+          "sparse_score": 6.90608563207545
+        },
+        {
+          "rank": 5,
+          "chunk_id": "track-aa5c1f3ebd67b470b467-becb8f02a6ca44ef",
+          "record_id": "track-aa5c1f3ebd67b470b467",
+          "title": "Professional DevSecOps Engineer",
+          "url": "https://www.nti.sci.eg/dey/courses4m.php?catID=304",
+          "score": 0.02878726010616578,
+          "fusion_score": 0.02878726010616578,
+          "dense_rank": 2,
+          "dense_score": 0.46438906,
+          "sparse_rank": 19,
+          "sparse_score": 6.1515180793895805
+        }
+      ],
+      "result_status": "ok",
+      "refused": true,
+      "llm_calls": 0,
+      "citations": []
+    },
+    {
+      "case": "عمل دائرة pcb",
+      "dense_source": "supplied_fixture",
+      "processed_query": {
+        "original_query": "عمل دائرة pcb",
+        "normalized_query": "عمل دائرة pcb",
+        "rewritten_query": null,
+        "effective_query": "عمل دائرة pcb",
+        "dense_query": "عمل دائرة pcb",
+        "sparse_query": "عمل دائرة pcb",
+        "retrieval_queries": [
+          "عمل دائرة pcb"
+        ],
+        "language": "mixed",
+        "dialect": "ar-MSA",
+        "expanded_terms": [],
+        "filters": {
+          "language": null,
+          "initiative_id": null,
+          "record_type": null,
+          "section_type": null,
+          "category_id": null,
+          "track_code": null,
+          "audience": null,
+          "student_year": null,
+          "years_since_graduation": null,
+          "soft_preferences": {
+            "query_language": "mixed"
+          }
+        },
+        "is_empty": false,
+        "needs_clarification": false,
+        "rewrite_applied": false,
+        "warnings": []
+      },
+      "selected": [
+        {
+          "rank": 1,
+          "chunk_id": "initiative-b5aad4463ff7cc8e95e1-4a57e05b5b4ba9e2",
+          "record_id": "initiative-b5aad4463ff7cc8e95e1",
+          "title": "NTI PCB Fabrication",
+          "url": "https://www.nti.sci.eg/pcbfab/",
+          "score": 0.03252247488101534,
+          "fusion_score": 0.03252247488101534,
+          "dense_rank": 1,
+          "dense_score": 0.53625727,
+          "sparse_rank": 2,
+          "sparse_score": 9.402838192473869
+        },
+        {
+          "rank": 2,
+          "chunk_id": "initiative-b5aad4463ff7cc8e95e1-a781ee085c94bb40",
+          "record_id": "initiative-b5aad4463ff7cc8e95e1",
+          "title": "NTI PCB Fabrication",
+          "url": "https://www.nti.sci.eg/pcbfab/",
+          "score": 0.03252247488101534,
+          "fusion_score": 0.03252247488101534,
+          "dense_rank": 2,
+          "dense_score": 0.52338994,
+          "sparse_rank": 1,
+          "sparse_score": 9.76772609399928
+        },
+        {
+          "rank": 3,
+          "chunk_id": "initiative-cdd4e33066c5b61746ba-0d98e48dd481bdb2",
+          "record_id": "initiative-cdd4e33066c5b61746ba",
+          "title": "NTI Scientific Departments",
+          "url": "https://www.nti.sci.eg/scientific_departments.html",
+          "score": 0.030330882352941176,
+          "fusion_score": 0.030330882352941176,
+          "dense_rank": 4,
+          "dense_score": 0.48714608,
+          "sparse_rank": 8,
+          "sparse_score": 6.400510143910706
+        },
+        {
+          "rank": 4,
+          "chunk_id": "initiative-abc469f772176d0b8a4c-5080346fd6f1c1d9",
+          "record_id": "initiative-abc469f772176d0b8a4c",
+          "title": "NTI Scientific Labs",
+          "url": "https://www.nti.sci.eg/labs.html",
+          "score": 0.030309988518943745,
+          "fusion_score": 0.030309988518943745,
+          "dense_rank": 7,
+          "dense_score": 0.45777398,
+          "sparse_rank": 5,
+          "sparse_score": 7.899498051472024
+        },
+        {
+          "rank": 5,
+          "chunk_id": "initiative-abc469f772176d0b8a4c-b3b4b98d5c85e886",
+          "record_id": "initiative-abc469f772176d0b8a4c",
+          "title": "NTI Scientific Labs",
+          "url": "https://www.nti.sci.eg/labs.html",
+          "score": 0.030117753623188408,
+          "fusion_score": 0.030117753623188408,
+          "dense_rank": 9,
+          "dense_score": 0.44727156,
+          "sparse_rank": 4,
+          "sparse_score": 8.11730877559744
+        }
+      ],
+      "result_status": "ok",
+      "refused": true,
+      "llm_calls": 0,
+      "citations": []
+    }
+  ]
+}

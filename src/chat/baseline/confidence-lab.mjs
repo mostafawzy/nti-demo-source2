@@ -3,7 +3,6 @@ import {Retriever,toRetrievedChunks} from './retrieval.mjs';
 import {generateAnswer} from './generation.mjs';
 
 const HOST='rag-confidence-experiment.nti-demo-source2.pages.dev';
-const KEY_HASH='e1cf6dd506dc0f04877c971bc85d40b7008c37f59400ecfc0b1af2986c72d128';
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const EMBEDDING='@cf/baai/bge-m3';
 const CASES=[
@@ -27,11 +26,12 @@ const headers={'cache-control':'no-store','x-robots-tag':'noindex, nofollow','re
 const json=(data,status=200)=>Response.json(data,{status,headers});
 const exact=d=>JSON.stringify(d);
 
-async function auth(key){
+async function auth(key,expectedHash){
+  if(typeof expectedHash!=='string'||!/^[0-9a-f]{64}$/.test(expectedHash))return false;
   if(typeof key!=='string'||!/^[0-9a-f]{64}$/.test(key))return false;
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key));
   const hex=Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
-  let mismatch=0;for(let i=0;i<64;i++)mismatch|=hex.charCodeAt(i)^KEY_HASH.charCodeAt(i);
+  let mismatch=0;for(let i=0;i<64;i++)mismatch|=hex.charCodeAt(i)^expectedHash.charCodeAt(i);
   return mismatch===0;
 }
 async function makeRetriever(env){
@@ -162,7 +162,7 @@ export async function confidenceLab(request,env){
   let body;
   try{const s=await request.text();if(s.length>500)return json({error:'Invalid request'},400);body=JSON.parse(s);}
   catch{return json({error:'Invalid request'},400);}
-  if(!await auth(body?.key))return json({error:'Not found'},404);
+  if(!await auth(body?.key,env.NTI_EXPERIMENT_KEY_SHA256))return json({error:'Not found'},404);
   try{
     if(body.step==='calibrate')return json(await runCalibration(env));
     if(body.step==='case'&&Number.isInteger(body.index)&&body.index>=0&&body.index<CASES.length&&

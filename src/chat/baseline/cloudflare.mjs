@@ -4,8 +4,10 @@ import {generateAnswer} from './generation.mjs';
 import {Retriever, matchesFilters, toRetrievedChunks, PAYLOAD_FIELDS} from './retrieval.mjs';
 import packed from './payload-metadata.mjs';
 
-const HOST='team-rag-baseline.nti-demo-source2.pages.dev';
-const PIPELINE='nti-team-baseline-d2661174';
+const HOST='rag-confidence-experiment.nti-demo-source2.pages.dev';
+const PIPELINE='nti-team-rag-hybrid-e02';
+const HYBRID_GENERATION_MIN_SCORE=0;
+const CONTACT_URL='https://www.nti.sci.eg/contact_us.html';
 const CORPUS='nti-main-v1:corpus';
 const CORPUS_SHA='c8d5c1929eccfeea3a3d7e7ea41de7f07c0bb8962cd078fb482e8e8544139a10';
 const INDEX='nti-demo-source2-1123';
@@ -125,19 +127,21 @@ export async function baselineAsk(request,env,routes){
       clarification:!!retrieved.query.needs_clarification},filters:safeFilters(retrieved.query.filters),
       candidates:retrieved.candidates,selected:retrieved.hits.map(({chunk_id,score,dense_score,sparse_score})=>({chunk_id,score,dense_score,sparse_score})),
       timing:retrieved.timings_ms,degraded:retrieved.degraded,errors:retrieved.errors});
-    const generation={};
+    let generation = null;
     const answer=await generateAnswer(question,toRetrievedChunks(retrieved),async messages=>{
       const raw=await env.AI.run(MODEL,{messages,stream:false,temperature:0,chat_template_kwargs:{enable_thinking:false},max_tokens:420});
       if(raw?.usage){trace.usage={input:raw.usage.prompt_tokens,output:raw.usage.completion_tokens};}
       const text=raw?.choices?.[0]?.message?.content??raw?.response;
       if(typeof text!=='string')throw Error('invalid_generation_response');
       return text.replace(/<think>[\s\S]*?<\/think>/gu,'').trim();
-    },lang,{messageId:id,trace:generation});
+    },lang,{messageId:id,minScore:HYBRID_GENERATION_MIN_SCORE,trace:d=>{generation=d;}});
     trace.generation=generation;
     trace.total_ms=Math.round(performance.now()-started);
     console.info(JSON.stringify(trace));
     const sources=answer.citations.map(c=>({...c,url:sourceLink(c.url,routes)||c.url}));
-    return json({...answer,answer:answer.answer.replace('https://www.nti.sci.eg/contact_us.html',sourceLink('/contact_us.html',routes)),sources,selection:''});
+    // Contact is a navigation link for a refusal, not a retrieved citation.
+    if(answer.refused) sources.push({title:lang==='ar'?'تواصل مع المعهد':'Contact NTI',url:CONTACT_URL});
+    return json({...answer,sources,selection:''});
   }catch{
     console.info(JSON.stringify({...trace,error:'baseline_pipeline_failed',total_ms:Math.round(performance.now()-started)}));
     return json({error:'Baseline response is temporarily unavailable.',message_id:id},503);
