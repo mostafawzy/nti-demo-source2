@@ -20,11 +20,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
       - name: Prepare and verify seed data
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/nti-venv"
-          "$RUNNER_TEMP/nti-venv/bin/pip" --disable-pip-version-check install numpy==2.2.6
+          "$RUNNER_TEMP/nti-venv/bin/pip" --disable-pip-version-check install --only-binary=:all: numpy==2.2.6
           gzip -dc integration/seed/corpus.json.gz > "$RUNNER_TEMP/corpus.json"
           "$RUNNER_TEMP/nti-venv/bin/python" integration/seed/build-vectorize.py integration/seed/NTI-BGE-M3-embeddings.zip "$RUNNER_TEMP/corpus.json" "$RUNNER_TEMP/vectors.ndjson"
           python3 integration/seed/seed-cloudflare.py "$RUNNER_TEMP/corpus.json" "$RUNNER_TEMP/vectors.ndjson"
