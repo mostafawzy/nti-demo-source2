@@ -295,7 +295,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       plan={topicChange:true,actions:[comparisonAction(route)]};
     }
     if(!plan&&env.AI?.run)try{
-      const discovery=route.applicant&&!route.status&&!route.compound&&!browseTrack&&!knownPrograms.length&&
+      const discovery=(route.applicant||state.audience&&route.browse)&&!route.status&&!route.compound&&!browseTrack&&!knownPrograms.length&&
         !namedTracks.length&&!applicantEligibility(q)&&!requirementDimension(route.normalized);
       if(discovery){
         const raw=await run('understanding',discoveryMessages(q,state),128);
@@ -306,6 +306,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         const budget=budgets(q,{targets:knownPrograms,parts:route.compound?2:1});
         const raw=await run('understanding',plannerMessages(q,state,route),budget.planner);
         plan=validateUnderstanding(raw,q,state,route);
+        if(!plan)trace.understandingFailure=raw?'invalid_plan':trace.format.at(-1)?.status??'empty';
       }
     }catch(error){trace.understandingFailure=error.truncated?'output_truncated':'provider_error';}
     if(!browseTrack&&!directTrackEvidence.length){

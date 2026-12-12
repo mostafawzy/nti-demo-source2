@@ -888,3 +888,12 @@ test('flat provider filters resolve funded audience discovery without generated 
    assert.match(data.answer,audience==='graduates'?/HireReady/:/Summer Training/);
  }
 });
+
+test('incomplete provider plans recover safe defaults without accepting arbitrary fields',async()=>{
+ const plans={topicChange:true,actions:[{tool:'get_application_steps',topic:'Odoo',audience:null,ids:null}]};
+ const reply=await ask({question:'عايز اقدم odoo'},{plans});
+ assert.equal(reply.data.choices.length,2);
+ assert.equal(reply.trace.calls.generation,0);
+ plans.actions[0].url=null;
+ assert.equal(validateUnderstanding(plans,'example',parseState(null)),null);
+});
