@@ -3,7 +3,6 @@ import argparse
 import hashlib
 import json
 import os
-import re
 import time
 from pathlib import Path
 from urllib.error import HTTPError
@@ -12,6 +11,8 @@ from urllib.request import Request, urlopen
 TARGET_ACCOUNT = "da50e0d8bcf7665ed41e230819a500a9"
 INDEX = "nti-demo-source2-1123"
 NAMESPACE_TITLE = "nti-demo-source2-corpus"
+NAMESPACE_ID = "cf14efdcb6014e53ba58891d0844d7f8"
+CORPUS_SHA256 = "c8d5c1929eccfeea3a3d7e7ea41de7f07c0bb8962cd078fb482e8e8544139a10"
 
 def main():
     ap = argparse.ArgumentParser()
@@ -20,6 +21,8 @@ def main():
     ap.add_argument("--apply", action="store_true", help="Write only to the replacement account")
     args = ap.parse_args()
     corpus = args.corpus.read_bytes()
+    if hashlib.sha256(corpus).hexdigest() != CORPUS_SHA256:
+        raise ValueError("Unexpected replacement corpus checksum")
     rows = json.loads(corpus)
     vectors = args.vectors.read_bytes().splitlines(keepends=True)
     kv_ids = [r["id"] for r in rows]
@@ -55,7 +58,7 @@ def main():
 
     namespaces = cf("/storage/kv/namespaces?per_page=100")
     matches = [ns for ns in namespaces if ns["title"] == NAMESPACE_TITLE]
-    if len(matches) != 1 or not re.fullmatch("[0-9a-f]{32}", matches[0]["id"]):
+    if len(matches) != 1 or matches[0]["id"] != NAMESPACE_ID:
         raise RuntimeError("Expected the dedicated namespace created in the new account")
     kv_path = "/storage/kv/namespaces/" + matches[0]["id"] + "/values/nti-main-v1%3Acorpus"
     vectorize = "/vectorize/v2/indexes"
@@ -71,12 +74,19 @@ def main():
     metadata = cf(path + "/metadata_index/list")
     if isinstance(metadata, dict):
         metadata = metadata.get("metadataIndexes") or metadata.get("indexes") or []
+    verify_filters = []
     for key in ("initiative_id", "track_code"):
         indexes_for_key = [m for m in metadata if m.get("propertyName") == key]
         if not indexes_for_key:
             cf(path + "/metadata_index/create", "POST", {"propertyName": key, "indexType": "string"})
+        elif len(indexes_for_key) != 1:
+            raise RuntimeError(f"Ambiguous metadata indexes for {key}")
         elif indexes_for_key[0].get("indexType") != "string":
-            raise RuntimeError(f"Unexpected metadata index type: {key}")
+            declared = indexes_for_key[0].get("indexType")
+            if declared in ("number", "boolean"):
+                raise RuntimeError(f"Unexpected metadata index type for {key}: {declared}")
+            print(f"Cloudflare did not report a recognized type for {key}; checking actual string filter behavior.")
+            verify_filters.append(key)
     def count_vectors():
         return cf(path + "/info").get("vectorCount")
 
@@ -95,6 +105,20 @@ def main():
         time.sleep(5)
     else:
         raise RuntimeError(f"Expected 1,123 vectors, observed {count!r}; KV was not changed")
+    for key in verify_filters:
+        candidates = (json.loads(line) for line in vectors)
+        sample = next((entry for entry in candidates if isinstance(entry.get("metadata", {}).get(key), str) and entry["metadata"][key]), None)
+        if sample is None:
+            raise RuntimeError(f"No verified local string sample for {key}")
+        options = {"vector": sample["values"], "topK": 5, "returnMetadata": "all"}
+        expected = sample["metadata"][key]
+        positive = cf(path + "/query", "POST", {**options, "filter": {key: {"$eq": expected}}})["matches"]
+        negative = cf(path + "/query", "POST", {**options, "filter": {key: {"$eq": "nti-seed-sanity-absent-value-9d20"}}})["matches"]
+        if (not any(hit.get("id") == sample["id"] for hit in positive)
+                or any(hit.get("metadata", {}).get(key) != expected for hit in positive)
+                or negative):
+            raise RuntimeError(f"Existing Vectorize string filter did not pass positive/negative checks: {key}; KV was not changed")
+        print(f"Verified the existing {key} string filter with a stored embedding (no model inference).")
     cf(kv_path, "PUT", corpus, "application/octet-stream")
     if hashlib.sha256(cf(kv_path, raw=True)).digest() != hashlib.sha256(corpus).digest():
         raise RuntimeError("Remote KV checksum mismatch")
