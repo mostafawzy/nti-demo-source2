@@ -11,7 +11,7 @@ import {emailsIn,generationMessages,rankCatalogEvidence,selectEvidence,packEvide
 import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
 import {institutionalReply,programDuration} from './institutional.mjs';
 
-export const VERSION='reliability-v1.7.1';
+export const VERSION='reliability-performance-v1';
 const HOST='rag-confidence-experiment.nti-demo-source2.pages.dev';
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const CONTACT='https://www.nti.sci.eg/contact_us.html';
@@ -52,8 +52,14 @@ const clarification=(ar,entities=[],tool='clarify',input='')=>({
   sources:[],selection:'',refused:false,disposition:'clarification_required',
   ...(tool==='get_registration_status'&&entities.every(isTrack)?{choices:entities.map(e=>({id:e.id,title:label(e.program)+' · '+e.title,kind:'clarification',control:'registration_status',question:input}))}:{})
 });
-const missing=(ar,disposition='insufficient_evidence')=>({answer:UNKNOWN[ar?'ar':'en'],
-  sources:[{title:ar?'تواصل مع المعهد':'Contact NTI',url:CONTACT}],selection:'',refused:true,disposition});
+const missing=(ar,disposition='insufficient_evidence')=>({
+  answer:disposition==='temporary_system_failure'
+    ?textFor(ar,'في مشكلة مؤقتة في الخدمة. جرّب مرة تانية.','The service is temporarily unavailable. Please try again.')
+    :disposition==='invalid_generation'
+      ?textFor(ar,'ما قدرتش أصيغ إجابة موثوقة من المعلومات المتاحة. جرّب إعادة السؤال.','I could not produce a verified answer. Please try asking again.')
+      :UNKNOWN[ar?'ar':'en'],
+  sources:[],selection:'',refused:true,disposition});
+const generationBudget=(evidence,comparison)=>Math.min(2048,Math.max(512,256+evidence.length*128+(comparison?256:0)));
 const contextualFilters=(targets)=>targets.length===1?(isTrack(targets[0])?{
   initiative_id:targets[0].program.corpusId??targets[0].program.id,...(targets[0].code?{track_code:targets[0].code}:{})
 }:{initiative_id:targets[0].corpusId??targets[0].id}):{};
@@ -448,11 +454,11 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           const found=rankCatalogEvidence(hits,topic,scope);
           // A general service mentioning a course term never becomes a track.
           // A specifically related official service can still be useful.
-          if(!reply&&wantedKind==='training'){
+          if(!reply&&wantedKind==='training'&&!found.length){
             const related=relatedServiceHits([...hits,...(r.payloads??[])],q,action.topic||action.query);
             if(related.length){evidence=selectEvidence(related,[]);relatedOnly=evidence.length>0;}
           }
-          reply=wantedKind==='training'?null:listCatalog(scope,ar,resolve,{filteredTracks:found.map(x=>x.track)});
+          reply=wantedKind==='training'&&!found.length?null:listCatalog(scope,ar,resolve,{filteredTracks:found.map(x=>x.track)});
           if(reply)diag.catalogMatches=found.map(x=>({id:x.track.id,chunk:x.hit.chunk_id}));
         }
         if(!reply&&(tool!=='search_catalog'||relatedOnly)&&evidence.length&&trace.calls.generation<2){
@@ -476,7 +482,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           const prompt=generationMessages(composedQuestion,evidence,lang,answerTool,{followUp:action.followUp});
           trace.composeBytes=(trace.composeBytes??0)+new TextEncoder().encode(JSON.stringify(prompt)).length;
           localTime();
-          const gen=evidence.length?await run('generation',prompt,330):null;
+          const gen=evidence.length?await run('generation',prompt,generationBudget(evidence,comparison)):null;
           const checkStarted=performance.now();
           const v=validateClaims(gen,evidence,{tool:answerTool,lang});
           trace.stages.local_validation_ms=(trace.stages.local_validation_ms??0)+Math.round(performance.now()-checkStarted);
@@ -524,7 +530,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
               const ids=uniq(v.accepted.map(c=>c.source.trackId??c.source.programId).filter(Boolean));
               if(ids.length<=2)targets=ids.map(entity).filter(Boolean);
             }
-          }else if(v.failures.includes('invalid_answer_schema'))reply=missing(ar,'invalid_generation');
+          }else if(v.failures.some(x=>['invalid_answer_schema','invalid_evidence_id'].includes(x)))reply=missing(ar,'invalid_generation');
         }
         if(comparison&&(!reply||reply.refused)){
           const factual=publishedComparison(targets,p=>programOverviewHits(r?.payloads,p),ar,resolve);
