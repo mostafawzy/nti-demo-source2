@@ -78,7 +78,7 @@ await check('How do I sign in or sign up? / عايز اعمل حساب','structu
 await check('تراكات AI / كورسات network / كورسات security','structured catalog-search contract; no fresh inference',async()=>{
   const subjects=[['تراكات ال ai','artificial intelligence'],['كورسات network','networking'],['كورسات security','cybersecurity'],['تراكات cloud','cloud']];
   const answers=await Promise.all(subjects.map(([question,topic])=>call({question},{raw:route('catalog_search',{topic}),hits:[]})));
-  verify(answers.every(x=>x.data.trackList?.groups?.length&&x.gemma===1),'No verified catalog-backed lists across the subjects.');
+  verify(answers.every(x=>x.data.trackList?.groups?.length&&x.gemma===0),'No verified catalog-backed lists across the subjects.');
   const ai=answers[0].data.trackList.groups.flatMap(g=>g.tracks);
   verify(ai.length>=10&&!ai.some(t=>/Embedded C|AVR|Internet of Things/i.test(t.title)),'AI list missed subjects or included unrelated tracks.');
   verify(answers.every(x=>x.data.trackList.groups.flatMap(g=>g.tracks).every(t=>/#track-\d+$/.test(t.url))),'Expected popup hashes.');
@@ -93,11 +93,11 @@ await check('Grouped citations: ignore invalid and untrusted references','valida
 });
 await check('No guessed portal or catalog entity','validated model routes',async()=>{
   const reject=await call({question:'How do I sign in?'},{raw:route('portal_links',{actions:['sign_in'],portal_id:'pcb'})});
-  verify(reject.data.refused&&reject.data.sources.every(x=>!x.url.includes('/pcbfab/')),'An unapproved portal override passed validation.');
+  verify(!reject.gemma&&reject.data.sources.length===1&&reject.data.sources[0].url.endsWith('/dey/signin.php'),'An unapproved portal override passed validation.');
 });
 await check('Morning greeting with no separator space','actual application logic and routing',async()=>{
   const {data,query}=await call({question:'صباح الخير،عايز اعرف تراكات ال devops'},{raw:route('catalog_search',{topic:'devops'})});
-  verify(!query.includes('صباح الخير')&&data.trackList.groups.length>=2&&data.trackList.intro.includes('أهلاً بيك'),'Greeting prefixed to content hid the request.');
+  verify(query.length===0&&data.trackList.groups.length>=2&&data.trackList.intro.includes('أهلاً بيك'),'Greeting prefixed to content hid the request.');
 });
 console.info=log;
 console.log(JSON.stringify(results,null,2));

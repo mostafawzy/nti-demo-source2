@@ -24,10 +24,10 @@ async function scenario(question, raw, hits=[hit()]) {
 }
 
 test('DevOps uses low-scale RRF evidence and a verified track popup, not category link',async()=>{
-  const {data,prompts,input,generations}=await scenario('تراك DevOps','- DevOps Engineer [1]',[
+  const {data,prompts,input,generations}=await scenario('محتوى DevOps Engineer','- DevOps Engineer [1]',[
     hit({title:direct.title,track_name:direct.title,track_code:direct.code,url:category.href})
   ]);
-  assert.equal(input,'تراك DevOps');
+  assert.equal(input,'محتوى DevOps Engineer');
   assert.equal(generations,1);
   assert.match(prompts[0].content,/directly relevant tracks by program/);
   assert.equal(data.answer,'- DevOps Engineer');
@@ -87,4 +87,54 @@ test('unsupported social phrasing can be recognized by the same generation call'
   assert.match(data.answer,/NTI/);
   assert.equal(data.historyBoundary,true);
   assert.deepEqual(data.sources,[]);
+});
+
+async function localTurn(body, acceptedRoutes=routes) {
+  const response=await baselineAsk(req(body),{},acceptedRoutes);
+  assert.equal(response.status,200,'structured task should not depend on model bindings');
+  return response.json();
+}
+test('published account actions honor language and use one site account',async()=>{
+  for(const question of ['عايز أعمل حساب','ممكن أفتح حساب جديد؟','How do I create an account?']){
+    const data=await localTurn({question});
+    assert.equal(data.sources.length,1);
+    assert.ok(data.sources[0].url.endsWith('/dey/help.html'));
+    assert.doesNotMatch(data.answer+' '+data.sources[0].title,/DEY|ERP|اختار.*برنامج/i);
+  }
+  const both=await localTurn({question:'How do I sign in or sign up?'});
+  assert.equal(both.sources.length,2);
+  const support=await baselineAsk(req({question:'مش قادر أسجل دخول، نسيت الباسورد'}),{},routes);
+  assert.equal(support.status,503,'account troubleshooting still uses RAG');
+});
+test('an ambiguous registration question names both verified programs in the text',async()=>{
+  const data=await localTurn({question:'هل Network Security مفتوح؟'});
+  assert.match(data.answer,/Upskilling.*Summer Training/);
+  assert.equal(data.choices.length,2);
+  const item=data.choices.find(x=>x.title.startsWith('Upskilling'));
+  const result=await localTurn({question:item.question,selection:item.id,control:item.control});
+  assert.match(result.answer,/الحالة الحالية مش مؤكدة/);
+  assert.equal(result.selection,item.id);
+  const fresh=await localTurn({question:'هل Network Security مفتوح؟',selection:item.id});
+  assert.equal(fresh.choices.length,2,'typed question cannot silently inherit selection from past status lookup');
+});
+test('catalog discovery is grouped, consistent across paraphrases, and preserves the subject of a scope follow-up',async()=>{
+  const a=await localTurn({question:'تراك devops'});
+  const b=await localTurn({question:'صباح الخير، عندكم إيه في الـ DevOps؟'});
+  assert.deepEqual(a.trackList.groups,b.trackList.groups);
+  assert.match(b.trackList.intro,/أهلاً/);
+  assert.deepEqual(a.trackList.groups.map(g=>g.name),['HireReady','Career Launch']);
+  assert.deepEqual(a.trackList.groups[0].tracks.map(t=>t.title),['Cloud DevOps Accelerator (D001)','Professional DevSecOps Engineer (D004)']);
+  const follow=await localTurn({question:'طيب في HireReady بس؟',recentUserTurns:['تراكات AI','صباح الخير، عندكم إيه في الـ DevOps؟']});
+  assert.deepEqual(follow.trackList.groups,[a.trackList.groups[0]]);
+  const ai=await localTurn({question:'تراكات الـ AI'});
+  assert.equal(ai.trackList.groups.length,5);
+  assert.equal(ai.trackList.groups.flatMap(g=>g.tracks).length,15);
+  const aiFollow=await localTurn({question:'وفي Summer Training بس؟',recentUserTurns:['تراكات الـ AI']});
+  assert.deepEqual(aiFollow.trackList.groups.map(g=>g.name),['Summer Training']);
+});
+test('verified program eligibility directly answers whether a second-year student can apply',async()=>{
+  const data=await localTurn({question:'أنا في سنة تانية، ينفع أقدم على HireReady؟'});
+  assert.match(data.answer,/^لأ،.*خريجي الجامعات المصرية.*آخر 5 سنوات/u);
+  assert.equal(data.sources.length,1);
+  assert.ok(data.sources[0].url.endsWith('/dey/HireReady.html'));
 });

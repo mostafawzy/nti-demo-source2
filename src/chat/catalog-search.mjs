@@ -21,7 +21,7 @@ const equivalents=[
   ['networking', /\b(?:networks?|networking|ccna|ccnp|datacom|wlan|voip|noc|routing|switching|5g|4g|lte|fttx|o ran)\b|(?:ال)?شبكات|نتورك|نت ورك/u,'network'],
   ['cybersecurity', /\b(?:cyber security|cybersecurity|security|secops|devsecops|firewalls?|ethical hacking|grc|fortigate|fortinet)\b|الامن السيبراني|امن سيبراني|امن الشبكات|سيكيوريتي|سيكورتي|سيكيورتي/u,'security']
 ];
-const skip=new Set(norm('what which do does list offer offers find show me us see browse get have has any the some a an please in on at of for by from with about and or all more available offered currently now nti dey egypt institute program programs tracks track courses course trainings training catalog scholarship scholarships workshops workshop is are i can you tell my عايز عاوز عايزه عايزه عاوزه انا ممكن اريد ايه ما هي هي في عند فين عن بتاع خاص لي ل عندكم عندكو وريني اعرض هات اذكر اسماء اي كل مجال تخصص ال اعرف اشوف اطلب متاح متاحه اللي المتاح المتاحه المتوفر المتوفره دلوقتي حاليا مع او و ويني نشوف المعهد المعهد القومي للاتصالات').split(' '));
+const skip=new Set(norm('what which do does list offer offers find show me us see browse get have has any the some a an please in on at of for by from with about and or all more available offered currently now nti dey egypt institute program programs tracks track courses course trainings training catalog scholarship scholarships workshops workshop is are i can you tell my عايز عاوز عايزه عايزه عاوزه انا ممكن اريد ايه ما هي هي في عند فين عن بتاع خاص لي ل عندكم عندكو وريني اعرض هات اذكر اسماء اي كل مجال تخصص ال الـ اعرف إيه ايه ايه؟ طيب طب بس فقط اشوف اطلب متاح متاحه اللي المتاح المتاحه المتوفر المتوفره دلوقتي حاليا مع او و ويني نشوف المعهد المعهد القومي للاتصالات').split(' '));
 const courseTerms=/^(?:(?:ال)?(?:كورس(?:ات)?|تراك(?:ات)?|مسارات?|دور(?:ات|ه)|برامج|برنامج|تدريب|منح(?:ه)?))$/u;
 const rawTerms=s=>s.split(' ').filter(w=>w&&!skip.has(w)&&!courseTerms.test(w));
 const contains=(text,phrase)=>(' '+text+' ').includes(' '+phrase+' ');
@@ -61,7 +61,10 @@ function matches(track,category,wanted){
   const titleTokens=tokens(title+' '+code), categoryTokens=queryTerms(cat);
   const broad=equivalents.map(([, ,key])=>key);
   const titleConcepts=concepts(title);
-  const exactCategory=wanted.size===categoryTokens.size&&[...wanted].every(k=>categoryTokens.has(k));
+  // A dedicated "[field] Engineering" category is positive catalog evidence,
+  // unlike curriculum mentions or a match inside a mixed category title.
+  const dedicated=new Set([...categoryTokens].filter(k=>k!=='engineering'));
+  const exactCategory=[categoryTokens,dedicated].some(keys=>wanted.size===keys.size&&[...wanted].every(k=>keys.has(k)));
   return [...wanted].every(k=>{
     if(titleTokens.has(k)|| (broad.includes(k)&&related(title,k)))return true;
     // Dedicated category only, not unrelated courses in a bundled category.
@@ -69,14 +72,20 @@ function matches(track,category,wanted){
   });
 }
 
-export function catalogSubjectReply(question,resolve,{subject,programId}={}){
-  const t=norm(question), ar=/\p{Script=Arabic}/u.test(t);
+export function programOnlyFollowUp(question){
+  const {ids,text}=scope(question,norm(question));
+  return ids.size===1&&rawTerms(text.replace(/^و(?=في\b|في\s)/u,'')).length===0?[...ids][0]:null;
+}
+
+export function catalogSubjectReply(question,resolve,{subject,programId,discovery=false,overrideScope=false,language}={}){
+  const t=norm(question), ar=language?language==='ar':/\p{Script=Arabic}/u.test(t);
   if(details.test(t)||/\b[DEINSW]\d{3}\b/i.test(t))return null;
   const {ids,text}=scope(question,t);
   const listing=itemWords.test(text);
   const bare=!listing&&!subject&&/^[\p{L}\p{N}+#]+(?: [\p{L}\p{N}+#]+){0,2}$/u.test(text);
-  if(!listing&&!subject&&!bare)return null;
+  if(!listing&&!subject&&!bare&&!(discovery&&couldBeCatalogIntent(text)))return null;
   const terms=queryTerms(subject?norm(subject):text);
+  if(overrideScope)ids.clear();
   if(programId && !ids.size)ids.add(programId);
   if(!terms.size)return null; // normal program browsing keeps its own flow
   const groups=[];
@@ -92,7 +101,7 @@ export function catalogSubjectReply(question,resolve,{subject,programId}={}){
     }
     if(hits.size)groups.push({name:programNames[id]?.[0]??p.title,tracks:[...hits.values()]});
   }
-  if(!groups.length&&(bare||subject))return null;
+  if(!groups.length&&(bare||subject)&&!overrideScope)return null;
   if(!groups.length)return {
     answer:ar?'ملقيتش مسارات مطابقة للمجال ده في الكتالوج. جرّب اسم المجال أو اسم التراك زي ما هو مكتوب.':
       'I found no matching tracks in the catalog. Try the field or the track’s published name.',

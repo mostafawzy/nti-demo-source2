@@ -1,9 +1,13 @@
 import portals from '../semantic/portals.json' with {type:'json'};
 import {ambiguousMention,entity,programList} from '../semantic/entities.mjs';
 import {validatePlan} from '../semantic/tool-contract.mjs';
-import {catalogSubjectReply} from '../catalog-search.mjs';
+import {catalogSubjectReply,programOnlyFollowUp} from '../catalog-search.mjs';
 import {mentionedCoursePrograms,namedCourseCandidates} from '../../catalog.mjs';
 import {socialReply} from '../api.mjs';
+
+import {compact} from '../question-text.mjs';
+import {applicantEligibility,programEligibilityReply,trackEligibilityReply} from '../track-eligibility.mjs';
+import {programLinks} from '../registration-navigation.mjs';
 
 const LANG=/\p{Script=Arabic}/u;
 export function splitGreeting(question){
@@ -46,14 +50,54 @@ export function accountLinks(actions,ar,resolve){
     return url&&labels[action]?[{title:labels[action],url}]:[];
   });
   if(!sources.length)return null;
-  return {answer:ar?'استخدم اللينك المناسب لحسابك على موقع المعهد.':'Use the links below to access your NTI website account.',
+  const single=sources.length===1;
+  const answer=!single?(ar?'سجّل الدخول أو اعمل حساب من الروابط تحت.':'Use the links below to sign in or create an account.')
+    :actions[0]==='create_account'?(ar?'اعمل حساب على موقع المعهد من اللينك ده:':'Create your NTI account here:')
+    :(ar?'سجّل الدخول على موقع المعهد من اللينك ده:':'Sign in to your NTI account here:');
+  return {answer,
     sources,selection:'',historyBoundary:true,refused:false};
+}
+// Match explicit site actions, not account troubleshooting or program applications.
+export function publicAccountAction(question){
+  const q=compact(question);
+  if(/\b(?:problem|error|password|reset|cannot|why|forgot|issue|update|delete)\b|مش عارف|مش قادر|مش بي|نسيت|مشكله|الباسورد|كلمه المرور/u.test(q))return null;
+  const signIn=/\b(?:log ?in|sign ?in)\b|تسجيل (?:ال)?دخول|(?:اسجل|سجل) دخول|ادخل على حسابي/u.test(q);
+  const create=/\b(?:sign ?up|(?:create|make|open|register) (?:(?:an?|my|new) )*(?:account|profile)|new account)\b|(?:انشاء|انشي|انشا|اعمل|عمل|افتح|فتح|سجل|اسجل) (?:ال)?حساب|حساب جديد/u.test(q);
+  if(!signIn&&!create)return null;
+  // Preserve free-text handling for longer and genuinely mixed requests.
+  if(q.split(' ').length>14||/\b(?:tracks?|courses?|fees?|eligibility|and what|and can|can i apply|should i apply|pcb|lab)\b|تراك|كورسات|رسوم|شروط|المعمل/u.test(q))return null;
+  return [...(signIn?['sign_in']:[]),...(create?['create_account']:[])];
+}
+export function publishedEligibility(question,resolve){
+  const applicant=applicantEligibility(question);
+  if(!applicant)return null;
+  const ids=mentionedCoursePrograms(question);
+  const matches=namedCourseCandidates(question).filter(x=>!ids.length||ids.includes(x.id.split('/')[0]));
+  if(matches.length===1)return trackEligibilityReply(question,applicant,matches[0],resolve);
+  if(!matches.length&&ids.length===1)return programEligibilityReply(question,applicant,ids[0],null,resolve);
+  return null;
+}
+export function explicitTrackStatus(question){
+  if(!namedCourseCandidates(question).length)return false;
+  const q=compact(question);
+  return !/\b(?:when|how|why|requirements?|compare)\b|امتي|ازاي|ليه|شروط|الفرق/u.test(q)
+    && /\b(?:open|closed|accepting applications)\b|مفتوح|مغلق|مقفول|متاح للتقديم/u.test(q);
+}
+export function scopedSubjectFollowUp(question,recent,resolve){
+  const id=programOnlyFollowUp(question);
+  if(!id||!Array.isArray(recent))return null;
+  const prior=recent.slice(-3).reverse().find(q=>typeof q!=='string'||!programOnlyFollowUp(q));
+  if(typeof prior!=='string'||prior.length>220)return null;
+  const original=splitGreeting(prior).question;
+  if(!catalogSubjectReply(original,resolve,{discovery:true})?.trackList)return null;
+  return catalogSubjectReply(original,resolve,{programId:id,discovery:true,overrideScope:true,
+    language:LANG.test(question)?'ar':'en'});
 }
 export function subjectList(question,resolve,topic,programId){
   // The model supplies search terms, not track titles, links or catalog membership.
   const scoped=programId&&programList.find(p=>p.id===programId);
   if(programId&&!scoped)return null;
-  return catalogSubjectReply(question,resolve,{subject:topic,programId:scoped?.id});
+  return catalogSubjectReply(question,resolve,{subject:topic,programId:scoped?.id,discovery:!topic});
 }
 export function registrationReply(question,selection,resolve,{allowProgramWide=true,fromControl=false}={}){
   const ar=LANG.test(question);
@@ -65,8 +109,12 @@ export function registrationReply(question,selection,resolve,{allowProgramWide=t
   const ambiguous=alternatives.length>1?alternatives:scoped.length>1&&new Set(scoped.map(x=>x.name)).size===1&&!scoped.some(x=>x.id===active?.id)
     ?scoped.map(x=>entity(x.id)).filter(Boolean):[];
   if(!fromControl&&ambiguous.length>1){
-    return {answer:ar?'التراك موجود في أكتر من برنامج. تقصد أنهي واحد؟':'That track is listed in more than one program. Which one do you mean?',
-      choices:ambiguous.map(t=>({id:t.id,title:t.program.name+' · '+t.title,kind:'clarification',control:'registration_status',question})),
+    const labels=new Map(ambiguous.map(t=>[t.program.id,programLinks([t.program.id],resolve)[0]?.title]));
+    const label=t=>labels.get(t.program.id)??t.program.name;
+    const names=[...new Set(ambiguous.map(label))].join(ar?' أو ':' or ');
+    return {answer:ar?'تراك '+ambiguous[0].title+' موجود في '+names+'. تقصد أنهي برنامج؟':
+      ambiguous[0].title+' is listed under '+names+'. Which program do you mean?',
+      choices:ambiguous.map(t=>({id:t.id,title:label(t)+' · '+t.title,kind:'clarification',control:'registration_status',question})),
       sources:[],selection:'',refused:false};
   }
   const only=scoped.length===1?entity(scoped[0].id):scoped.some(x=>x.id===active?.id)?active:null;

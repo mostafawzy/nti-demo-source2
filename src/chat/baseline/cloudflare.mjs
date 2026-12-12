@@ -1,7 +1,7 @@
 import {sourceLink, socialReply} from '../api.mjs';
 import {entity} from '../semantic/entities.mjs';
 import {catalogTurn} from '../../catalog.mjs';
-import {accountLinks,present,registrationReply,splitGreeting,subjectList} from './preview-turn.mjs';
+import {accountLinks,present,registrationReply,splitGreeting,subjectList,publicAccountAction,explicitTrackStatus,publishedEligibility,scopedSubjectFollowUp} from './preview-turn.mjs';
 import {trackCitation} from '../navigation.mjs';
 import {generateAnswer} from './generation.mjs';
 import {Retriever, matchesFilters, PAYLOAD_FIELDS} from './retrieval.mjs';
@@ -10,7 +10,7 @@ import packed from './payload-metadata.mjs';
 const HOST='rag-confidence-experiment.nti-demo-source2.pages.dev';
 const PIPELINE='nti-team-rag-hybrid-e02';
 const HYBRID_GENERATION_MIN_SCORE=0;
-const PRESENTATION='semantic-v2';
+const PRESENTATION='semantic-v3';
 const CONTACT_URL='https://www.nti.sci.eg/contact_us.html';
 const CORPUS='nti-main-v1:corpus';
 const CORPUS_SHA='c8d5c1929eccfeea3a3d7e7ea41de7f07c0bb8962cd078fb482e8e8544139a10';
@@ -132,8 +132,21 @@ export async function baselineAsk(request,env,routes,{getRetriever=retriever}={}
   if(!input)return json({error:'Enter a question of up to 500 characters.'},400);
   const social=socialReply(input);
   if(social)return json({answer:social.answer,sources:[],selection:'',historyBoundary:true,refused:false});
-  if(!hasBindings(env))return json({error:'Cloudflare RAG storage or model binding is missing.'},503);
   const turn=splitGreeting(input);
+  const ar=lang==='ar';
+  const show=reply=>json(present(reply,ar,turn.greeted));
+  const actions=publicAccountAction(turn.question);
+  const exact=actions?accountLinks(actions,ar,resolve)
+    :explicitTrackStatus(turn.question)?registrationReply(turn.question,body?.browseTracks===true?selection:undefined,resolve,{allowProgramWide:false})
+    :publishedEligibility(turn.question,resolve);
+  if(exact)return show(exact);
+  if(!body?.browseTracks){
+    const followUp=scopedSubjectFollowUp(turn.question,body?.recentUserTurns,resolve);
+    if(followUp)return show(followUp);
+    const list=subjectList(turn.question,resolve);
+    if(list?.trackList)return show(list);
+  }
+  if(!hasBindings(env))return json({error:'Cloudflare RAG storage or model binding is missing.'},503);
   const track=body?.browseTracks===true&&selected?.categoryId&&selected?.url?selected:null;
   const question=track ? turn.question+'\nSelected track: '+track.title+' · '+track.program.name : turn.question;
   const id=crypto.randomUUID().replaceAll('-','');
@@ -162,8 +175,6 @@ export async function baselineAsk(request,env,routes,{getRetriever=retriever}={}
     trace.generation=generation;
     trace.total_ms=Math.round(performance.now()-started);
     console.info(JSON.stringify(trace));
-    const ar=lang==='ar';
-    const show=reply=>json(present(reply,ar,turn.greeted));
     if(answer.route){
       const {name,args}=answer.route;
       const outcome=name==='portal_links'?accountLinks(args.actions,ar,resolve)
