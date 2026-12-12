@@ -1,0 +1,1091 @@
+{
+  "environment": "Local JS on checked KV; simulated dense outage; benchmark is not live and not a quality evaluation",
+  "count": 28,
+  "refusals": 28,
+  "embeddingAttempts": 28,
+  "generationCalls": 0,
+  "timing": {
+    "p50_ms": 4.46,
+    "p95_nearest_rank_ms": 64.87
+  },
+  "records": [
+    {
+      "question": "hello",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "track-e398bfa99130791e4beb-15ad4784f2856015",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 5.253019359417431
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 649.06
+    },
+    {
+      "question": "أهلا",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "لم أجد هذه المعلومة في المصادر الرسمية للمعهد. من فضلك تواصل معنا: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [],
+      "degraded": true,
+      "latency_ms": 64.87
+    },
+    {
+      "question": "How do I sign in or sign up?",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "faq_pair-b0937438f2f28878f57b-d0be4dc9cfacb520",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 14.435220173708615
+        },
+        {
+          "chunk_id": "initiative-7b277cd0ac2a321dca1b-4a6bfccd1c532cbb",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 14.408625248343597
+        },
+        {
+          "chunk_id": "faq_pair-5747c0ba7d414ec11abf-639e1591de6e87a3",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 14.376880558585448
+        },
+        {
+          "chunk_id": "faq_pair-3b4ab66cfad4101ab67b-419fcc3e067f1131",
+          "score": 0.015625,
+          "dense_score": null,
+          "sparse_score": 13.869297174821977
+        },
+        {
+          "chunk_id": "initiative-f258e9ae6c982c0c5743-de7b5980797493d6",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 13.8528600618252
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 32.9
+    },
+    {
+      "question": "Are any tracks open for registration?",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "faq_pair-195832daf7cc7a3796ef-2ffe5e8ef3db2524",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 10.053869110163838
+        },
+        {
+          "chunk_id": "faq_pair-aa15dc8f1cf7da1963a0-77120bdefa1ac032",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 9.833348432587977
+        },
+        {
+          "chunk_id": "track-e20ef77ba66fc78c57c6-995318b08eec1a57",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 8.36215615255584
+        },
+        {
+          "chunk_id": "track-e20ef77ba66fc78c57c6-c395d0418c12b350",
+          "score": 0.015625,
+          "dense_score": null,
+          "sparse_score": 8.361449931178933
+        },
+        {
+          "chunk_id": "faq_pair-8fbe09cbb8626d76ce9c-2e04f7ad0620a710",
+          "score": 0.015151515151515152,
+          "dense_score": null,
+          "sparse_score": 8.126384852637877
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 3.58
+    },
+    {
+      "question": "عايز اتعلم cloud computing",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "لم أجد هذه المعلومة في المصادر الرسمية للمعهد. من فضلك تواصل معنا: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "category-13b9c68d8111c60435f9-2525d1ffd1af716a",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 9.32631225527982
+        },
+        {
+          "chunk_id": "track-2f31d916216bb1661e18-a5b59e8577876ab2",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 9.068534668997671
+        },
+        {
+          "chunk_id": "track-3cb17f2c2e4b8696a1ec-16de7c70995674e3",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 9.057818968018404
+        },
+        {
+          "chunk_id": "category-4ef7deb6411fd1055c8c-acb165eef6500af7",
+          "score": 0.015625,
+          "dense_score": null,
+          "sparse_score": 8.998205941721505
+        },
+        {
+          "chunk_id": "track-c43f7b662695d017fb01-cc765ab8f70710ba",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 8.986410032046994
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 1.81
+    },
+    {
+      "question": "cloud computing",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "category-13b9c68d8111c60435f9-2525d1ffd1af716a",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 9.32631225527982
+        },
+        {
+          "chunk_id": "track-2f31d916216bb1661e18-a5b59e8577876ab2",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 9.068534668997671
+        },
+        {
+          "chunk_id": "track-3cb17f2c2e4b8696a1ec-16de7c70995674e3",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 9.057818968018404
+        },
+        {
+          "chunk_id": "category-4ef7deb6411fd1055c8c-acb165eef6500af7",
+          "score": 0.015625,
+          "dense_score": null,
+          "sparse_score": 8.998205941721505
+        },
+        {
+          "chunk_id": "track-c43f7b662695d017fb01-cc765ab8f70710ba",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 8.986410032046994
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 1.61
+    },
+    {
+      "question": "عايز تراكات ليها علاقة بالذكاء الاصطناعي",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "لم أجد هذه المعلومة في المصادر الرسمية للمعهد. من فضلك تواصل معنا: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "initiative-a12a2bb98b4b1daa19f0-d7655e40f8079f6a",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 4.538451882215044
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 1.25
+    },
+    {
+      "question": "تراكات الـ AI",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "لم أجد هذه المعلومة في المصادر الرسمية للمعهد. من فضلك تواصل معنا: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "track-def14d960e5f9db3f36e-8d1171633fef1c0d",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 4.158229545487368
+        },
+        {
+          "chunk_id": "track-3432a6bdb84ca9ad2bbb-04f0c82c7ed54c99",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 4.063173805779898
+        },
+        {
+          "chunk_id": "track-def14d960e5f9db3f36e-ef152905e2bdb56c",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 4.001769943009791
+        },
+        {
+          "chunk_id": "track-52299325bafd98b81dce-8eff21826caaf769",
+          "score": 0.015625,
+          "dense_score": null,
+          "sparse_score": 3.9097547911679897
+        },
+        {
+          "chunk_id": "track-5e3efba9d01ace26a112-f2c7ebe80fc71a06",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 3.8815944135296214
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 1.7
+    },
+    {
+      "question": "AI tracks",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "track-85c748a10a59adfb0712-b4edbc7dd444afb4",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 7.038106808352124
+        },
+        {
+          "chunk_id": "track-85c748a10a59adfb0712-813281fb696c64ff",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 6.998206775419195
+        },
+        {
+          "chunk_id": "track-52299325bafd98b81dce-8eff21826caaf769",
+          "score": 0.014925373134328358,
+          "dense_score": null,
+          "sparse_score": 6.601695568895872
+        },
+        {
+          "chunk_id": "track-9f0c8f2783f4fb067d00-c0bab01a5657f030",
+          "score": 0.014705882352941176,
+          "dense_score": null,
+          "sparse_score": 6.480509371332525
+        },
+        {
+          "chunk_id": "track-3432a6bdb84ca9ad2bbb-0626efe19527a825",
+          "score": 0.014492753623188406,
+          "dense_score": null,
+          "sparse_score": 6.42222453506173
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 1.8
+    },
+    {
+      "question": "security",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "track-be9c3e4d847fc16aa2e5-f972329ebf9e3458",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 3.0579414668132427
+        },
+        {
+          "chunk_id": "track-be9c3e4d847fc16aa2e5-ddbd22ef423ff142",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 3.005928948704033
+        },
+        {
+          "chunk_id": "track-366d9646c78e531f0ce6-768949dbe8b17511",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 2.9889066316596216
+        },
+        {
+          "chunk_id": "track-206115c50d62ebdc179d-35388264cfc46627",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 2.963895075996172
+        },
+        {
+          "chunk_id": "track-2bdf75f9674030c3c4fa-a1a0248245b3b06e",
+          "score": 0.015151515151515152,
+          "dense_score": null,
+          "sparse_score": 2.952338774369891
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 1.81
+    },
+    {
+      "question": "security tracks",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "track-018292ca7775710f9355-e238bf834d2d5162",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 5.6196311114054645
+        },
+        {
+          "chunk_id": "track-206115c50d62ebdc179d-016a2e22b995ef20",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 5.534055373019413
+        },
+        {
+          "chunk_id": "initiative-6dba0c05703e843ee533-4f38bd1d05f315ca",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 4.901092856281146
+        },
+        {
+          "chunk_id": "track-2c018a0e2da59c516803-38f6c43c3d8a5499",
+          "score": 0.015625,
+          "dense_score": null,
+          "sparse_score": 4.696021465068059
+        },
+        {
+          "chunk_id": "track-ebf26247377802d02156-36fc4f223eb2db69",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 4.646268496040791
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 1.5
+    },
+    {
+      "question": "devops",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "track-4d1059c730512747488e-2dc571f2558d3c88",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 6.467560494329926
+        },
+        {
+          "chunk_id": "track-4d1059c730512747488e-b739208ccdd17a6d",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 6.443120172929303
+        },
+        {
+          "chunk_id": "track-6b9b15cf508cd45b69fc-049b8a6d6da5c83c",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 6.390477641382508
+        },
+        {
+          "chunk_id": "category-f8239d8872c86a3f010f-e622a2f775297319",
+          "score": 0.015625,
+          "dense_score": null,
+          "sparse_score": 6.28969027624229
+        },
+        {
+          "chunk_id": "track-6b9b15cf508cd45b69fc-ce1024427c10bcb1",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 6.2625151673122765
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 1.24
+    },
+    {
+      "question": "تراك devops",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "لم أجد هذه المعلومة في المصادر الرسمية للمعهد. من فضلك تواصل معنا: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "track-4d1059c730512747488e-aad79825cdbdf045",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 8.043722766757856
+        },
+        {
+          "chunk_id": "track-4d1059c730512747488e-2dc571f2558d3c88",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 7.06524297977277
+        },
+        {
+          "chunk_id": "track-6b9b15cf508cd45b69fc-049b8a6d6da5c83c",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 6.927511597801545
+        },
+        {
+          "chunk_id": "track-6b9b15cf508cd45b69fc-ce1024427c10bcb1",
+          "score": 0.015625,
+          "dense_score": null,
+          "sparse_score": 6.90608563207545
+        },
+        {
+          "chunk_id": "track-aa5c1f3ebd67b470b467-0db9a248f4fb7d98",
+          "score": 0.015151515151515152,
+          "dense_score": null,
+          "sparse_score": 6.732542462268578
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 2.22
+    },
+    {
+      "question": "machine learning track",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "track-9ea25505e90eab4f9854-c32abaa165f633f9",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 10.111009221490349
+        },
+        {
+          "chunk_id": "track-f81466bd248d619c2e6a-bb3c1ea0428a36d2",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 10.06748334637921
+        },
+        {
+          "chunk_id": "track-9ea25505e90eab4f9854-a3bc58d4b96aef61",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 9.929511220741423
+        },
+        {
+          "chunk_id": "track-f9e2c16a547bd42bf003-ec29deed78f68a68",
+          "score": 0.015625,
+          "dense_score": null,
+          "sparse_score": 9.876050735186924
+        },
+        {
+          "chunk_id": "track-f81466bd248d619c2e6a-dced692a9d21d0dd",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 9.693270332632283
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 7.31
+    },
+    {
+      "question": "Machine Learning Summer Training",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "track-9ea25505e90eab4f9854-c32abaa165f633f9",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 15.933379067101084
+        },
+        {
+          "chunk_id": "track-9ea25505e90eab4f9854-a3bc58d4b96aef61",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 14.671935441876176
+        },
+        {
+          "chunk_id": "track-41b155f9e3c425717ed7-e90d23b4bc8c364a",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 13.880579821007515
+        },
+        {
+          "chunk_id": "track-41b155f9e3c425717ed7-395592bdf8e814fc",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 13.159244585518948
+        },
+        {
+          "chunk_id": "track-a780c6a1c4a8b0facd26-8c2f6874c5e04cd3",
+          "score": 0.015151515151515152,
+          "dense_score": null,
+          "sparse_score": 12.876747061618428
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 8.34
+    },
+    {
+      "question": "Agentic AI Developer",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "track-52299325bafd98b81dce-8eff21826caaf769",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 18.856010912224892
+        },
+        {
+          "chunk_id": "track-52299325bafd98b81dce-1476e917509aa7e3",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 18.06128765810264
+        },
+        {
+          "chunk_id": "category-5435545ae489cfedfb9d-33ca0b1094ead586",
+          "score": 0.015151515151515152,
+          "dense_score": null,
+          "sparse_score": 9.416895819966047
+        },
+        {
+          "chunk_id": "track-e3b0d34b06721ad4af7d-8776bce5f4530087",
+          "score": 0.014925373134328358,
+          "dense_score": null,
+          "sparse_score": 5.057382937399845
+        },
+        {
+          "chunk_id": "track-e3b0d34b06721ad4af7d-3dc8a48b5a37f3bc",
+          "score": 0.014705882352941176,
+          "dense_score": null,
+          "sparse_score": 4.893496503523102
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 5.15
+    },
+    {
+      "question": "I017",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "track-52299325bafd98b81dce-8eff21826caaf769",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 9.822604963553456
+        },
+        {
+          "chunk_id": "track-52299325bafd98b81dce-5424c0a4099dc475",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 7.0173086049804425
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 4.65
+    },
+    {
+      "question": "Computer Vision and LLM Engineering",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "track-9f630db0d0fcac313d19-f4955f1b6c800347",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 23.288816074923258
+        },
+        {
+          "chunk_id": "track-9f630db0d0fcac313d19-7e8e1bc931f933ef",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 21.994036466995354
+        },
+        {
+          "chunk_id": "track-a780c6a1c4a8b0facd26-8c2f6874c5e04cd3",
+          "score": 0.014705882352941176,
+          "dense_score": null,
+          "sparse_score": 12.335393242679993
+        },
+        {
+          "chunk_id": "track-ef6c930d4c81f0d5ca0d-c1c2b6f3e5261d6f",
+          "score": 0.014492753623188406,
+          "dense_score": null,
+          "sparse_score": 11.878438386151709
+        },
+        {
+          "chunk_id": "track-a780c6a1c4a8b0facd26-2b60cbb8789770e9",
+          "score": 0.014285714285714285,
+          "dense_score": null,
+          "sparse_score": 11.738289021672278
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 9.87
+    },
+    {
+      "question": "pcb",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "initiative-b5aad4463ff7cc8e95e1-a781ee085c94bb40",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 9.76772609399928
+        },
+        {
+          "chunk_id": "initiative-b5aad4463ff7cc8e95e1-4a57e05b5b4ba9e2",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 9.402838192473869
+        },
+        {
+          "chunk_id": "initiative-abc469f772176d0b8a4c-b3b4b98d5c85e886",
+          "score": 0.015625,
+          "dense_score": null,
+          "sparse_score": 8.11730877559744
+        },
+        {
+          "chunk_id": "initiative-abc469f772176d0b8a4c-5080346fd6f1c1d9",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 7.899498051472024
+        },
+        {
+          "chunk_id": "initiative-cdd4e33066c5b61746ba-0d98e48dd481bdb2",
+          "score": 0.014925373134328358,
+          "dense_score": null,
+          "sparse_score": 6.400510143910706
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 4.27
+    },
+    {
+      "question": "pcb circuits",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "initiative-cdd4e33066c5b61746ba-0d98e48dd481bdb2",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 15.138126791223735
+        },
+        {
+          "chunk_id": "initiative-b5aad4463ff7cc8e95e1-a781ee085c94bb40",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 9.76772609399928
+        },
+        {
+          "chunk_id": "initiative-b5aad4463ff7cc8e95e1-4a57e05b5b4ba9e2",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 9.402838192473869
+        },
+        {
+          "chunk_id": "initiative-abc469f772176d0b8a4c-b3b4b98d5c85e886",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 8.11730877559744
+        },
+        {
+          "chunk_id": "initiative-abc469f772176d0b8a4c-5080346fd6f1c1d9",
+          "score": 0.015151515151515152,
+          "dense_score": null,
+          "sparse_score": 7.899498051472024
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 3.5
+    },
+    {
+      "question": "عمل دائرة pcb",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "لم أجد هذه المعلومة في المصادر الرسمية للمعهد. من فضلك تواصل معنا: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "initiative-b5aad4463ff7cc8e95e1-a781ee085c94bb40",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 9.76772609399928
+        },
+        {
+          "chunk_id": "initiative-b5aad4463ff7cc8e95e1-4a57e05b5b4ba9e2",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 9.402838192473869
+        },
+        {
+          "chunk_id": "initiative-abc469f772176d0b8a4c-b3b4b98d5c85e886",
+          "score": 0.015625,
+          "dense_score": null,
+          "sparse_score": 8.11730877559744
+        },
+        {
+          "chunk_id": "initiative-abc469f772176d0b8a4c-5080346fd6f1c1d9",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 7.899498051472024
+        },
+        {
+          "chunk_id": "initiative_section-91d8a0192db2d78630c2-ee65a047b7c821b7",
+          "score": 0.015151515151515152,
+          "dense_score": null,
+          "sparse_score": 7.8509486002985
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 3.28
+    },
+    {
+      "question": "PCB-Printed Circuit Board Fabrication Facility",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "initiative-abc469f772176d0b8a4c-5080346fd6f1c1d9",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 40.556996364936424
+        },
+        {
+          "chunk_id": "initiative-b5aad4463ff7cc8e95e1-a781ee085c94bb40",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 35.23703633000724
+        },
+        {
+          "chunk_id": "initiative-cdd4e33066c5b61746ba-0d98e48dd481bdb2",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 28.097476997373583
+        },
+        {
+          "chunk_id": "initiative-b5aad4463ff7cc8e95e1-3853cbd03ae2b812",
+          "score": 0.015625,
+          "dense_score": null,
+          "sparse_score": 19.362227981316558
+        },
+        {
+          "chunk_id": "initiative-3b8122cd6803d3ae9fae-400010554a79f780",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 19.360616378727066
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 5.93
+    },
+    {
+      "question": "التدريب الصيفي",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "لم أجد هذه المعلومة في المصادر الرسمية للمعهد. من فضلك تواصل معنا: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "category-dbab74df4e26a9c1dd1c-783018ee1d322496",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 10.860217877974153
+        },
+        {
+          "chunk_id": "category-dbab74df4e26a9c1dd1c-cad654468c284f98",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 10.524870105201302
+        },
+        {
+          "chunk_id": "category-cf115e582f7affdec5db-a0f53ec8e2cf86e0",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 10.356118795381594
+        },
+        {
+          "chunk_id": "track-3cec601e235b4d129721-52e9c32ef80c6552",
+          "score": 0.015625,
+          "dense_score": null,
+          "sparse_score": 10.307811026063295
+        },
+        {
+          "chunk_id": "category-c6d15401202d7cf4ca56-0abacc371dd59c1d",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 10.291655315782187
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 9.06
+    },
+    {
+      "question": "summer training courses",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "category-dbab74df4e26a9c1dd1c-783018ee1d322496",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 7.092930694172162
+        },
+        {
+          "chunk_id": "category-dbab74df4e26a9c1dd1c-cad654468c284f98",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 6.719434640277878
+        },
+        {
+          "chunk_id": "category-cf115e582f7affdec5db-a0f53ec8e2cf86e0",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 6.624636911293288
+        },
+        {
+          "chunk_id": "category-c6d15401202d7cf4ca56-0abacc371dd59c1d",
+          "score": 0.015625,
+          "dense_score": null,
+          "sparse_score": 6.588331332841674
+        },
+        {
+          "chunk_id": "category-cc8e78ee3138307d30ef-0c71f4cf26b0edc4",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 6.543550542894648
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 7.5
+    },
+    {
+      "question": "شروط التدريب الصيفي",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "لم أجد هذه المعلومة في المصادر الرسمية للمعهد. من فضلك تواصل معنا: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "track-5dc9d81ba2b9eb7185ca-2a81e958cc291fcb",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 12.468161776810579
+        },
+        {
+          "chunk_id": "track-964a407b291dc6a8ee7e-84bb171c31eef977",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 12.159389607693955
+        },
+        {
+          "chunk_id": "initiative-005b371d9aa6e8167ce5-16c2e0ba81b7b0df",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 12.120097436957654
+        },
+        {
+          "chunk_id": "track-41b155f9e3c425717ed7-cbca02aaf3a9e535",
+          "score": 0.015625,
+          "dense_score": null,
+          "sparse_score": 11.943224776412112
+        },
+        {
+          "chunk_id": "track-543ac97b77cf1c5e8fff-f4d6036819654282",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 11.90748931285005
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 5.61
+    },
+    {
+      "question": "ازاي اقدم في HireReady؟",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "لم أجد هذه المعلومة في المصادر الرسمية للمعهد. من فضلك تواصل معنا: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "faq_pair-1a190ba1e7cc7f8900ad-309463ee9935f30a",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 15.904594007681983
+        },
+        {
+          "chunk_id": "faq_pair-46fdb099eaeb354b9d24-1b99a9597f75483e",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 14.183567312668174
+        },
+        {
+          "chunk_id": "faq_pair-9c3e69a5c48ca7bd069e-6843f634890834b4",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 8.113846459136603
+        },
+        {
+          "chunk_id": "faq_pair-928a8e6e4d51c506f1ca-b06b98b5ac4ea727",
+          "score": 0.015625,
+          "dense_score": null,
+          "sparse_score": 8.083919020532788
+        },
+        {
+          "chunk_id": "faq_pair-a869fbfa902e44edc221-a0f0b66d2636bbfe",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 7.924736517779207
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 5.89
+    },
+    {
+      "question": "What are the opening hours of the Moon Museum?",
+      "recentUserTurns": [],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "I could not find this in NTI's official sources. Please use Contact Us: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [
+        {
+          "chunk_id": "faq_pair-2d7f8663edf53396d4c3-370d5997d0c60308",
+          "score": 0.01639344262295082,
+          "dense_score": null,
+          "sparse_score": 9.938315322249723
+        },
+        {
+          "chunk_id": "faq_pair-616c53bc7325dc979616-931359ba7f51f907",
+          "score": 0.016129032258064516,
+          "dense_score": null,
+          "sparse_score": 9.738370962266513
+        },
+        {
+          "chunk_id": "faq_pair-06c0c9c241a7ec27cc5d-1857c5c31c1786d4",
+          "score": 0.015873015873015872,
+          "dense_score": null,
+          "sparse_score": 8.373656994889076
+        },
+        {
+          "chunk_id": "faq_pair-35fb3420616db49248ae-77210f351ad3f270",
+          "score": 0.015625,
+          "dense_score": null,
+          "sparse_score": 8.294834204466659
+        },
+        {
+          "chunk_id": "track-81f44ad3c3c51d1e4e7d-1afa76a8843387d1",
+          "score": 0.015384615384615385,
+          "dense_score": null,
+          "sparse_score": 8.161791228367273
+        }
+      ],
+      "degraded": true,
+      "latency_ms": 5.47
+    },
+    {
+      "question": "طيب شروطه ايه؟",
+      "recentUserTurns": [
+        "Agentic AI Developer"
+      ],
+      "http": 200,
+      "pipeline": "nti-team-baseline-d2661174",
+      "answer": "لم أجد هذه المعلومة في المصادر الرسمية للمعهد. من فضلك تواصل معنا: https://www.nti.sci.eg/contact_us.html",
+      "citations": [],
+      "refused": true,
+      "top_evidence": [],
+      "degraded": true,
+      "latency_ms": 1.08
+    }
+  ]
+}
