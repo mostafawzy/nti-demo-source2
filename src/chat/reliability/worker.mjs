@@ -1,10 +1,11 @@
+import {analyzeQuestion,comparisonAction,resolveActions,exactPrograms,exactTracks,normalization} from './routing.mjs';
 import {sourceLink,socialReply} from '../api.mjs';
 import {entity,programList,portalList,tracks} from '../semantic/entities.mjs';
 import {applicantEligibility} from '../track-eligibility.mjs';
-import {catalogProgramIds,catalogScope,catalogSubjectReply} from '../catalog-search.mjs';
+import {catalogScope,catalogSubjectReply} from '../catalog-search.mjs';
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
-import {callModel,literalTracks,parseState,plannerMessages,keyboardCandidate,isCasualFarewell,redact,selectEntities,validateUnderstanding} from './understanding.mjs';
+import {callModel,parseState,plannerMessages,keyboardCandidate,isCasualFarewell,redact,selectEntities,validateUnderstanding} from './understanding.mjs';
 import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison} from './facts.mjs';
 import {emailsIn,generationMessages,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits,validateClaims,verificationMessages,verifiedTranslations} from './evidence.mjs';
 
@@ -18,25 +19,9 @@ const CONTACT='https://www.nti.sci.eg/contact_us.html';
 const UNKNOWN={ar:'المصادر المتاحة مش كفاية عشان أأكد الإجابة.',en:'The available NTI sources don’t verify that answer.'};
 const SOCIAL={ar:'أهلاً بيك! أقدر أساعدك في برامج المعهد والمسارات وشروط التقديم.',en:'Hello! I can help you explore NTI programs, tracks and how to apply.'};
 const OUT={ar:'ده برّه نطاق مساعد المعهد. أقدر أساعدك في برامج NTI وخدماته.',en:'That’s outside my scope. I can help with NTI programs and services.'};
-const MAX_ACTIONS=3;
+
 const uniq=s=>[...new Set(s)];
 const textFor=(ar,a,e)=>ar?a:e;
-const normalization=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f]/gu,'')
-  .replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-const exactPrograms=q=>catalogProgramIds(q).map(entity).filter(isProgram);
-const exactTracks=literalTracks;
-const withoutNames=q=>{
-  const phrases=exactTracks(q).flatMap(t=>[t.title,t.code]).filter(Boolean).map(normalization).sort((a,b)=>b.length-a.length);
-  let text=' '+normalization(catalogScope(q).text)+' ';
-  for(const part of phrases)text=text.replaceAll(' '+part+' ',' ');
-  return text.trim();
-};
-const statusGuard=q=>/\b(?:when (?:does|do|will|can)|next intake|deadline|accepting applications|registration status|still open|open for enrollment|open now|currently (?:open|closed))\b|(?:مفتوحه?|مقفوله?|مغلقه?|ميعاد|موعد|هتفتح|هيفتح|هتتفتح)(?:\s|$)|(?:التسجيل|التقديم).*?(?:امتي|متى|دلوقتي|حاليا)|(?:امتي|متى).*?(?:التقديم|التسجيل)/iu.test(withoutNames(q));
-const simpleTrackStatus=q=>exactTracks(q).length&&/\b(?:open|closed|available)\b|مفتوح|مغلق|مقفول|متاح/u.test(withoutNames(q));
-const applicantGuard=q=>/\b(?:eligib\w*|qualify|previous scholarship|second scholarship|can i apply|who can apply|requirements|conscription|military service)\b|شروط|ينفع اقدم|اقدر اقدم|منحه (?:تانيه|ثانيه)|منحه من قبل|خريج|طلبه|طلاب|(?:^| )(?:جيش|تجنيد|الخدمه العسكريه)(?: |$)/u.test(normalization(q));
-const catalogGuard=q=>/\b(?:tracks?|courses?|programs?|catalog)\b|تراك(?:ات)?|مسار(?:ات)?|برامج|كورس(?:ات)?|الدورات/u.test(normalization(q));
-const comparisonIntent=q=>/\b(?:compare|vs|versus|difference between)\b|الفرق بين|يفرق بين|اختلاف بين|قارن|(?:^| )مقارنه(?: |$)/u.test(normalization(q));
-const compound=q=>/\b(?:and|or|versus|vs)\b|(?:^| )او(?: |$)/u.test(withoutNames(q))||(q.match(/[؟?]/gu)?.length??0)>1;
 const durationTerms=/\b(?:duration|how long|how many hours)\b|مده|مدته|مدتها|مدتهم|كام ساعه|قد ايه التدريب/u;
 const prereqTerms=/\b(?:prerequisites?|required skills|prior knowledge|prior experience)\b|متطلبات فنيه|مهارات مطلوبه قبل|خلفيه مطلوبه/u;
 const requirementTerms=/\b(?:prerequisites?|requirements?|entry criteria)\b|شروط|متطلبات/u;
@@ -86,36 +71,32 @@ function applicationDirectory(ar,resolve){
   return {...list,answer:textFor(ar,'اختار البرنامج اللي يناسبك عشان تشوف صفحة التقديم وشروطه.','Choose a program to see its application information and requirements.'),
     sources:programList.map(p=>({title:label(p),url:official(p.registration??p.overview??p.catalog)}))};
 }
-function exactFast(question,ar,resolve,state){
+function exactFast(question,ar,resolve,state,route){
+  const {programs,named,remainder}=route;
   // Genuinely closed-world operations only; do not preempt multi-intent or semantic lookup.
   const q=normalization(question);
   const account=publicAccountAction(question);
-  if(account&&(!compound(question)||account.length===2))return {tool:'account_links',reply:accountLinks(account,ar,resolve)};
-  if(simpleTrackStatus(question)&&!compound(question)&&!applicantGuard(question)){
-    let found=exactTracks(question);
-    const programs=exactPrograms(question);
-    if(programs.length)found=found.filter(t=>programs.some(p=>p.id===t.program.id));
+  if(account&&(!route.compound||account.length===2))return {tool:'account_links',reply:accountLinks(account,ar,resolve)};
+  if(route.trackStatus&&!route.compound&&!route.applicant){
+    const found=named;
     if(found.length===1||found.length>1&&new Set(found.map(t=>t.program.id)).size===1)return {tool:'get_registration_status',reply:registration(found,ar),entities:found};
     if(found.length>1&&new Set(found.map(t=>t.title)).size===1)return {tool:'get_registration_status',reply:clarification(ar,found,'get_registration_status',safeMessage(question)),entities:found};
   }
-  const programs=exactPrograms(question);
-  const named=exactTracks(question).filter(t=>!programs.length||programs.some(p=>t.program.id===p.id));
-  const remainder=withoutNames(question);
-  if(named.length===1&&!compound(question)&&!applicantGuard(question)&&!statusGuard(question)&&
+  if(named.length===1&&!route.compound&&!route.applicant&&!route.status&&
       (/\b(?:official|link|page|website)\b|لينك|رابط|الصفحه الرسميه|التفاصيل الرسميه/u.test(remainder)||
        /^(?:هل )?(?:ده|دا) (?:تراك|مسار|كورس)(?: عند (?:المعهد|nti))?(?: في)?$/u.test(remainder))&&
       !/\b(?:fees?|duration|cost|hours?|requirement|curriculum|content|start|enrollment)\b|رسوم|سعر|مده|محتوي|مواعيد/u.test(q)){
     const t=named[0];
     return {tool:'get_track_details',entities:[t],reply:{answer:shortTrack(t)+' · '+label(t.program),sources:[{title:shortTrack(t),url:resolve(t.url)}],selection:t.id,refused:false}};
   }
-  if(/\b(?:where|address|location|located)\b|فين|اين|عنوان|مقر|يقع|مكان/u.test(q)&&!compound(question)){
+  if(/\b(?:where|address|location|located)\b|فين|اين|عنوان|مقر|يقع|مكان/u.test(q)&&!route.compound){
     const place=lookupLocation(question,ar,resolve);
     if(place)return {tool:'find_location',reply:place.reply,evidenceId:place.fact.id};
   }
-  if(!programs.length&&!named.length&&!compound(question)&&
+  if(!programs.length&&!named.length&&!route.compound&&
       /^(?:(?:how (?:do|can) i|i want to) apply(?: (?:at|to|for)(?: the)? (?:nti|institute|training))?|(?:(?:انا )?(?:عايز|عاوزه|عايزه|عاوز|اريد|محتاج)|ازاي) (?:اقدم|التقديم)(?: (?:في|ف|ل|على) (?:ال )?(?:المعهد|nti))?)$/u.test(q))
     return {tool:'get_application_steps',reply:applicationDirectory(ar,resolve)};
-  if(catalogGuard(question)&&!compound(question)&&!applicantGuard(question)&&!statusGuard(question)){
+  if(route.catalog&&!route.compound&&!route.applicant&&!route.status){
     const tokens=q.split(' ');
     const names=normalization(catalogScope(question).text).split(' ');
     const fillers=new Set('all every list show the me offer offers does what which are in of please tracks track courses course programs program training nti list catalog browse listed under available كل عرض اعرض وريني ايه هي ما اسماء برامج برنامج لبرنامج البرامج مسارات المسارات لبرنامج تراكات التراكات كورسات الكورسات دورات الدورات في ال المعهد المتاحه المتاح المدرجه مدرجه تحت بتاع بتاعت بتاعه بتاعة هات هاتلي عايز اعرف اللي'.split(' '));
@@ -133,20 +114,13 @@ function exactFast(question,ar,resolve,state){
   }
   // A standalone technical subject can use the same catalog lookup as an
   // explicit track-list query. A continuation still goes through the planner.
-  if(!state.pending&&q.split(' ').length<=4&&!compound(question)&&!statusGuard(question)&&!applicantGuard(question)){
+  if(!state.pending&&q.split(' ').length<=4&&!route.compound&&!route.status&&!route.applicant){
     const bare=catalogSubjectReply(question,resolve,{language:ar?'ar':'en',registrationNote:false});
     if(bare?.trackList)return {tool:'search_catalog',reply:bare,entities:programs,
-      topic:withoutNames(question)||question};
+      topic:route.remainder||question};
   }
   return null;
 }
-function fallbackActions(question,state,browseTrack){
-  const known=browseTrack?[browseTrack]:[];
-  if(statusGuard(question)||simpleTrackStatus(question))return [{tool:'get_registration_status',ids:known.map(t=>t.id),query:question}];
-  if(applicantGuard(question)&&!compound(question))return [{tool:'get_eligibility',ids:known.map(t=>t.id),query:question}];
-  return [{tool:'search_knowledge',ids:known.map(t=>t.id),query:question,topic:state.topic&&browseTrack?state.topic:''}];
-}
-
 export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,log=record=>console.info(JSON.stringify(record)),model=callModel}={}){
   const url=new URL(request.url), started=performance.now(), id=crypto.randomUUID();
   const trace={id,pipeline:VERSION,model:MODEL,actions:[],format:[],calls:{understanding:0,generation:0,verification:0},stages:{},usage:[]};
@@ -223,29 +197,31 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         q=decoded;
       }
     }
-    const shortUnclearCandidate=q.split(/\s+/u).length<=2&&!exactPrograms(q).length&&!exactTracks(q).length&&
+    const route=analyzeQuestion(q);
+    const {programs:knownPrograms,named:namedTracks}=route;
+    const shortUnclearCandidate=q.split(/\s+/u).length<=2&&!knownPrograms.length&&!route.tracks.length&&
       !catalogSubjectReply(q,resolve,{registrationNote:false})?.trackList;
     if(browseTrack&&body.control==='track_requirements'){
       path='requirements_control';active=[browseTrack];return finish(eligibility([browseTrack],ar),lang,input);
     }
     const pendingProgram=state.pending==='get_registration_status'&&q.split(/\s+/u).length<=7
-      ?exactPrograms(q):[];
-    if(pendingProgram.length===1&&!exactTracks(q).length&&!applicantGuard(q)){
+      ?knownPrograms:[];
+    if(pendingProgram.length===1&&!route.tracks.length&&!route.applicant){
       const found=state.choices.map(entity).filter(t=>t?.program?.id===pendingProgram[0].id);
       if(found.length===1){
         path='registration_follow_up';active=found;
         return finish(registration(found,ar),lang,input,turn.greeted);
       }
     }
-    const knownPrograms=exactPrograms(q);
+
     const wantedKind=requestedEntityKind(q);
-    const namedTracks=exactTracks(q).filter(t=>!knownPrograms.length||knownPrograms.some(p=>p.id===t.program.id));
+
     const previousTracks=state.ids.map(entity).filter(isTrack);
-    const field=trackField(withoutNames(q));
+    const field=trackField(route.remainder);
     const target=field&&!namedTracks.length&&!knownPrograms.length&&previousTracks.length===1&&
       shortFollowUp(q,field)?previousTracks[0]:namedTracks.length===1?namedTracks[0]:
       field&&browseTrack&&!namedTracks.length&&!knownPrograms.length&&shortFollowUp(q,field)?browseTrack:null;
-    if(field&&target&&!compound(q)&&!statusGuard(q)){
+    if(field&&target&&!route.compound&&!route.status){
       const duration=field==='duration'&&trackDuration(target,ar,resolve);
       if(duration){
         const overall=programDuration(target.program.id,ar,resolve);
@@ -255,11 +231,11 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         return finish(duration,lang,input,turn.greeted);
       }
     }
-    const canReadRequirement=['requirements','prerequisites'].includes(field)&&target&&!compound(q)&&!statusGuard(q)&&!requirementDimension(q);
+    const canReadRequirement=['requirements','prerequisites'].includes(field)&&target&&!route.compound&&!route.status&&!requirementDimension(q);
     const requestedTrackEvidence=canReadRequirement?trackFacts(target,field):[];
     const missingTechnical=!!(canReadRequirement&&field==='prerequisites'&&!requestedTrackEvidence.length);
     const besideTechnical=missingTechnical?trackFacts(target,'eligibility'):[];
-    const directTrackEvidence=field==='curriculum'&&target&&!compound(q)&&!statusGuard(q)?trackCurriculumEvidence(target):[...requestedTrackEvidence,...besideTechnical];
+    const directTrackEvidence=field==='curriculum'&&target&&!route.compound&&!route.status?trackCurriculumEvidence(target):[...requestedTrackEvidence,...besideTechnical];
     const noTechnical=missingTechnical?textFor(ar,'مفيش متطلبات فنية مسبقة مذكورة لـ '+shortTrack(target)+'.',
       'No technical prerequisites are listed for '+shortTrack(target)+'.'):'';
     if(missingTechnical&&!ar){
@@ -277,13 +253,13 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         selection:target.id,refused:false,disposition:'field_not_documented'},lang,input,turn.greeted);
     }
 
-    const institution=!browseTrack&&institutionalReply(q,knownPrograms,ar,resolve,{hadTrack:exactTracks(q).length>0,allowFunding:!statusGuard(q)&&!applicantGuard(q)});
+    const institution=!browseTrack&&institutionalReply(q,knownPrograms,ar,resolve,{hadTrack:route.tracks.length>0,allowFunding:!route.status&&!route.applicant});
     if(institution){
       path=institution.tool;active=knownPrograms;
       trace.actions.push({tool:path,entityIds:active.map(e=>e.id),factIds:institution.factIds,outcome:institution.reply.disposition});
       return finish(institution.reply,lang,input,turn.greeted);
     }
-    const exact=!directTrackEvidence.length&&!wantedKind&&!browseTrack&&exactFast(q,ar,resolve,state);
+    const exact=!directTrackEvidence.length&&!wantedKind&&!browseTrack&&exactFast(q,ar,resolve,state,route);
     if(exact){
       path=exact.tool;active=exact.entities??[];nextTopic=exact.topic??'';pending=exact.reply.disposition==='clarification_required'?exact.tool:null;
       trace.actions.push({tool:exact.tool,entityIds:active.map(e=>e.id),evidenceId:exact.evidenceId,outcome:exact.reply.disposition??'supported'});
@@ -292,40 +268,26 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     let plan=directTrackEvidence.length?{topicChange:!previousTracks.some(t=>t.id===target?.id),actions:[
       {tool:field==='curriculum'?'get_track_details':field==='prerequisites'&&!missingTechnical?'get_track_details':'get_eligibility',ids:[target.id],
         query:missingTechnical?'Who may apply for '+shortTrack(target)+'? Summarize the published applicant audience only.':q,followUp:!namedTracks.length}]}:null;
+    if(!plan&&!browseTrack&&!state.pending&&route.bareComparison){
+      trace.localPlan='program_comparison';
+      plan={topicChange:true,actions:[comparisonAction(route)]};
+    }
     if(!plan&&env.AI?.run)try{plan=validateUnderstanding(await run('understanding',plannerMessages(q,state),340),q,state);}
     catch{trace.understandingFailure='provider_error';}
     trace.context={pending:state.pending,topicChange:plan?.topicChange??null};
     trace.understanding=plan?'validated':trace.understandingFailure??'invalid_or_missing';
     path=directTrackEvidence.length?'track_field':plan?'semantic':'fallback';
-    let actions=plan?.actions??fallbackActions(q,state,browseTrack);
-    if(wantedKind&&actions.length===1&&!directTrackEvidence.length&&!statusGuard(q)&&!applicantGuard(q)&&
-      ['search_catalog','search_knowledge','find_official_service','list_programs','clarify'].includes(actions[0].tool)){
-      actions=[{...actions[0],tool:wantedKind==='training'?'search_catalog':'find_official_service'}];
-    }
-    // A comparison is a catalog operation over its explicitly named entities.
-    // Keep both scopes even if a semantic plan omits one of them.
-    if(knownPrograms.length>1&&knownPrograms.length<=MAX_ACTIONS&&comparisonIntent(q)&&!statusGuard(q)
-       &&actions.every(a=>['compare_tracks','search_knowledge','search_catalog','get_eligibility','get_track_details'].includes(a.tool))){
-      actions=[{...actions[0],tool:'compare_tracks',ids:knownPrograms.map(p=>p.id),
-        query:plan&&actions.length===1&&actions[0].query!==q?actions[0].query:'program objectives training audience eligibility duration delivery format'}];
-    }
-    // Sensitive questions cannot be rerouted around scoped tools by a malformed or poorly classified plan.
-    if(!compound(q)&&!actions.some(a=>a.tool==='get_registration_status')&&(statusGuard(q)||simpleTrackStatus(q))){
-      actions=[{tool:'get_registration_status',query:q,ids:[],followUp:actions.some(a=>a.followUp)}];
-    }
-    if(field!=='prerequisites'&&!compound(q)&&applicantGuard(q)&&!actions.some(a=>a.tool==='get_eligibility')&&actions.every(a=>a.tool==='search_knowledge')){
-      actions=[{tool:'get_eligibility',query:q,ids:[],followUp:actions.some(a=>a.followUp)}];
-    }
+    const actions=resolveActions(route,plan,{browseTrack,state,field,wantedKind,direct:directTrackEvidence.length>0});
     const result=[];
     let r, denseCalls=0;
     const embeddings=new Map();
     const allowedDense=3;
-    for(const action of actions.slice(0,MAX_ACTIONS)){
+    for(const action of actions){
       const t=performance.now();
       const independent=actions.length>1&&['search_catalog','search_knowledge','get_track_details','find_official_service','find_location'].includes(action.tool);
       let targets=selectEntities(action,q,state);
       if(independent)targets=action.ids.map(entity).filter(Boolean);
-      if(browseTrack&&!exactTracks(q).length&&!exactPrograms(q).length&&!['social','out_of_scope'].includes(action.tool))
+      if(browseTrack&&!route.tracks.length&&!knownPrograms.length&&!['social','out_of_scope'].includes(action.tool))
         targets=[browseTrack];
       const offered=action.followUp&&state.pending&&state.choices.length?state.choices.map(entity).filter(Boolean):[];
       if(offered.length){
@@ -552,7 +514,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         }
         if(!reply)reply=missing(ar,failed?'temporary_system_failure':'insufficient_evidence');
         if(shortUnclearCandidate&&reply.refused&&['search_knowledge','search_catalog'].includes(tool)
-           &&reply.disposition!=='temporary_system_failure'&&!statusGuard(q)&&!action.followUp&&!targets.length){
+           &&reply.disposition!=='temporary_system_failure'&&!route.status&&!action.followUp&&!targets.length){
           reply={...clarification(ar),answer:textFor(ar,'ممكن توضّح قصدك؟','Could you clarify what you mean?')};
         }
         if(tool==='get_eligibility'&&reply.refused&&targets.length===1){

@@ -333,6 +333,7 @@ test('multi-program comparisons reuse one embedding, preserve independent scope 
   rr:retr,answer:messages=>({status:'supported',claims:JSON.parse(messages[1].content).sources.map(s=>({text:s.text,quote:s.text,source:s.id}))})
  });
  assert.equal(embedded,1);
+ assert.equal(reply.trace.calls.understanding,0);
  assert.equal(reply.trace.actions[0].retrieval.length,2);
  assert.equal(reply.data.sources.length,2);
 });
@@ -601,4 +602,14 @@ test('long answers validate each claim and audit every pending translation',asyn
  assert.equal(JSON.parse(verificationMessages('ما الخدمات؟',pending)[1].content).claims.length,6);
  assert.equal(verifiedTranslations({supported:[1,2,3,4,5,6]},pending).length,6);
  assert.deepEqual(verifiedTranslations({supported:[7]},pending),[]);
+});
+
+test('comparison shortcut preserves compound requests and sensitive scopes',async()=>{
+ const {analyzeQuestion,resolveActions}=await import('../src/chat/reliability/routing.mjs');
+ assert.equal(analyzeQuestion('إيه الفرق بين HireReady وUpskilling؟').bareComparison,true);
+ const route=analyzeQuestion('Compare HireReady and Creativa and explain the labs');
+ assert.equal(route.bareComparison,false);
+ const actions=[{tool:'compare_tracks'},{tool:'search_knowledge'}];
+ assert.deepEqual(resolveActions(route,{actions},{state:{}}),actions);
+ assert.equal(analyzeQuestion('Compare HireReady and Creativa registration status').bareComparison,false);
 });
