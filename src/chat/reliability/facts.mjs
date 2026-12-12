@@ -183,15 +183,16 @@ export function publishedComparison(targets,overviewHitsFor,ar,resolve){
     };
     const modes=[...new Set(hits.flatMap(h=>Array.isArray(h.metadata?.mode)?h.metadata.mode:[]).filter(k=>Object.hasOwn(unit,k)))];
     const months=uniqueValue('duration_months'),weeks=uniqueValue('duration_weeks'),weekly=uniqueValue('hours_per_week');
-    const pace=[months?months+tr(' شهور',' months'):weeks?weeks+tr(' أسابيع',' weeks'):'',
-      weekly?weekly+tr(' ساعة أسبوعيًا',' hours weekly'):''].filter(Boolean).join(tr('، ', ', '));
-    return {p,url:official(p.overview)??fact.url,audience:audienceDescription(fact,ar),mode:modes.map(k=>unit[k]).join(tr(' أو ',' or ')),pace};
+    const duration=months?months+tr(' شهور',' months'):weeks?weeks+tr(' أسابيع',' weeks'):'';
+    const workload=weekly?weekly+tr(' ساعة أسبوعيًا',' hours weekly'):'';
+    return {p,url:official(p.overview)??fact.url,audience:audienceDescription(fact,ar),mode:modes.map(k=>unit[k]).join(tr(' أو ',' or ')),duration,workload};
   });
   const axes=[['audience',tr('الفئة المذكورة في الشروط','Published audience')],
-    ['mode',tr('طريقة الدراسة','Delivery format')],['pace',tr('المدة والجدول المنشور','Published timing')]]
-    .filter(([k])=>rows.every(r=>r[k]&&r.url));
+    ['mode',tr('طريقة الدراسة','Delivery format')],['duration',tr('المدة الكلية','Total duration')],
+    ['workload',tr('ساعات التدريب الأسبوعية','Weekly hours')]]
+    .filter(([k])=>rows.every(r=>r.url)&&rows.some(r=>r[k]));
   if(!axes.length)return null;
-  return {answer:axes.map(([k,title])=>title+':\n'+rows.map(r=>'- '+label(r.p)+': '+r[k]).join('\n')).join('\n\n'),
+  return {answer:axes.map(([k,title])=>title+':\n'+rows.map(r=>'- '+label(r.p)+': '+(r[k]||tr('غير مؤكّد','Unverified'))).join('\n')).join('\n\n'),
     sources:rows.map(r=>({title:label(r.p),url:resolve(r.url)})),
     selection:'',refused:false,disposition:'partially_supported'};
 }

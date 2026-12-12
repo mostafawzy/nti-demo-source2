@@ -584,6 +584,7 @@ test('invalid comparison card IDs fall back to shared, sourced catalog fields wi
  assert.equal(r.trace.calls.generation,1);
  assert.match(r.data.answer,/Published audience/);
  assert.match(r.data.answer,/On-site/);
+ assert.match(r.data.answer,/Total duration:[^]*4 months[^]*Unverified[^]*Weekly hours:[^]*Unverified/);
  assert.match(r.data.answer,/12 hours weekly/);
  assert.doesNotMatch(r.data.answer,/This could be anything/);
  assert.equal(r.data.sources.length,2);
@@ -612,4 +613,26 @@ test('comparison shortcut preserves compound requests and sensitive scopes',asyn
  const actions=[{tool:'compare_tracks'},{tool:'search_knowledge'}];
  assert.deepEqual(resolveActions(route,{actions},{state:{}}),actions);
  assert.equal(analyzeQuestion('Compare HireReady and Creativa registration status').bareComparison,false);
+});
+
+test('adaptive context grows for detail and memoization isolates different scopes and requests',async()=>{
+ const {requestRetrieval}=await import('../src/chat/reliability/retrieval.mjs');
+ const {budgets}=await import('../src/chat/reliability/budgets.mjs');
+ const simple=budgets('What is it?'),budget=budgets('اشرح بالتفصيل',{targets:[hire,creativa]});
+ assert.ok(budget.packedBytes>simple.packedBytes&&budget.generation([pcb])>simple.generation([pcb]));
+ const trace={stages:{}},search=requestRetrieval(trace);
+ let calls=0;
+ const rr={retrieve:async(q,o)=>{
+   calls++;
+   if(o.filters.initiative_id===creativa.id)throw Error('offline');
+   return result([{...pcb,initiative_id:hire.id}]);
+ }};
+ const input={budget,diag:{},q:'test',retrievalQuery:'test',tool:'compare_tracks',targets:[hire,creativa]};
+ const partial=await search(rr,input);
+ assert.equal(partial.failed,true);
+ assert.equal(partial.evidence.length,1);
+ await search(rr,{...input,targets:[hire]});
+ assert.equal(calls,2);
+ await requestRetrieval(trace)(rr,{...input,targets:[hire]});
+ assert.equal(calls,3);
 });

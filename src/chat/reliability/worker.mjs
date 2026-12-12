@@ -1,3 +1,5 @@
+import {budgets} from './budgets.mjs';
+import {requestRetrieval} from './retrieval.mjs';
 import {analyzeQuestion,comparisonAction,resolveActions,exactPrograms,exactTracks,normalization} from './routing.mjs';
 import {sourceLink,socialReply} from '../api.mjs';
 import {entity,programList,portalList,tracks} from '../semantic/entities.mjs';
@@ -44,19 +46,12 @@ const missing=(ar,disposition='insufficient_evidence')=>({
       ?textFor(ar,'ما قدرتش أصيغ إجابة موثوقة من المعلومات المتاحة. جرّب إعادة السؤال.','I could not produce a verified answer. Please try asking again.')
       :UNKNOWN[ar?'ar':'en'],
   sources:[],selection:'',refused:true,disposition});
-const verificationBudget=pending=>48+pending.length*6;
-const generationBudget=(evidence,comparison)=>Math.min(2048,Math.max(512,256+evidence.length*128+(comparison?256:0)));
-const contextualFilters=(targets)=>targets.length===1?(isTrack(targets[0])?{
-  initiative_id:targets[0].program.corpusId??targets[0].program.id,...(targets[0].code?{track_code:targets[0].code}:{})
-}:{initiative_id:targets[0].corpusId??targets[0].id}):{};
 const safeMessage=s=>redact(s).slice(0,500);
 const sourceKey=s=>new URL(s.url,CONTACT).href;
 const safeSources=rows=>{
   const seen=new Set();
   return rows.filter(s=>{if(!official(s?.url))return false;const key=sourceKey(s);if(seen.has(key))return false;seen.add(key);return true;});
 };
-const traceRows=hits=>hits.map(({chunk_id,score,dense_score,sparse_score,dense_rank,sparse_rank})=>({chunk_id,score,dense_score,sparse_score,dense_rank,sparse_rank}));
-
 async function readBody(request){
   const reader=request.body?.getReader();const decoder=new TextDecoder();let text='',size=0;
   while(reader){const next=await reader.read();if(next.done)break;size+=next.value.byteLength;
@@ -272,16 +267,15 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       trace.localPlan='program_comparison';
       plan={topicChange:true,actions:[comparisonAction(route)]};
     }
-    if(!plan&&env.AI?.run)try{plan=validateUnderstanding(await run('understanding',plannerMessages(q,state),340),q,state);}
+    if(!plan&&env.AI?.run)try{plan=validateUnderstanding(await run('understanding',plannerMessages(q,state,route),budgets(q,{targets:knownPrograms,parts:route.compound?2:1}).planner),q,state);}
     catch{trace.understandingFailure='provider_error';}
     trace.context={pending:state.pending,topicChange:plan?.topicChange??null};
     trace.understanding=plan?'validated':trace.understandingFailure??'invalid_or_missing';
     path=directTrackEvidence.length?'track_field':plan?'semantic':'fallback';
     const actions=resolveActions(route,plan,{browseTrack,state,field,wantedKind,direct:directTrackEvidence.length>0});
     const result=[];
-    let r, denseCalls=0;
-    const embeddings=new Map();
-    const allowedDense=3;
+    let r;
+    const retrieve=requestRetrieval(trace);
     for(const action of actions){
       const t=performance.now();
       const independent=actions.length>1&&['search_catalog','search_knowledge','get_track_details','find_official_service','find_location'].includes(action.tool);
@@ -378,38 +372,15 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         const comparison=tool==='compare_tracks';
         const retrievalQuery=action.query||q;
         const topic=action.topic||retrievalQuery;
-        const scopes=comparison&&targets.length>1?targets.map(e=>[e]):[targets];
-        let hits=[],evidence=[...directTrackEvidence],failed=false;
-        diag.retrieval=[];
-        const retrievalStart=performance.now();
-        const foundScopes=directTrackEvidence.length?[]:await Promise.all(scopes.map(async scope=>{
-          const opts={top_k:tool==='search_catalog'?14:comparison?8:tool==='find_official_service'?9:6,parallel:true,auto_filters:false,filters:contextualFilters(scope),trace:true,embeddingMemo:embeddings};
-          const dense=denseCalls<allowedDense;
-          if(dense)denseCalls++;
-          const rr=await r.retrieve(retrievalQuery,{...opts,...(!dense?{mode:'sparse'}:{})});
-          const capture=(x,variant)=>diag.retrieval.push({variant,filters:opts.filters,mode:x.mode,errors:x.errors,stages:x.timings_ms,
-            candidates:x.candidates,selected:traceRows(x.hits??[])});
-          capture(rr,'primary');
-          const conceptScope=hits=>comparison&&scope.length===1&&isProgram(scope[0])?hits.filter(h=>!h.track_code&&!h.track_name):hits;
-          const overview=comparison&&scope.length===1&&isProgram(scope[0])?programOverviewHits(r.payloads,scope[0]):[];
-          let candidates=[...new Map([...overview,...conceptScope(rr.hits??[])].map(h=>[h.chunk_id,h])).values()];
-          let scopedEvidence=selectEvidence(candidates,scope,undefined,{diversity:tool==='find_official_service'});
-          if((!scopedEvidence.length||tool==='search_catalog'&&!rankCatalogEvidence(candidates,topic,scope).length)&&retrievalQuery!==q){
-            const retry=await r.retrieve(q,{...opts,mode:'sparse'});
-            capture(retry,'original_sparse_retry');
-            candidates=[...candidates,...conceptScope(retry.hits??[])];
-            scopedEvidence=selectEvidence(candidates,scope,undefined,{diversity:tool==='find_official_service'});
-          }
-          return {candidates,scopedEvidence:scopedEvidence.slice(0,comparison?5:tool==='find_official_service'?5:6),failed:rr.result_status==='degraded_empty'};
-        }));
-        trace.stages.retrieval_ms=(trace.stages.retrieval_ms??0)+Math.round(performance.now()-retrievalStart);
-        for(const foundScope of foundScopes){
-          failed||=foundScope.failed;hits.push(...foundScope.candidates);evidence.push(...foundScope.scopedEvidence);
-        }
+        const budget=budgets(q,{targets,tool,parts:actions.length});
+        const {hits,evidence:retrieved,failed}=directTrackEvidence.length
+          ?{hits:[],evidence:directTrackEvidence,failed:false}
+          :await retrieve(r,{targets,tool,q,retrievalQuery,topic,diag,budget});
+        let evidence=retrieved;
         if(tool==='find_official_service'&&wantedKind==='services'){
           const broad=broadServiceHits(r.payloads??[]);
           const typed=[...new Map([...hits.filter(isServiceEvidence),...broad].map(h=>[h.chunk_id,h])).values()];
-          if(typed.length)evidence=selectEvidence(typed,targets,undefined,{diversity:true});
+          if(typed.length)evidence=selectEvidence(typed,targets,budget.contextBytes,{diversity:true,limits:budget});
         }
         let relatedOnly=false;
         if(tool==='search_catalog'){
@@ -424,14 +395,14 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           reply=wantedKind==='training'&&!found.length?null:listCatalog(scope,ar,resolve,{filteredTracks:found.map(x=>x.track)});
           if(reply)diag.catalogMatches=found.map(x=>({id:x.track.id,chunk:x.hit.chunk_id}));
         }
-        if(!reply&&(tool!=='search_catalog'||relatedOnly)&&evidence.length&&trace.calls.generation<2){
+        if(!reply&&(tool!=='search_catalog'||relatedOnly)&&evidence.length&&trace.calls.generation<Math.max(2,actions.length)){
           const answerTool=relatedOnly?'related_service':field==='curriculum'&&directTrackEvidence.length?'track_curriculum':tool;
           if(tool==='get_eligibility')evidence=evidence.filter(e=>targets.length===1&&
             (isTrack(targets[0])?e.trackId===targets[0].id:e.programId===targets[0].id)&&
             /faq|requirement|eligib|terms|prerequis|audience/iu.test(e.factType));
           const packStarted=performance.now();
           const originalEvidence=evidence;
-          evidence=packEvidence(originalEvidence,{query:retrievalQuery,tool:answerTool,targets:relatedOnly?[]:targets});
+          evidence=packEvidence(originalEvidence,{query:retrievalQuery,budget,tool:answerTool,targets:relatedOnly?[]:targets});
           // Old objects with exact quotes are accepted only against served
           // evidence cards, never against unselected corpus content.
           const localTime=()=>{trace.stages.local_validation_ms=(trace.stages.local_validation_ms??0)+Math.round(performance.now()-packStarted);};
@@ -441,17 +412,17 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             agreeingCandidates:hits.filter(h=>Number.isFinite(h.dense_rank)&&Number.isFinite(h.sparse_rank)).length,
             maxDenseSimilarity:hits.reduce((v,h)=>typeof h.dense_score==='number'?(v==null?h.dense_score:Math.max(v,h.dense_score)):v,null),
             freshness:'no_live_registration_source',reranker:'not_enabled'};
-          const composedQuestion=missingTechnical?action.query:action.followUp?retrievalQuery:q;
+          const composedQuestion=missingTechnical?action.query:action.followUp?retrievalQuery:actions.length>1?q+'\nAnswer only this part: '+retrievalQuery:q;
           const prompt=generationMessages(composedQuestion,evidence,lang,answerTool,{followUp:action.followUp});
           trace.composeBytes=(trace.composeBytes??0)+new TextEncoder().encode(JSON.stringify(prompt)).length;
           localTime();
-          const gen=evidence.length?await run('generation',prompt,generationBudget(evidence,comparison)):null;
+          const gen=evidence.length?await run('generation',prompt,budget.generation(evidence)):null;
           const checkStarted=performance.now();
           const v=validateClaims(gen,evidence,{tool:answerTool,lang});
           trace.stages.local_validation_ms=(trace.stages.local_validation_ms??0)+Math.round(performance.now()-checkStarted);
           let verified=[],pendingCount=v.pending?.length??0;
-          if(v.pending?.length&&trace.calls.verification===0){
-            try{verified=verifiedTranslations(await run('verification',verificationMessages(composedQuestion,v.pending),verificationBudget(v.pending)),v.pending);}
+          if(v.pending?.length&&trace.calls.verification<actions.length){
+            try{verified=verifiedTranslations(await run('verification',verificationMessages(composedQuestion,v.pending),budget.verification(v.pending)),v.pending);}
             catch{diag.verificationFailure='provider_error';}
           }
           v.accepted.push(...verified);
@@ -461,18 +432,18 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             v.failures.some(e=>['invalid_answer_schema','invalid_evidence_id'].includes(e));
           const groundedFallbackReady=comparison&&unusableComposition&&
             publishedComparison(targets,p=>programOverviewHits(r?.payloads,p),ar,resolve);
-          if(missingTargets.length&&!groundedFallbackReady&&trace.calls.generation<2&&performance.now()-started<9000){
+          if(missingTargets.length&&!groundedFallbackReady&&actions.length===1&&trace.calls.generation<2&&performance.now()-started<9000){
             const repairIds=new Set(missingTargets.map(e=>e.id));
             const repairEvidence=evidence.filter(c=>repairIds.has(c.trackId??c.programId)).slice(0,6);
             const repairQuestion=composedQuestion+'\nOnly fill the still-missing comparison rows, using cards for: '+missingTargets.map(label).join(', ')+'. State the program name and a relevant purpose or audience fact. Do not make up a parallel detail.';
             const repairPrompt=generationMessages(repairQuestion,repairEvidence,lang,tool);
             trace.composeBytes+=new TextEncoder().encode(JSON.stringify(repairPrompt)).length;
             try{
-              const repair=validateClaims(await run('generation',repairPrompt,generationBudget(repairEvidence,true)),repairEvidence,{tool,lang});
+              const repair=validateClaims(await run('generation',repairPrompt,budget.generation(repairEvidence)),repairEvidence,{tool,lang});
               v.accepted.push(...repair.accepted);
               pendingCount+=repair.pending?.length??0;
               if(repair.pending?.length&&trace.calls.verification<2){
-                const extra=verifiedTranslations(await run('verification',verificationMessages(repairQuestion,repair.pending),verificationBudget(repair.pending)),repair.pending);
+                const extra=verifiedTranslations(await run('verification',verificationMessages(repairQuestion,repair.pending),budget.verification(repair.pending)),repair.pending);
                 v.accepted.push(...extra);verified.push(...extra);
               }
               diag.coverageRepair={requested:[...repairIds],covered:covered().filter(id=>repairIds.has(id)),validation:repair.failures};

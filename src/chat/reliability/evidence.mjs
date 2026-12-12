@@ -1,3 +1,4 @@
+import {budgets} from './budgets.mjs';
 import {trackCitation} from '../navigation.mjs';
 import {tracks} from '../semantic/entities.mjs';
 import {official,isProgram,isTrack,shortTrack} from './facts.mjs';
@@ -24,9 +25,24 @@ const sameScope=(hit,targets)=>{
   return targets.some(e=>isTrack(e)?t?.id===e.id:(t?.program.id??hit.initiative_id)===e.id);
 };
 const bytes=new TextEncoder();
-const cut=(s,n)=>{let total=0,end=0;for(const c of s){total+=bytes.encode(c).length;if(total>n)break;end+=c.length;}return s.slice(0,end);};
-export const LIMITS=Object.freeze({contextBytes:9800,perSourceBytes:1550,sources:10});
-export function selectEvidence(hits,targets,budget=LIMITS.contextBytes,{diversity=false}={}){
+// Avoid a byte allocation for every character. Prefer a completed passage.
+function cut(s,n){
+  if(n<=0)return '';
+  if(bytes.encode(s).length<=n)return s;
+  let total=0,end=0;
+  for(const c of s){
+    const code=c.codePointAt(0);
+    total+=code<128?1:code<2048?2:code<65536?3:4;
+    if(total>n)break;
+    end+=c.length;
+  }
+  const prefix=s.slice(0,end);
+  const boundary=Math.max(...['. ','؟','! ','? ','\n'].map(x=>prefix.lastIndexOf(x)));
+  if(boundary>=20)return prefix.slice(0,boundary+1);
+  return prefix.slice(0,prefix.lastIndexOf(' ')>0?prefix.lastIndexOf(' '):end);
+}
+export const LIMITS=budgets('',{tool:'compare_tracks'});
+export function selectEvidence(hits,targets,budget=LIMITS.contextBytes,{diversity=false,limits=LIMITS}={}){
   const rows=[],seen=new Set();
   const ranked=hits??[];
   const sources=new Set(),first=[],extra=[];
@@ -37,10 +53,10 @@ export function selectEvidence(hits,targets,budget=LIMITS.contextBytes,{diversit
   const chosen=diversity&&first.length>1?[...ranked.slice(0,2),...first,...extra]:ranked;
   for(const hit of chosen){
     const url=official(hit.url);
-    if(!url||!hit.text||!sameScope(hit,targets)||rows.length>=LIMITS.sources)continue;
+    if(!url||!hit.text||!sameScope(hit,targets)||rows.length>=limits.sources)continue;
     const track=linkedTrack(hit);
     const evidenceId=String(hit.chunk_id??hit.id??'source-'+rows.length);
-    const text=cut(String(hit.text),Math.min(budget-450,LIMITS.perSourceBytes)).trim();
+    const text=cut(String(hit.text),Math.min(budget-450,limits.perSourceBytes)).trim();
     const key=compact(text);
     if(text.length<15||seen.has(key))continue;
     const row={id:'S'+(rows.length+1),chunkId:evidenceId,title:String(hit.title??'NTI').slice(0,160),text,
@@ -87,11 +103,11 @@ export function broadServiceHits(rows){
 }
 
 const ANSWER_STATUS=['supported','partial','insufficient'];
-const axes=['purpose','audience','format','duration','requirements'];
+const axes=['purpose','audience','format','duration','weekly_hours','requirements'];
 export function comparisonLayout(claims,targets,ar){
   const copy=[...claims];
   const heading={purpose:['الهدف','Purpose'],audience:['مين بيستهدف؟','Audience'],format:['نظام التدريب','Training format'],
-    duration:['المدة','Duration'],requirements:['الشروط','Requirements']};
+    weekly_hours:['ساعات التدريب الأسبوعية','Weekly hours'],duration:['المدة','Duration'],requirements:['الشروط','Requirements']};
   const id=c=>c.source.trackId??c.source.programId;
   const groups=axes.map(a=>[a,copy.filter(c=>c.axis===a)]).filter(([,g])=>g.length);
   const pairs=groups.filter(([,g])=>targets.every(t=>g.some(c=>id(c)===t.id)));
@@ -133,7 +149,7 @@ export function programOverviewHits(rows,program){
 
 // Passages are selected from actual retrieved chunks. Round-robin the groups
 // so a generous first program cannot consume the whole prompt budget.
-export function packEvidence(rows,{query,tool,targets=[]}={}){
+export function packEvidence(rows,{query,tool,targets=[],budget:limits=budgets(query,{tool,targets})}={}){
   const compare=tool==='compare_tracks';
   const service=tool==='find_official_service'||tool==='related_service';
   const requested=significant(query), focus=compare?intentTerms.comparison:service?intentTerms.service:new Set();
@@ -146,7 +162,7 @@ export function packEvidence(rows,{query,tool,targets=[]}={}){
     const lines=exactForm?[r.text]:clauses(r.text);
     for(const [lineIndex,line] of lines.entries()){
       // Protect original evidence wording (only presentation markup is removed).
-      const text=cut(line,exactForm?1450:620);
+      const text=cut(line,exactForm?1450:Math.min(1450,Math.floor(limits.packedBytes/4)));
       const tokens=significant(text);
       const match=[...tokens].filter(t=>requested.has(t)).length;
       const extra=[...tokens].filter(t=>focus.has(t)).length;
@@ -162,7 +178,7 @@ export function packEvidence(rows,{query,tool,targets=[]}={}){
   const picks=[];
   if(compare){
     const scope=targets.map(e=>e.id);
-    const per=Math.max(2,Math.floor(10/Math.max(scope.length,2)));
+    const per=Math.max(2,Math.floor(limits.cards/Math.max(scope.length,2)));
     for(let depth=0;depth<per;depth++)for(const id of scope){
       const matching=ranked.find(x=>x[0].trackId===id||x[0].programId===id);
       if(matching?.[depth])picks.push(matching[depth]);
@@ -174,8 +190,8 @@ export function packEvidence(rows,{query,tool,targets=[]}={}){
   }else{
     picks.push(...ranked.flat().sort((a,b)=>b.score-a.score));
   }
-  let budget=4100;
-  return picks.slice(0,compare?10:8).flatMap(r=>{
+  let budget=limits.packedBytes;
+  return picks.slice(0,limits.cards).flatMap(r=>{
     const cost=bytes.encode(r.text).length+95;
     if(cost>budget)return [];
     budget-=cost;return [{...r,anchored:true}];
@@ -188,7 +204,7 @@ export function generationMessages(question,rows,lang,tool,{followUp=false}={}){
     'Use only these exact card IDs: '+rows.map(r=>r.id).join(', ')+'.',
     'Return a JSON object like '+JSON.stringify({claims:[[rows[0]?.id,"a direct answer sentence"]]})+' or {"claims":[]} if unsupported. Do not add markdown, URLs, or write anything outside JSON.',
     'Use as many distinct claims as needed to answer the question, with one card ID per claim. Paraphrase faithfully. Keep only details directly useful to the question. For an action request give the relevant service and a next step only if supported.',
-    tool==='compare_tracks'?'For a comparison, return triples [card ID, claim, dimension], where dimension is purpose, audience, format, duration or requirements. For a broad comparison and enough evidence, give both audience and purpose or delivery format for each program. Pair the same dimension across programs before adding a one-sided detail. Identify the correct program by name in each claim. Never merge programs or infer live registration.':
+    tool==='compare_tracks'?'For a comparison, return triples [card ID, claim, dimension], where dimension is purpose, audience, format, duration (total), weekly_hours or requirements. Never equate weekly hours with total duration or delivery format. For a broad comparison and enough evidence, give both audience and purpose or delivery format for each program. Pair the same dimension across programs before adding a one-sided detail. Identify the correct program by name in each claim. Never merge programs or infer live registration.':
       tool==='related_service'?'The requested training placement is not verified. Briefly describe the relevant documented service or facility, not as a course, scholarship, or program. Do not imply that this service confirms the premise.':
       tool==='find_official_service'?'For broad questions use at least two distinct dedicated source pages when available. Name concrete labs or technical services; do not use a generic mission statement. For a named service omit unrelated offerings.':
       tool==='track_curriculum'?'Summarize distinct technical topics from the selected curriculum. Do not infer admissions, schedules, job guarantees or content from other tracks.':'Do not invent eligibility, dates, fees, or availability.',
@@ -208,7 +224,8 @@ export function validateClaims(raw,rows,{tool,lang}={}){
   const cards=new Map(rows.map(row=>[row.id,row]));
   for(const item of raw.claims){
     const explicit=Array.isArray(item)&&(item.length===2||tool==='compare_tracks'&&item.length===3&&axes.includes(item[2]));
-    const axis=explicit&&item.length===3?item[2]:null;
+    let axis=explicit&&item.length===3?item[2]:null;
+    if(axis==='duration'&&/weekly|per week|a week|أسبوعي|اسبوعي|في الأسبوع/iu.test(item[1]))axis='weekly_hours';
     const s=cards.get(explicit?item[0]:item?.source);
     if(!s||explicit&&!s.anchored){failures.push('invalid_evidence_id');continue;}
     const c=explicit?{text:item[1],source:item[0],quote:s.text}:item;
