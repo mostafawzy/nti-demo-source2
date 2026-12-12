@@ -3,7 +3,7 @@ import {budgets} from './budgets.mjs';
 import {requestRetrieval} from './retrieval.mjs';
 import {applicationTracks,analyzeQuestion,comparisonAction,resolveActions,exactPrograms,exactTracks} from './routing.mjs';
 import {sourceLink,socialReply} from '../api.mjs';
-import {entity,programList,portalList} from '../semantic/entities.mjs';
+import {entity,programList,portalList,tracks} from '../semantic/entities.mjs';
 import {applicantEligibility} from '../track-eligibility.mjs';
 import {catalogScope,catalogSubjectReply} from '../catalog-search.mjs';
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
@@ -69,6 +69,20 @@ function applicationDirectory(ar,resolve){
   const list=listCatalog([],ar,resolve);
   return {...list,answer:textFor(ar,'اختار البرنامج اللي يناسبك عشان تشوف صفحة التقديم وشروطه.','Choose a program to see its application information and requirements.'),
     sources:programList.map(p=>({title:label(p),url:official(p.registration??p.overview??p.catalog)}))};
+}
+// Expose application information from the same verified catalog records as
+// the popup links. Never infer enrollment status from a listing.
+function catalogActions(groups,ar,resolve){
+  const rows=groups.flatMap(group=>group.tracks);
+  if(!rows.length||rows.length>8)return [];
+  const byUrl=new Map(tracks.map(t=>[resolve(t.url),t]));
+  const matches=rows.map(row=>byUrl.get(row.url)).filter(Boolean);
+  const programs=uniq(matches.map(t=>t.program.id));
+  return matches.map(t=>({
+    id:t.id,question:shortTrack(t),kind:'clarification',control:'application_steps',
+    title:textFor(ar,'خطوات التقديم · ','How to apply · ')+
+      (programs.length===matches.length?label(t.program):label(t.program)+' · '+shortTrack(t))
+  }));
 }
 function applicationReply(matches,ar,resolve){
   if(matches.length>8)return listCatalog(uniq(matches.map(t=>t.program)),ar,resolve,{filteredTracks:matches});
@@ -144,6 +158,10 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
   const finish=(reply,lang,question,greeted=false)=>{
     end=reply.disposition??(reply.refused?'insufficient_evidence':'supported');
     const r=present(reply,lang==='ar',greeted);
+    if(r.trackList?.groups&&!r.choices?.length&&!r.refused){
+      const actions=catalogActions(r.trackList.groups,lang==='ar',resolve);
+      if(actions.length)r.choices=actions;
+    }
     const choices=Array.isArray(r.choices)?r.choices.flatMap(x=>entity(x.id)?[entity(x.id).id]:[]).slice(0,8):[];
     const ids=uniq([...active.map(x=>x.id),...(entity(r.selection)?[r.selection]:[])]).slice(0,5);
     const stateOut=r.historyBoundary?null:{...audienceFilter,ids,choices,pending,topic:nextTopic,
@@ -205,7 +223,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     if(browseTrack&&body.control==='track_requirements'){
       path='requirements_control';active=[browseTrack];return finish(eligibility([browseTrack],ar),lang,input);
     }
-    const applicationChoice=state.pending==='get_application_steps'&&body.control==='application_steps'&&
+    const applicationChoice=body.control==='application_steps'&&
       isTrack(selected)&&state.choices.includes(selected.id)?selected:null;
     let applicationTargets=applicationChoice?[applicationChoice]:[];
     if(!applicationChoice&&state.pending==='get_application_steps'&&knownPrograms.length===1&&!route.remainder){

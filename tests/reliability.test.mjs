@@ -897,3 +897,17 @@ test('incomplete provider plans recover safe defaults without accepting arbitrar
  plans.actions[0].url=null;
  assert.equal(validateUnderstanding(plans,'example',parseState(null)),null);
 });
+
+test('catalog discovery and application routes share verified application destinations',async()=>{
+ const listed=await ask({question:'عايز اقدم odoo'},{plans:plan('search_catalog',{topic:'Odoo',entityKind:'training'})});
+ assert.equal(listed.data.choices.length,2);
+ for(const choice of listed.data.choices){
+   const t=entity(choice.id);
+   assert.ok(listed.data.trackList.groups.some(g=>g.tracks.some(row=>row.url===t.url)));
+   const clicked=await ask({question:choice.question,control:choice.control,selection:t.id,state:listed.data.state});
+   assert.equal(clicked.data.selection,t.id);
+   assert.equal(clicked.trace.calls.understanding,0);
+   assert.equal(clicked.data.sources[0].url,t.url);
+   assert.equal(clicked.data.sources.length,2);
+ }
+});
