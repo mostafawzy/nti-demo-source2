@@ -116,7 +116,7 @@ export function socialReply(question) {
   const text = question.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/[^\p{L}\s]+/gu, ' ').replace(/\s+/g, ' ').trim();
   const arabic = /[\p{Script=Arabic}]/u.test(text);
   const howAreYou = /^(?:(?:hi|hello|hey|اهلا|مرحبا|السلام عليكم) )?(?:how are (?:you|u)|how are you doing|how s it going|ازيك|عامل ايه|عامله ايه|اخبارك ايه|كيف حالك)$/u.test(text);
-  const greeting = /^(?:hi|hello|hey|good morning|good evening|hey there|السلام عليكم|اهلا|مرحبا)$/u.test(text);
+  const greeting = /^(?:hi|hello|hey|good morning|good evening|hey there|السلام عليكم|اهلا|مرحبا|صباح الخير|مساء الخير)$/u.test(text);
   const thanks = /^(?:thanks|thank you|شكرا|متشكر|تسلم)$/u.test(text);
   if (!greeting && !howAreYou && !thanks) return null;
 

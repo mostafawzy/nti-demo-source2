@@ -3,7 +3,7 @@ import {mentionedCoursePrograms} from '../catalog.mjs';
 
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670\u0640]/gu,'')
   .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}+#]+/gu,' ').trim();
-const itemWords=/\b(?:courses?|tracks?|programs?|training|scholarships?|workshops?)\b|كورس(?:ات)?|مسارات?|تراكات?|برامج|برنامج|دور(?:ات|ه)|منح(?:ه)?|تدريب/u;
+const itemWords=/\b(?:courses?|tracks?|programs?|training|scholarships?|workshops?)\b|كورس(?:ات)?|مسارات?|تراك(?:ات)?|برامج|برنامج|دور(?:ات|ه)|منح(?:ه)?|تدريب/u;
 const details=/\b(?:compare|versus|vs|difference|best|duration|hours?|eligib\w*|requirements?|prerequisites?|fees?|prices?|schedule|curriculum|content|cover|included|includes|syllabus|topics?|registration|register|sign up|apply|deadline|costs?|paid|free|open|closed)\b|الفرق|قارن|افضل|احسن|مده|مدته|مدتها|مدتهم|قد ايه|ساعه|شروط|متطلبات|مواعيد|التقديم|التسجيل|مفتوح|مقفول|محتوي|تكلفه|رسوم|بفلوس|مجاني|موجود في منح|\b(?:this|that) (?:track|course)\b|التراك ده|الكورس ده|المسار ده/u;
 const programNames={
   'dey-hireready':['HireReady','Hire Ready','هاير ريدي'],
@@ -22,7 +22,7 @@ const equivalents=[
   ['cybersecurity', /\b(?:cyber security|cybersecurity|security|secops|devsecops|firewalls?|ethical hacking|grc|fortigate|fortinet)\b|الامن السيبراني|امن سيبراني|امن الشبكات|سيكيوريتي|سيكورتي|سيكيورتي/u,'security']
 ];
 const skip=new Set(norm('what which do does list offer offers find show me us see browse get have has any the some a an please in on at of for by from with about and or all more available offered currently now nti dey egypt institute program programs tracks track courses course trainings training catalog scholarship scholarships workshops workshop is are i can you tell my عايز عاوز عايزه عايزه عاوزه انا ممكن اريد ايه ما هي هي في عند فين عن بتاع خاص لي ل عندكم عندكو وريني اعرض هات اذكر اسماء اي كل مجال تخصص ال اعرف اشوف اطلب متاح متاحه اللي المتاح المتاحه المتوفر المتوفره دلوقتي حاليا مع او و ويني نشوف المعهد المعهد القومي للاتصالات').split(' '));
-const courseTerms=/^(?:(?:ال)?(?:كورس(?:ات)?|تراكات?|مسارات?|دور(?:ات|ه)|برامج|برنامج|تدريب|منح(?:ه)?))$/u;
+const courseTerms=/^(?:(?:ال)?(?:كورس(?:ات)?|تراك(?:ات)?|مسارات?|دور(?:ات|ه)|برامج|برنامج|تدريب|منح(?:ه)?))$/u;
 const rawTerms=s=>s.split(' ').filter(w=>w&&!skip.has(w)&&!courseTerms.test(w));
 const contains=(text,phrase)=>(' '+text+' ').includes(' '+phrase+' ');
 const replacePhrase=(t,phrase)=>(' '+t+' ').replaceAll(' '+phrase+' ',' ').trim();
@@ -69,7 +69,7 @@ function matches(track,category,wanted){
   });
 }
 
-export function catalogSubjectReply(question,resolve,{subject}={}){
+export function catalogSubjectReply(question,resolve,{subject,programId}={}){
   const t=norm(question), ar=/\p{Script=Arabic}/u.test(t);
   if(details.test(t)||/\b[DEINSW]\d{3}\b/i.test(t))return null;
   const {ids,text}=scope(question,t);
@@ -77,6 +77,7 @@ export function catalogSubjectReply(question,resolve,{subject}={}){
   const bare=!listing&&!subject&&/^[\p{L}\p{N}+#]+(?: [\p{L}\p{N}+#]+){0,2}$/u.test(text);
   if(!listing&&!subject&&!bare)return null;
   const terms=queryTerms(subject?norm(subject):text);
+  if(programId && !ids.size)ids.add(programId);
   if(!terms.size)return null; // normal program browsing keeps its own flow
   const groups=[];
   for(const [id,p] of Object.entries(programs)){

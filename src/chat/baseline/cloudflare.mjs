@@ -1,6 +1,7 @@
 import {sourceLink, socialReply} from '../api.mjs';
 import {entity} from '../semantic/entities.mjs';
 import {catalogTurn} from '../../catalog.mjs';
+import {accountLinks,present,registrationReply,splitGreeting,subjectList} from './preview-turn.mjs';
 import {trackCitation} from '../navigation.mjs';
 import {generateAnswer} from './generation.mjs';
 import {Retriever, matchesFilters, PAYLOAD_FIELDS} from './retrieval.mjs';
@@ -9,7 +10,7 @@ import packed from './payload-metadata.mjs';
 const HOST='rag-confidence-experiment.nti-demo-source2.pages.dev';
 const PIPELINE='nti-team-rag-hybrid-e02';
 const HYBRID_GENERATION_MIN_SCORE=0;
-const PRESENTATION='concise-v1';
+const PRESENTATION='semantic-v2';
 const CONTACT_URL='https://www.nti.sci.eg/contact_us.html';
 const CORPUS='nti-main-v1:corpus';
 const CORPUS_SHA='c8d5c1929eccfeea3a3d7e7ea41de7f07c0bb8962cd078fb482e8e8544139a10';
@@ -120,15 +121,21 @@ export async function baselineAsk(request,env,routes,{getRetriever=retriever}={}
   const lang=['ar','en'].includes(body?.lang)?body.lang:/\p{Script=Arabic}/u.test(input)?'ar':'en';
   const resolve=url=>sourceLink(url,routes);
   if(body?.control==='browse'||(body?.browseTracks===true&&!input&&selection)){
-    const reply=catalogTurn('',body.control==='browse'?'browse':selection,resolve).reply;
+    const reply=catalogTurn('',body.control==='browse'?(selection??'browse'):selection,resolve).reply;
     return json(reply);
+  }
+  if(body?.control==='account_links')return json(accountLinks(['sign_in','create_account'],lang==='ar',resolve));
+  if(body?.control==='registration_status'&&selected?.categoryId){
+    const reply=registrationReply(input,selection,resolve,{fromControl:true});
+    if(reply)return json(reply);
   }
   if(!input)return json({error:'Enter a question of up to 500 characters.'},400);
   const social=socialReply(input);
   if(social)return json({answer:social.answer,sources:[],selection:'',historyBoundary:true,refused:false});
   if(!hasBindings(env))return json({error:'Cloudflare RAG storage or model binding is missing.'},503);
+  const turn=splitGreeting(input);
   const track=body?.browseTracks===true&&selected?.categoryId&&selected?.url?selected:null;
-  const question=track ? input+'\nSelected track: '+track.title+' · '+track.program.name : input;
+  const question=track ? turn.question+'\nSelected track: '+track.title+' · '+track.program.name : turn.question;
   const id=crypto.randomUUID().replaceAll('-','');
   const started=performance.now();
   const trace={id,pipeline:PIPELINE,corpus_sha256:CORPUS_SHA,index:INDEX,model:MODEL,embedding:EMBEDDING};
@@ -156,6 +163,21 @@ export async function baselineAsk(request,env,routes,{getRetriever=retriever}={}
     trace.total_ms=Math.round(performance.now()-started);
     console.info(JSON.stringify(trace));
     const ar=lang==='ar';
+    const show=reply=>json(present(reply,ar,turn.greeted));
+    if(answer.route){
+      const {name,args}=answer.route;
+      const outcome=name==='portal_links'?accountLinks(args.actions,ar,resolve)
+        : name==='catalog_search'?subjectList(turn.question,resolve,args.topic,args.program_id)
+        : registrationReply(turn.question,selection,resolve);
+      if(outcome)return show(outcome);
+      return show({answer:ar?'مالقيتش نتائج مؤكدة للطلب ده في الكتالوج.':'I couldn’t find verified matches in the catalog.',sources:[],selection:'',refused:true});
+    }
+    if(answer.disposition==='SOCIAL'&&turn.greeted){
+      // A noisy model classification must not discard a substantive greeting-prefixed request.
+      const outcome=subjectList(turn.question,resolve);
+      if(outcome?.trackList)return show(outcome);
+      return show({answer:ar?'ماقدرتش أجاوب على باقي سؤالك من مصادر المعهد.':'I couldn’t verify the rest of your question from NTI’s sources.',sources:[],selection:'',refused:true});
+    }
     if(answer.disposition){
       const text=answer.disposition==='SOCIAL'
         ? (ar?'أهلاً بيك! أقدر أساعدك في برامج المعهد والمسارات وشروط التقديم.':'Hello! I can help with NTI programs, tracks, and how to apply.')
@@ -168,11 +190,11 @@ export async function baselineAsk(request,env,routes,{getRetriever=retriever}={}
     });
     if(answer.refused){
       sources.push({title:ar?'تواصل مع المعهد':'Contact NTI',url:CONTACT_URL});
-      return json({...answer,answer:ar?'مالقيتش إجابة مؤكدة في مصادر المعهد.':'I couldn’t verify this from NTI’s sources.',sources,selection:track?.id??''});
+      return show({...answer,answer:ar?'مالقيتش إجابة مؤكدة في مصادر المعهد.':'I couldn’t verify this from NTI’s sources.',sources,selection:track?.id??''});
     }
     // Strip display markers only after validation, retaining actual links and citations.
     const display=answer.answer.replace(/[ \t]*\[\p{Nd}+\]/gu,'').replace(/[ \t]+([.,،؛])/gu,'$1').trim();
-    return json({...answer,answer:display,sources,selection:track?.id??''});
+    return show({...answer,answer:display,sources,selection:track?.id??''});
   }catch{
     console.info(JSON.stringify({...trace,error:'baseline_pipeline_failed',total_ms:Math.round(performance.now()-started)}));
     return json({error:'Baseline response is temporarily unavailable.',message_id:id},503);
