@@ -17,15 +17,15 @@ const eligibility=/\b(?:eligible|eligibility|qualify|can (?:i|we|students) (?:ap
 const listing=/\b(?:tracks?|courses?|programs?|internships?)\b|كورسات|مسارات|تراكات|برامج|تدريبات/u;
 const ageIntent=/\b(?:age limit|minimum age|maximum age|how old|years old|age requirement)\b|(?:^|\s)(?:(?:ال)?سن|سني|(?:ال)?عمر|عمري)(?=\s|[؟?]|$)/u;
 
-export function applicantEligibility(question){
+export function applicantEligibility(question,{profileStatement=false}={}){
   const q=normalize(question);
   const aa=arApplicant.exec(q), ee=enApplicant.exec(q);
   const year=aa?toYear(aa[1]):ee?toYear(ee[1]??ee[2]):null;
   const relatedDetails=/\b(?:duration|content|curriculum|what does .* cover|fees?|cost|opening hours)\b|محتوي|مده|بفلوس|تكلفه|رسوم/u.test(q);
-  if(Number.isInteger(year)&&year>=1&&year<=5&&(eligibility.test(q)||(listing.test(q)&&!relatedDetails)))return {type:'studentYear',year};
+  if(Number.isInteger(year)&&year>=1&&year<=5&&(profileStatement||eligibility.test(q)||(listing.test(q)&&!relatedDetails)))return {type:'studentYear',year};
   const grad=q.match(/\b(?:graduated|been a graduate for)\s+(\d{1,2})\s+years?(?:\s+ago)?\b|(?:خريج|متخرج|اتخرجت|تخرجت)\s+(?:من|بقالي|منذ)?\s*(\d{1,2})\s*(?:سنه|سنين|عام|اعوام)/u);
-  if(grad&&(eligibility.test(q)||listing.test(q)))return {type:'graduateYears',years:Number(grad[1]??grad[2])};
-  if(eligibility.test(q)&&/\b(?:i(?:'m| am) (?:still )?(?:an? )?(?:university )?student|(?:can|may) (?:university )?students)\b|(?:لسه |انا )?(?:طالب|طالبه)(?![\p{L}])|طلبه الجامعه/u.test(q))return {type:'student'};
+  if(grad&&(profileStatement||eligibility.test(q)||listing.test(q)))return {type:'graduateYears',years:Number(grad[1]??grad[2])};
+  if((profileStatement||eligibility.test(q))&&/\b(?:i(?:'m| am) (?:still )?(?:an? )?(?:university )?student|(?:can|may) (?:university )?students)\b|(?:لسه |انا )?(?:طالب|طالبه)(?![\p{L}])|طلبه الجامعه/u.test(q))return {type:'student'};
   if(ageIntent.test(q)&&(eligibility.test(q)||listing.test(q)||/\bage limit\b|شرط|اقل|اكبر|كام|قد ايه|محدد/u.test(q)))return {type:'age'};
   return null;
 }

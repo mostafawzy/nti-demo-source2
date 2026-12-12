@@ -109,7 +109,7 @@ test('scope selected only for a follow-up, not new topic or general greeting',as
  assert.equal(hello.data.state,null);
 });
 test('two entities run distinct retrieval without pulling program filters across subquestions',async()=>{
- const v=await ask({question:'Any Cisco or Huawei tracks?'},{plans:{topicChange:true,actions:[
+ const v=await ask({question:'What are the prerequisites and duration for Cisco and Huawei training?'},{plans:{topicChange:true,actions:[
   {tool:'search_catalog',ids:[],query:'Cisco',topic:'Cisco'}, {tool:'search_catalog',ids:['nti-huawei-eta'],query:'Huawei',topic:'Huawei'}
  ]}});
  assert.equal(v.trace.actions.length,2);
@@ -216,7 +216,7 @@ test('named service result can safely quote the real source even if generation i
  const {data,trace}=await ask({question:'اريد عمل دائرة الكترونية مطبوعة PCB'},{
   plans:plan('find_official_service',{query:'PCB fabrication'}),rr:r
  });
- assert.match(data.answer,/printed circuit board/);
+ assert.match(data.answer,/الدوائر المطبوعة/);
  assert.equal(data.sources[0].url,nti+'/pcbfab/');
  assert.equal(trace.calls.generation,0);
 });
@@ -263,4 +263,56 @@ test('directly stated career goal uses named job-profile evidence from the pinne
  assert.match(data.answer,/DataOps Engineering/);
  assert.match(data.answer,/Big Data Engineering/);
  assert.equal(trace.calls.generation,0);
+});
+
+test('paired vendor catalog lookup retains both providers and does not claim current availability',async()=>{
+ const {data,trace}=await ask({question:'عايز كورسات Cisco أو Huawei'}, {bindings:{}});
+ assert.deepEqual(data.trackList.groups.map(x=>x.name),['Cisco','Huawei']);
+ assert.ok(data.trackList.groups[0].tracks.some(t=>t.title.includes('CCNA')));
+ assert.ok(data.trackList.groups[1].tracks.some(t=>t.title.includes('Datacom')));
+ assert.match(data.answer,/مش تأكيد/);
+ assert.equal(trace.calls.understanding,0);
+});
+test('published program funding has a different evidence scope from exams or current registration',async()=>{
+ const general=await ask({question:'هل الكورسات بفلوس؟'},{bindings:{}});
+ assert.match(general.data.answer,/HireReady/);assert.match(general.data.answer,/Wazeefa-Tech/);
+ assert.equal(general.trace.calls.understanding,0);
+ const scoped=await ask({question:'بكام التدريب الصيفي؟'},{bindings:{}});
+ assert.equal(scoped.data.sources.length,1);assert.match(scoped.data.sources[0].url,/summertraining/);
+ assert.doesNotMatch(scoped.data.answer,/HireReady|Wazeefa/);
+ const exam=await ask({question:'هل الرسوم تشمل الامتحان في دبلومة الدراسات العليا؟'},{bindings:{}});
+ assert.equal(exam.data.disposition,'partially_supported');assert.equal(exam.data.sources.length,1);
+ const cadence=await ask({question:'Hire ready بيفتح كل قد اي'},{bindings:{}});
+ assert.match(cadence.data.answer,/مدة التدريب/);assert.match(cadence.data.answer,/مش جدول/);
+});
+test('advisor asks a targeted question, preserves quoted profile and follows the selected field',async()=>{
+ const first=await ask({question:'ممكن تساعدني أختار مسار؟'},{plans:plan('advise')});
+ assert.equal(first.data.state.pending,'advise');assert.match(first.data.answer,/طالب/);
+ const second=await ask({question:'أنا طالب في سنة تانية حاسبات',state:first.data.state},
+  {plans:{...plan('advise',{followUp:true}),profile:{status:{value:'student',quote:'أنا طالب'},academicYear:{value:2,quote:'سنة تانية'},
+    faculty:{value:'حاسبات',quote:'حاسبات'},graduationYear:{value:2025,quote:'حاسبات'}}}});
+ assert.deepEqual(second.data.state.profile,{status:'student',academicYear:2,faculty:'حاسبات'});
+ assert.doesNotMatch(second.data.answer,/أنت لسه طالب/);
+ const result=await ask({question:'مهتم بالـ Machine Learning',state:second.data.state},
+  {plans:plan('advise',{topic:'Machine Learning',followUp:true})});
+ assert.ok(result.data.trackList?.groups.some(g=>g.name.includes('Summer')),JSON.stringify(result));
+ assert.ok(!result.data.trackList.groups.some(g=>g.name==='HireReady'));
+ assert.match(result.data.answer,/مش تأكيد قبول/);
+ assert.equal(result.trace.calls.generation,0);
+ const unknown=await ask({question:'أهلا',state:result.data.state});assert.equal(unknown.data.state,null);
+});
+test('cannot turn a hypothetical into the applicant profile',()=>{
+ const q='لو حد اتخرج سنة 2024 ممكن يقدم؟';
+ const raw={...plan('get_eligibility'),profile:{status:{value:'graduate',quote:'اتخرج'},graduationYear:{value:2024,quote:'اتخرج سنة 2024'}}};
+ assert.deepEqual(validateUnderstanding(raw,q,parseState({pending:'advise'})).profile,{});
+});
+test('short topic and explicit catalog query share the same grounded branch',async()=>{
+ for(const question of ['agentic ai','devops','ai in business']){
+   const r=await ask({question},{bindings:{}});
+   assert.ok(r.data.trackList?.groups.length,question);
+   assert.equal(r.trace.calls.generation,0);
+ }
+ const r=await ask({question:'ai in business'},{bindings:{}});
+ assert.equal(r.data.trackList.groups.length,2);
+ assert.ok(r.data.trackList.groups.every(g=>g.tracks.every(t=>/AI For Business/i.test(t.title))));
 });

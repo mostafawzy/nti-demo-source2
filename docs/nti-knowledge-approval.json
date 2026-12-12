@@ -1,0 +1,11 @@
+{
+  "status": "draft_for_NTI_review",
+  "runtime_use": false,
+  "items": [
+    {"id":"hireready-military-service","program":"dey-hireready","status":"unconfirmed","question":"Is completed or exempt military service required for any applicant, intake, or track? Which evidence is accepted and when?","reviewed":["https://www.nti.sci.eg/dey/HireReady.html","https://www.nti.sci.eg/dey/help.html"],"do_not_borrow_from":"https://www.nti.sci.eg/bmasr/terms.php"},
+    {"id":"hireready-intake-cadence","program":"dey-hireready","status":"unconfirmed","question":"Is there an approved recurring application calendar? Training duration is four months and is not a cadence.","historical_first_party_announcements":["https://mcit.gov.eg/en/Media_Center/Latest_News/Announcement/97874","https://mcit.gov.eg/en/Media_Center/Latest_News/Announcement/99032","https://mcit.gov.eg/en/Media_Center/Latest_News/Announcement/116269","https://mcit.gov.eg/en/Media_Center/Latest_News/Announcement/117501"]},
+    {"id":"funding-coverage","status":"unconfirmed","question":"Provide program-level tuition and separate certification/exam, administration, materials and other ancillary fee policies, with validity dates. Confirm ERP/ETA/Career Launch and any track exceptions."},
+    {"id":"eligibility-structured-policies","status":"unconfirmed","question":"Provide intake-scoped approved faculty, year, prerequisites and exceptions per track. Specify the meaning of an exhaustive list and effective dates."},
+    {"id":"current-registration","status":"unconfirmed","question":"Provide a stable authoritative source with explicit observation dates and validity windows per program/track."}
+  ]
+}
