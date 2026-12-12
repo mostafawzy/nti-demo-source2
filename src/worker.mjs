@@ -1,7 +1,8 @@
 import site, {routes} from './site.mjs';
 import widget from './widget.mjs';
-import {baselineAsk, baselineStatus} from './chat/baseline/cloudflare.mjs';
+import {baselineStatus} from './chat/baseline/cloudflare.mjs';
 
+import {reliabilityAsk, VERSION} from './chat/reliability/worker.mjs';
 import {confidenceLab} from './chat/baseline/confidence-lab.mjs';
 
 export default {
@@ -10,11 +11,14 @@ export default {
     if (pathname === '/confidence-lab') return confidenceLab(request, env);
     if (pathname === '/private-preview-login') return new Response('Not found', {status:404});
     if (pathname === '/private-preview-seed') return new Response('Not found', {status:404});
-    if (pathname === '/preview-status') return baselineStatus(request, env);
+    if (pathname === '/preview-status') {
+      const response = await baselineStatus(request, env);
+      return Response.json({...await response.json(), activePipeline:VERSION}, {status:response.status,headers:response.headers});
+    }
     if (pathname === '/nti-favicon.png') {
       return env.ASSETS.fetch(request);
     }
-    if (pathname === '/api/ask') return baselineAsk(request, env, routes);
+    if (pathname === '/api/ask') return reliabilityAsk(request, env, routes);
     const response = await site.fetch(request, env);
     if (request.method !== 'GET' || !response.ok || !response.headers.get('content-type')?.includes('text/html')) {
       return response;
@@ -31,9 +35,10 @@ export default {
         element.setAttribute('src', '/demo-accessibility.js?v=8');
       }})
       .on('body', {element(element) {
-        element.append(widget + '<script src="/ask-nti-widget.js?v=12" defer></script>', {html: true});
+        element.append(widget + '<script src="/ask-nti-widget.js?v=13" defer></script>', {html: true});
       }})
       .transform(response);
   }
 };
+
 

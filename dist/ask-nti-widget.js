@@ -16,11 +16,13 @@
   const previousStorageKey = 'ask-nti-session-v1';
   let turns = [];
   let selection = '';
+  let conversationState = null;
   let active;
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey));
     if (saved) {
       turns = Array.isArray(saved.turns) ? saved.turns : [];
+      conversationState = saved.conversationState ?? null;
       selection = typeof saved.selection === 'string' ? saved.selection : '';
     } else {
       const previous = JSON.parse(sessionStorage.getItem(previousStorageKey));
@@ -34,7 +36,7 @@
 
   function save() {
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify({turns: turns.slice(-25), selection}));
+      sessionStorage.setItem(storageKey, JSON.stringify({turns: turns.slice(-25), selection, conversationState}));
     } catch {}
   }
 
@@ -64,8 +66,22 @@
   });
   if (new URLSearchParams(location.search).get('ask') === 'open') toggle(true);
 
-  function format(container, text, sources = []) {
+  function format(container, text, sources = [], verifiedContacts = []) {
     const used = new Set();
+    const emails = new Set((Array.isArray(verifiedContacts) ? verifiedContacts : [])
+      .filter(x=>typeof x==='string' && /^[a-z0-9._%+\-]+@nti\.sci\.eg$/i.test(x)).map(x=>x.toLowerCase()));
+    function appendText(node, text) {
+      let start = 0;
+      for (const match of text.matchAll(/[a-z0-9._%+\-]+@nti\.sci\.eg\b/gi)) {
+        if (!emails.has(match[0].toLowerCase())) continue;
+        node.append(document.createTextNode(text.slice(start,match.index)));
+        const link=document.createElement('a');
+        link.href='mailto:'+match[0]; link.textContent=match[0];
+        node.append(link);
+        start=match.index+match[0].length;
+      }
+      node.append(document.createTextNode(text.slice(start)));
+    }
     const titles = new Map();
     for (const source of sources) {
       const url = sourceUrl(source?.url);
@@ -94,7 +110,7 @@
       if (inline) for (const hit of rendered.matchAll(inline)) {
         const url = titles.get(hit[0].toLowerCase());
         if (!url) continue;
-        node.append(document.createTextNode(rendered.slice(offset,hit.index)));
+        appendText(node, rendered.slice(offset,hit.index));
         const link = document.createElement('a');
         link.href = url.href;
         link.className = 'nti-chat-inline-track';
@@ -103,7 +119,7 @@
         used.add(url.href);
         offset = hit.index + hit[0].length;
       }
-      node.append(document.createTextNode(rendered.slice(offset)));
+      appendText(node, rendered.slice(offset));
       if (item) list.append(node);
       else {
         list = null;
@@ -173,7 +189,7 @@
       const reply = document.createElement('div');
       reply.className = 'nti-chat-reply';
       const inlineTrackLinks = renderTrackList(reply, turn.trackList);
-      const usedLinks = inlineTrackLinks ? new Set() : format(reply, turn.answer || '', turn.sources);
+      const usedLinks = inlineTrackLinks ? new Set() : format(reply, turn.answer || '', turn.sources, turn.contacts);
       if (active && index === turns.length - 1 && !turn.answer) {
         reply.classList.add('nti-chat-typing');
         reply.setAttribute('aria-label', 'Ask NTI is typing');
@@ -209,7 +225,7 @@
           button.type = 'button';
           button.textContent = choice.title;
           button.disabled = Boolean(active);
-          button.onclick = () => ask(choice.question ?? '', choice.title, choice.id, turn.browseTracks === true, choice.control || '');
+          button.onclick = () => ask(choice.question ?? '', choice.title, choice.id, turn.browseTracks === true || choice.control === 'browse', choice.control || '');
           options.append(button);
         }
         reply.append(options);
@@ -278,7 +294,7 @@
         method: 'POST',
         signal: request.signal,
         headers: {'Content-Type': 'application/json', Accept: 'text/event-stream'},
-        body: JSON.stringify({question, selection: choice ?? selection, browseTracks, recentUserTurns, ...(control?{control}:{})})
+        body: JSON.stringify({question, selection: choice ?? selection, browseTracks, ...(conversationState ? {state:conversationState} : {recentUserTurns}), ...(control?{control}:{})})
       });
       if (!response.ok) throw new Error('Request failed');
       if (response.headers.get('Content-Type')?.includes('text/event-stream')) {
@@ -287,7 +303,8 @@
       } else {
         const result = await response.json();
         replySelection = typeof result.selection === 'string' ? result.selection : '';
-        Object.assign(turn, {answer: result.answer, sources: result.sources, choices: result.choices, trackList: result.trackList, historyBoundary: result.historyBoundary === true});
+        if (Object.hasOwn(result,'state')) conversationState = result.state;
+        Object.assign(turn, {contacts: result.contacts, answer: result.answer, sources: result.sources, choices: result.choices, trackList: result.trackList, historyBoundary: result.historyBoundary === true});
       }
     } catch {
       replySelection = '';
@@ -317,6 +334,7 @@
     active = undefined;
     turns = [];
     selection = '';
+    conversationState = null;
     send.disabled = false;
     stop.hidden = true;
     status.hidden = true;
@@ -378,3 +396,4 @@
   save();
   render();
 })();
+

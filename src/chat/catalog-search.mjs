@@ -46,6 +46,8 @@ function scope(question,text){
   return {ids,text};
 }
 
+export const catalogProgramIds=question=>[...scope(question,norm(question)).ids];
+
 function queryTerms(text){
   let clean=text;
   // The broad AI query covers its subfields, but a query for one subfield still matches its own name.
@@ -122,3 +124,4 @@ export function couldBeCatalogIntent(question){
   return !details.test(t)
     && (itemWords.test(t)||/\b(?:offer|offered|available|learn|study|start|speciali[sz]e|interested|something|looking|looking for|options)\b|عندكم|عندكو|فيه|اتعلم|اتدرب|ابدا|عايز|عاوز|مهتم|حاجه|اختيارات|فرص|بتقدموا|بتقدم|موجود/u.test(t));
 }
+

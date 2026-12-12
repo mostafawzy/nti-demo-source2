@@ -1,0 +1,94 @@
+import {programList,tracks,ORIGIN} from '../semantic/entities.mjs';
+import rules from '../generated-program-eligibility.json' with {type:'json'};
+import requirements from '../generated-track-requirements.json' with {type:'json'};
+import {catalogTurn} from '../../catalog.mjs';
+
+export const label=e=>e.title??e.name.split(' – ').at(-1);
+export const isTrack=e=>!!(e?.url&&e?.program);
+export const isProgram=e=>!!(e?.name&&!e?.program);
+export const official=path=>{
+  if(typeof path!=='string'||!path.trim())return null;
+  try{const u=new URL(path,ORIGIN);return u.origin===ORIGIN&&!u.username&&!u.password?u.href:null;}catch{return null;}
+};
+export const shortTrack=e=>label(e)+(e.code?' ('+e.code+')':'');
+export const policyFact=e=>{
+  if(isTrack(e)){
+    const lines=(requirements[e.id]??[]).filter(s=>['eligibility','audience','prerequisites'].includes(s.kind)).flatMap(s=>s.lines);
+    return {factType:'published_track_requirements',entityType:'track',programId:e.program.id,trackId:e.id,
+      url:official(e.url),lines,observationDate:null,validThrough:null,verification:'published_snapshot'};
+  }
+  const rule=rules[e.id];
+  return {factType:'published_program_audience',entityType:'program',programId:e.id,trackId:null,
+    url:official(rule?.url??e.overview),rule,observationDate:null,validThrough:null,verification:'published_snapshot'};
+};
+export function registrationFact(e){
+  // The catalog carries no verified validity window, so no boolean can become a current claim.
+  return {factType:'registration',entityType:isTrack(e)?'track':'program',programId:e.program?.id??e.id,
+    trackId:isTrack(e)?e.id:null, existence:'listed',observedStatus:isTrack(e)&&e.closed===true?'closed':null,
+    currentStatus:'unknown',observationDate:null,validThrough:null,verification:'unverified_current',
+    url:official(isTrack(e)?e.url:e.registration??e.catalog??e.overview)};
+}
+export function registration(entities,ar){
+  const facts=(entities.length?entities:programList).map(registrationFact);
+  const scoped=entities.length?entities.map(label).join(ar?'، ':', '):'';
+  return {answer:ar
+      ? (scoped?'حالة التقديم الحالية لـ '+scoped+' غير مؤكدة.':'ما عنديش تأكيد حديث بوجود تقديم مفتوح. ده مش معناه إن كل البرامج مقفولة.')
+      : (scoped?'Current registration for '+scoped+' is unconfirmed.':'I can’t verify any open applications right now. That does not mean every program is closed.'),
+    sources:facts.flatMap((f,i)=>f.url?[{title:label((entities.length?entities:programList)[i]),url:f.url}]:[]),
+    selection:entities.length===1?entities[0].id:'', refused:false, disposition:'status_unconfirmed'};
+}
+
+export function listCatalog(entities,ar,resolve,{filteredTracks=null}={}){
+  const programs=entities.length?entities:programList;
+  if(!filteredTracks&&!entities.length){
+    return {answer:ar?'دي برامج NTI المدرجة. اختار برنامج لتصفح تصنيفاته ومساراته.':'These are the listed NTI programs. Choose a program to browse its tracks.',
+      choices:programs.map(p=>({title:label(p),id:p.id,kind:'clarification',control:'browse'})),sources:[],refused:false,selection:'browse'};
+  }
+  const listed=filteredTracks??tracks.filter(t=>programs.some(p=>p.id===t.program.id));
+  const groups=programs.map(p=>({name:label(p),tracks:listed.filter(t=>t.program.id===p.id).map(t=>({title:shortTrack(t),url:resolve(t.url)}))})).filter(g=>g.tracks.length);
+  if(!groups.length)return null;
+  const intro=filteredTracks?(ar?'دي المسارات المطابقة، حسب البرنامج:':'Matching tracks by program:'):(ar?'دي كل المسارات المدرجة للبرنامج:':'All listed tracks for the selected program:');
+  const note=ar?'الإدراج في الكتالوج مش تأكيد إن التقديم مفتوح.':'Listing in the catalog does not confirm open registration.';
+  return {answer:[intro,...groups.map(g=>g.name+'\n'+g.tracks.map(t=>'- '+t.title).join('\n')),note].join('\n\n'),trackList:{intro,groups,note},
+    sources:groups.flatMap(g=>g.tracks),selection:entities.length===1?entities[0].id:'',refused:false};
+}
+
+export function browse(choose,ar,resolve){
+  if(isTrack(choose)){
+    const r=registration([choose],ar);
+    const old=catalogTurn('',choose.id,resolve).reply;
+    return {...r,answer:shortTrack(choose)+'\n'+r.answer,
+      choices:old.choices.map(c=>c.question==='What are the entry requirements?'?{...c,control:'track_requirements'}:c),sources:[{title:shortTrack(choose),url:resolve(choose.url)}]};
+  }
+  if(!choose)return listCatalog([],ar,resolve);
+  return {...catalogTurn('',choose.id,resolve).reply,refused:false};
+}
+
+export function audienceDescription(fact,ar){
+  const r=fact.rule;
+  if(!r)return '';
+  const max=r.maxYearsSinceGraduation;
+  const grads=ar?'الخريجين'+(max?' خلال آخر '+max+' سنوات':''):'Graduates'+(max?' within '+max+' years of graduation':'');
+  const students=ar?(r.finalYearOnly?'طلبة السنة الأخيرة':'طلبة السنوات النهائية'):(r.finalYearOnly?'Final-year students':'Students in their final years');
+  return r.audience==='graduates'?grads:r.audience==='graduatesOrFinalStudents'?grads+(ar?' أو ':' or ')+students:
+    r.audience==='studentYears'&&r.years?.length?(ar?'طلبة الفرق ':'Students in years ')+r.years.join(ar?'، ':', '):'';
+}
+export function eligibility(entities,ar,{applicant=null,audience=null}={}){
+  let rows=entities.map(e=>({e,f:policyFact(e)}));
+  if(!rows.length&&audience)rows=programList.map(e=>({e,f:policyFact(e)})).filter(({f})=>{
+    const a=f.rule?.audience;
+    return a==='graduatesOrFinalStudents'||audience==='students'&&a==='studentYears'||audience==='graduates'&&a==='graduates';
+  });
+  if(!rows.length)return null;
+  const unknown=ar?'الشروط دي مش مؤكدة في المصادر المتاحة.':'The available sources do not confirm these requirements.';
+  const line=({e,f})=>{
+    const base=isTrack(e)?f.lines.slice(0,7).join('\n'):audienceDescription(f,ar);
+    const a=f.rule;
+    const notMet=a&&((applicant?.type==='student'||applicant?.type==='studentYear')&&a.audience==='graduates'
+      ||applicant?.type==='studentYear'&&a.audience==='studentYears'&&a.years?.length&&!a.years.includes(applicant.year)
+      ||applicant?.type==='graduateYears'&&Number.isInteger(a.maxYearsSinceGraduation)&&applicant.years>a.maxYearsSinceGraduation);
+    return label(e)+': '+(base||unknown)+(notMet?(ar?'؛ الشرط المنشور ده مش متحقق في الحالة اللي ذكرتها.':'; this published criterion is not met in the situation you described.'):'');
+  };
+  return {answer:[...rows.map(line),ar?'الشروط المعروضة مش تأكيد قبول أو فتح التقديم.':'These published requirements do not confirm admission or open registration.'].join('\n\n'),
+    sources:rows.filter(({f})=>f.url).map(({e,f})=>({title:label(e),url:f.url})),selection:entities.length===1?entities[0].id:'',refused:false};
+}

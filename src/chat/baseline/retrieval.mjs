@@ -245,7 +245,8 @@ export class Retriever{
     const sMin=mode==='sparse'?(opts.min_score??c.sparse_min_score):c.sparse_min_score;
     const hMin=mode==='hybrid'?(opts.min_score??c.hybrid_min_score):c.hybrid_min_score;
     let dense=[], sparse=[], candidates, denseError, sparseError;
-    if(mode!=='sparse'){
+    const runDense=async()=>{
+      if(mode==='sparse')return;
       const dLimit=mode==='dense'?(c.max_chunks_per_record?2*k:k):Math.max(dK,k);
       try{
         const t=performance.now();
@@ -256,8 +257,9 @@ export class Retriever{
         dense=await this.denseSearch(vector,{top_k:dLimit,min_score:dMin,filters:hard});
         timing.dense_search_ms=rounded(ms(tD));
       }catch(e){denseError=e;res.errors.push('dense_retrieval_error');if(!c.fail_open&&mode==='dense')throw e;}
-    }
-    if(mode!=='dense'){
+    };
+    const runSparse=async()=>{
+      if(mode==='dense')return;
       const sLimit=mode==='sparse'?(c.max_chunks_per_record?2*k:k):Math.max(sK,k);
       try{
         const index=this.getSparseIndex();res.sparse_source=index.source;
@@ -265,7 +267,10 @@ export class Retriever{
         sparse=await index.search(q.sparse_query,{top_k:sLimit,filters,min_score:sMin});
         timing.sparse_search_ms=rounded(ms(t));
       }catch(e){sparseError=e;res.errors.push('sparse_retrieval_error');if(!c.fail_open&&mode==='sparse')throw e;}
-    }
+    };
+    if(opts.parallel&&mode==='hybrid')await Promise.all([runDense(),runSparse()]);
+    else{await runDense();await runSparse();}
+    res.errors.sort();
     if(mode==='dense')candidates=dense.flatMap((h,i)=>{
       const score=scoreOf(h);
       return dMin===null||score>=dMin?[buildHit(h,score,'dense',{dense_score:score,dense_rank:i+1})]:[];
@@ -298,3 +303,4 @@ export class Retriever{
     return res;
   }
 }
+

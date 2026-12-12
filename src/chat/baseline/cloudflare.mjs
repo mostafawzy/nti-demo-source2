@@ -75,7 +75,7 @@ export async function search(index,byId,vector,{top_k,min_score,filters}){
   }).slice(0,top_k);
 }
 const cache=new WeakMap();
-async function retriever(env){
+export async function retriever(env){
   const c=await corpus(env.NTI_CORPUS);
   const cached=cache.get(env.NTI_INDEX);
   if(cached?.corpus===c&&cached.ai===env.AI)return cached.retriever;
@@ -218,5 +218,6 @@ export async function baselineAsk(request,env,routes,{getRetriever=retriever}={}
     return json({error:'Baseline response is temporarily unavailable.',message_id:id},503);
   }
 }
+
 
 
