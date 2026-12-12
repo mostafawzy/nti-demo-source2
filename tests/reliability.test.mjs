@@ -911,3 +911,19 @@ test('catalog discovery and application routes share verified application destin
    assert.equal(clicked.data.sources.length,2);
  }
 });
+
+test('compound catalog results preserve all popup links and notes in the rendered list',async()=>{
+ const actions=['Python','cloud'].map(topic=>({tool:'search_catalog',topic,query:topic,ids:[]}));
+ const singles=await Promise.all(actions.map(action=>ask({question:action.topic},{plans:{topicChange:true,actions:[action]}})));
+ const {data,trace}=await ask({question:'Show Python and cloud options'},{plans:{topicChange:true,actions}});
+ const urls=r=>r.trackList.groups.flatMap(g=>g.tracks.map(t=>t.url));
+ const expected=new Set(singles.flatMap(r=>urls(r.data)));
+ assert.deepEqual(new Set(urls(data)),expected);
+ assert.equal(urls(data).length,expected.size);
+ assert.equal(trace.calls.generation,0);
+ const {combineReplies}=await import('../src/chat/reliability/responses.mjs');
+ const mixed=combineReplies([data,{answer:'The second scope could not be verified.',refused:true}]);
+ assert.equal(mixed.disposition,'partially_supported');
+ assert.match(mixed.trackList.note,/second scope/);
+ assert.match(mixed.answer,/second scope/);
+});

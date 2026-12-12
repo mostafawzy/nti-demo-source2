@@ -1,8 +1,9 @@
+import {budgets} from './budgets.mjs';
 import {protectedFact} from './evidence.mjs';
 import {catalogSubjectReply,catalogProgramIds,catalogScope,isCatalogBrowse} from '../catalog-search.mjs';
 import {entity,tracks as directory} from '../semantic/entities.mjs';
-import {literalTracks} from './understanding.mjs';
-import {isProgram} from './facts.mjs';
+import {discoveryMessages,discoveryPlan,plannerMessages,selectEntities,validateUnderstanding,literalTracks} from './understanding.mjs';
+import {isProgram,isTrack,shortTrack} from './facts.mjs';
 
 const MAX_ACTIONS=3;
 const normalization=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f]/gu,'')
@@ -100,4 +101,54 @@ export function resolveActions(route,plan,{browseTrack,state,field,wantedKind,di
     if(!wantedKind&&['list_programs','clarify'].includes(action.tool))return action;
     return {...action,entityKind,tool:entityKind==='training'?'search_catalog':'find_official_service'};
   });
+}
+
+// Resolve all actions against the same immutable turn context. A result from
+// one subquestion must never change the scope of another in this turn.
+export async function compilePlan({route,state,browseTrack,field,wantedKind,trace,run,direct,target,previousTracks,missingTechnical,personal}){
+    const {q,programs:knownPrograms,named:namedTracks}=route;
+    let plan=direct?{topicChange:!previousTracks.some(t=>t.id===target?.id),actions:[
+      {tool:field==='curriculum'||field==='prerequisites'&&!missingTechnical?'get_track_details':'get_eligibility',ids:[target.id],
+        query:missingTechnical?'Who may apply for '+shortTrack(target)+'? Summarize the published applicant audience only.':q,followUp:!namedTracks.length}]}:null;
+    if(!plan&&!browseTrack&&!state.pending&&route.bareComparison){
+      trace.localPlan='program_comparison';
+      plan={topicChange:true,actions:[comparisonAction(route)]};
+    }
+    if(!plan&&run)try{
+      const discovery=(route.applicant||state.audience&&route.browse)&&!route.status&&!route.compound&&!browseTrack&&!knownPrograms.length&&
+        !namedTracks.length&&!personal;
+      if(discovery){
+        const raw=await run('understanding',discoveryMessages(q,state),128);
+        plan=discoveryPlan(raw,q)??validateUnderstanding(raw,q,state,route);
+        if(plan)trace.localPlan='audience_filter';
+      }
+      if(!plan){
+        const budget=budgets(q,{targets:knownPrograms,parts:route.compound?2:1});
+        const raw=await run('understanding',plannerMessages(q,state,route),budget.planner);
+        plan=validateUnderstanding(raw,q,state,route);
+        if(!plan)trace.understandingFailure=raw?'invalid_plan':trace.format.at(-1)?.status??'empty';
+      }
+    }catch(error){trace.understandingFailure=error.truncated?'output_truncated':'provider_error';}
+    const actions=resolveActions(route,plan,{browseTrack,state,field,wantedKind,direct});
+    const steps=actions.map(original=>{
+      const action={...original};
+      const independent=actions.length>1&&['search_catalog','search_knowledge','get_track_details','find_official_service','find_location'].includes(action.tool);
+      let targets=selectEntities(action,q,state,route);
+      if(independent)targets=action.ids.map(entity).filter(Boolean);
+      if(action.scope!=='all'&&browseTrack&&!route.tracks.length&&!knownPrograms.length&&!['social','out_of_scope'].includes(action.tool))
+        targets=[browseTrack];
+      const offered=action.scope!=='all'&&action.followUp&&state.pending&&state.choices.length?state.choices.map(entity).filter(Boolean):[];
+      if(offered.length){
+        const explicit=targets.filter(isProgram);
+        const scoped=state.pending==='get_registration_status'?offered.filter(x=>explicit.some(p=>x.program?.id===p.id)):[];
+        if(scoped.length===1){targets=scoped;action.tool=state.pending;}
+      }
+      if(plan?.topicChange===false&&action.followUp&&targets.length){
+        const specific=targets.filter(isTrack);
+        if(specific.length)targets=specific;
+      }
+      const scope=[...new Set(targets.map(e=>e.program??e))].filter(isProgram);
+      return {action,independent,offered,targets,scope};
+    });
+    return {plan,steps};
 }

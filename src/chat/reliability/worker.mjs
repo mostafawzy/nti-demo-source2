@@ -1,14 +1,15 @@
+import {combineReplies} from './responses.mjs';
 import {composer,modelRunner} from './generation.mjs';
 import {budgets} from './budgets.mjs';
 import {requestRetrieval} from './retrieval.mjs';
-import {applicationTracks,analyzeQuestion,comparisonAction,resolveActions,exactPrograms,exactTracks} from './routing.mjs';
+import {applicationTracks,analyzeQuestion,compilePlan,exactPrograms,exactTracks} from './routing.mjs';
 import {sourceLink,socialReply} from '../api.mjs';
 import {entity,programList,portalList,tracks} from '../semantic/entities.mjs';
 import {applicantEligibility} from '../track-eligibility.mjs';
 import {catalogScope,catalogSubjectReply} from '../catalog-search.mjs';
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
-import {discoveryMessages,discoveryPlan,callModel,conversationTurns,parseState,plannerMessages,keyboardCandidate,isCasualFarewell,redact,selectEntities,validateUnderstanding} from './understanding.mjs';
+import {callModel,conversationTurns,parseState,keyboardCandidate,isCasualFarewell,redact} from './understanding.mjs';
 import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison} from './facts.mjs';
 import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits} from './evidence.mjs';
 
@@ -305,28 +306,11 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       trace.actions.push({tool:path,entityIds:active.map(e=>e.id),evidenceId:exact.evidenceId,factIds:exact.factIds,outcome:exact.reply.disposition??'supported'});
       return finish(exact.reply,lang,input,turn.greeted);
     }
-    let plan=directTrackEvidence.length?{topicChange:!previousTracks.some(t=>t.id===target?.id),actions:[
-      {tool:field==='curriculum'||field==='prerequisites'&&!missingTechnical?'get_track_details':'get_eligibility',ids:[target.id],
-        query:missingTechnical?'Who may apply for '+shortTrack(target)+'? Summarize the published applicant audience only.':q,followUp:!namedTracks.length}]}:null;
-    if(!plan&&!browseTrack&&!state.pending&&route.bareComparison){
-      trace.localPlan='program_comparison';
-      plan={topicChange:true,actions:[comparisonAction(route)]};
-    }
-    if(!plan&&env.AI?.run)try{
-      const discovery=(route.applicant||state.audience&&route.browse)&&!route.status&&!route.compound&&!browseTrack&&!knownPrograms.length&&
-        !namedTracks.length&&!applicantEligibility(q)&&!requirementDimension(route.normalized);
-      if(discovery){
-        const raw=await run('understanding',discoveryMessages(q,state),128);
-        plan=discoveryPlan(raw,q)??validateUnderstanding(raw,q,state,route);
-        if(plan)trace.localPlan='audience_filter';
-      }
-      if(!plan){
-        const budget=budgets(q,{targets:knownPrograms,parts:route.compound?2:1});
-        const raw=await run('understanding',plannerMessages(q,state,route),budget.planner);
-        plan=validateUnderstanding(raw,q,state,route);
-        if(!plan)trace.understandingFailure=raw?'invalid_plan':trace.format.at(-1)?.status??'empty';
-      }
-    }catch(error){trace.understandingFailure=error.truncated?'output_truncated':'provider_error';}
+    const {plan,steps}=await compilePlan({
+      route,state,browseTrack,field,wantedKind,trace,run:env.AI?.run?run:null,
+      direct:directTrackEvidence.length>0,target,previousTracks,missingTechnical,
+      personal:!!applicantEligibility(q)||requirementDimension(route.normalized)
+    });
     if(!browseTrack&&!directTrackEvidence.length){
       const single=plan?.actions.length===1?plan.actions[0]:null;
       if(!plan||single&&['get_funding','get_registration_status','search_catalog'].includes(single.tool)){
@@ -342,27 +326,13 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     trace.context={pending:state.pending,topicChange:plan?.topicChange??null};
     trace.understanding=plan?'validated':trace.understandingFailure??'invalid_or_missing';
     path=directTrackEvidence.length?'track_field':plan?'semantic':'fallback';
-    const actions=resolveActions(route,plan,{browseTrack,state,field,wantedKind,direct:directTrackEvidence.length>0});
     const result=[];
     let r;
     const retrieve=requestRetrieval(trace);
-    for(const action of actions){
+    for(const step of steps){
       const t=performance.now();
-      const independent=actions.length>1&&['search_catalog','search_knowledge','get_track_details','find_official_service','find_location'].includes(action.tool);
-      let targets=selectEntities(action,q,state,route);
-      if(independent)targets=action.ids.map(entity).filter(Boolean);
-      if(action.scope!=='all'&&browseTrack&&!route.tracks.length&&!knownPrograms.length&&!['social','out_of_scope'].includes(action.tool))
-        targets=[browseTrack];
-      const offered=action.scope!=='all'&&action.followUp&&state.pending&&state.choices.length?state.choices.map(entity).filter(Boolean):[];
-      if(offered.length){
-        const explicit=targets.filter(isProgram);
-        const scoped=state.pending==='get_registration_status'?offered.filter(x=>explicit.some(p=>x.program?.id===p.id)):[];
-        if(scoped.length===1){targets=scoped;action.tool=state.pending;}
-      }
-      if(plan?.topicChange===false&&action.followUp&&targets.length){
-        const specific=targets.filter(isTrack);
-        if(specific.length)targets=specific;
-      }
+      const {action,independent,offered,scope}=step;
+      let targets=step.targets;
       const diag={tool:action.tool,entityIds:targets.map(e=>e.id),contextUsed:action.followUp===true,
         rewritten:action.query!==q,rewrittenLength:action.query.length,topicLength:action.topic?.length??0};
       trace.actions.push(diag);
@@ -370,7 +340,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       let reply=null;
       try{
       const tool=action.tool;
-      const scope=uniq(targets.map(e=>e.program??e)).filter(isProgram);
       const kind=action.entityKind;
       if(tool==='explain_concept'){
         reply={answer:action.conversation,sources:[],refused:false,disposition:'general_explanation'};
@@ -450,7 +419,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }
       if(!reply){
         if(!env.AI?.run||(!directTrackEvidence.length&&(!env.NTI_INDEX?.query||!env.NTI_CORPUS?.get))){
-          diag.outcome='missing_bindings';result.push({reply:missing(ar,'temporary_system_failure')});continue;
+          diag.outcome='missing_bindings';result.push(missing(ar,'temporary_system_failure'));continue;
         }
         if(!directTrackEvidence.length&&!r){
           const load=performance.now();
@@ -463,7 +432,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           ?(fallback=publishedComparison(targets,p=>programOverviewHits(r?.payloads,p),ar,resolve)):fallback;
         const retrievalQuery=action.query||q;
         const topic=action.topic||retrievalQuery;
-        const budget=budgets(q,{targets,tool,parts:actions.length});
+        const budget=budgets(q,{targets,tool,parts:steps.length});
         const {hits,evidence:retrieved,failed}=directTrackEvidence.length
           ?{hits:[],evidence:directTrackEvidence,failed:false}
           :await retrieve(r,{targets,tool,q,retrievalQuery,topic,diag,budget});
@@ -500,7 +469,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             agreeingCandidates:hits.filter(h=>Number.isFinite(h.dense_rank)&&Number.isFinite(h.sparse_rank)).length,
             maxDenseSimilarity:hits.reduce((v,h)=>typeof h.dense_score==='number'?(v==null?h.dense_score:Math.max(v,h.dense_score)):v,null),
             freshness:'no_live_registration_source',reranker:'not_enabled'};
-          const composedQuestion=missingTechnical?action.query:action.followUp?retrievalQuery:actions.length>1?q+'\nAnswer only this part: '+retrievalQuery:q;
+          const composedQuestion=missingTechnical?action.query:action.followUp?retrievalQuery:steps.length>1?q+'\nAnswer only this part: '+retrievalQuery:q;
           trace.stages.local_validation_ms=(trace.stages.local_validation_ms??0)+Math.round(performance.now()-packStarted);
           const compose=composer({run,trace,budget,diag,tool:answerTool,lang,strict:env.NTI_STRICT_CLAIMS==='enabled'});
           const v=await compose(composedQuestion,evidence,action.followUp);
@@ -509,7 +478,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           const unusableComposition=v.accepted.length===0&&
             v.failures.some(e=>['invalid_answer_schema','invalid_evidence_id'].includes(e));
           const groundedFallbackReady=comparison&&unusableComposition&&fallbackComparison();
-          if(missingTargets.length&&!diag.verificationFailure&&!v.failures.includes('output_truncated')&&!groundedFallbackReady&&actions.length===1&&trace.calls.generation<2&&performance.now()-started<9000){
+          if(missingTargets.length&&!diag.verificationFailure&&!v.failures.includes('output_truncated')&&!groundedFallbackReady&&steps.length===1&&trace.calls.generation<2&&performance.now()-started<9000){
             const repairIds=new Set(missingTargets.map(e=>e.id));
             const repairEvidence=evidence.filter(c=>repairIds.has(c.trackId??c.programId)).slice(0,6);
             const repairQuestion=composedQuestion+'\nOnly fill the still-missing comparison rows, using cards for: '+missingTargets.map(label).join(', ')+'. State the program name and a relevant purpose or audience fact. Do not make up a parallel detail.';
@@ -583,17 +552,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       diag.outcome=reply.disposition??(reply.refused?'insufficient_evidence':'supported');
       diag.ms=Math.round(performance.now()-t);
       active.push(...targets);
-      result.push({reply});
+      result.push(reply);
     }
-    const first=result[0]?.reply??missing(ar);
-    if(result.length===1)return finish(first,lang,input,turn.greeted);
-    const replies=result.map(x=>x.reply).filter(x=>!x.historyBoundary||!result.some(y=>!y.reply.historyBoundary));
-    if(!replies.length)return finish(first,lang,input,turn.greeted);
-    const partially=replies.some(x=>x.disposition==='partially_supported')||replies.some(x=>x.refused)&&replies.some(x=>!x.refused);
-    return finish({answer:uniq(replies.map(x=>x.answer)).join('\n\n'),sources:replies.flatMap(r=>r.sources??[]),
-      contacts:uniq(replies.flatMap(x=>x.contacts??[])),choices:replies.flatMap(x=>x.choices??[]),refused:replies.every(x=>x.refused),
-      trackList:replies.find(x=>x.trackList)?.trackList,
-      disposition:partially?'partially_supported':replies.every(x=>x.refused)?replies[0].disposition:undefined},lang,input,turn.greeted);
+    return finish(result.length?combineReplies(result):missing(ar),lang,input,turn.greeted);
   }catch{
     end='temporary_system_failure';
     return json({error:'Ask NTI is temporarily unavailable.',disposition:end},503);
