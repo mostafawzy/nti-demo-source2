@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {buildMessages,generateAnswer} from '../src/chat/baseline/generation.mjs';
 import {baselineAsk} from '../src/chat/baseline/cloudflare.mjs';
 import catalog from '../src/catalog.json' with {type:'json'};
 
@@ -29,7 +30,7 @@ test('DevOps uses low-scale RRF evidence and a verified track popup, not categor
   ]);
   assert.equal(input,'محتوى DevOps Engineer');
   assert.equal(generations,1);
-  assert.match(prompts[0].content,/directly relevant tracks by program/);
+  assert.match(prompts[0].content,/send the topic to the catalog/);
   assert.equal(data.answer,'- DevOps Engineer');
   assert.equal(data.sources[0].inline_title,direct.title);
   assert.match(data.sources[0].url,/#track-\d+$/);
@@ -137,4 +138,33 @@ test('verified program eligibility directly answers whether a second-year studen
   assert.match(data.answer,/^لأ،.*خريجي الجامعات المصرية.*آخر 5 سنوات/u);
   assert.equal(data.sources.length,1);
   assert.ok(data.sources[0].url.endsWith('/dey/HireReady.html'));
+});
+
+test('preview prompt selects answer shape, separates options, and allows only grounded partial answers',()=>{
+  const question='What is the difference between two named programs?';
+  const preview=buildMessages(question,[hit()],'en',{preview:true});
+  assert.match(preview[0].content,/same requested dimensions/);
+  assert.match(preview[0].content,/never copy facts across options/);
+  assert.match(preview[0].content,/If part of the request is supported/);
+  assert.match(preview[0].content,/For how-to questions/);
+  assert.match(preview[0].content,/For eligibility/);
+  assert.match(preview[0].content,/only if the entire turn is social/);
+  assert.match(preview[0].content,/Egyptian Arabic/);
+  assert.match(preview[1].content,/difference between two named programs/);
+  const baseline=buildMessages(question,[hit()],'en');
+  assert.doesNotMatch(baseline[0].content,/same requested dimensions|OUT_OF_SCOPE|catalog_search/);
+});
+test('validator accepts cited partial comparison but refuses a comparison with no valid evidence',async()=>{
+  const q='Compare these two options';
+  const supported=await generateAnswer(q,[hit()],async()=> 'One option offers PCB fabrication [1]. I could not verify this for the other option.','en',{preview:true,minScore:0});
+  assert.equal(supported.refused,false);
+  assert.equal(supported.citations.length,1);
+  const unsupported=await generateAnswer(q,[hit()],async()=> 'Both options offer identical lab services [99].','en',{preview:true,minScore:0});
+  assert.equal(unsupported.refused,true);
+});
+
+test('a free-text answer exposes its cited service link, not unrelated retrieved links',async()=>{
+  const unrelated=hit({url:nti+'/dey/HireReady.html',title:'HireReady',text:'Training catalog',chunk_id:'other'});
+  const {data}=await scenario('عمل دائرة pcb','متاح تصنيع لوحات PCB في المعمل [1].',[hit(),unrelated]);
+  assert.deepEqual(data.sources.map(x=>x.url),['/pcbfab/']);
 });
