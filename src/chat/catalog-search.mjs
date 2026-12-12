@@ -32,18 +32,21 @@ const concepts=text=>new Set(equivalents.filter(([,test])=>test.test(text)).map(
 
 function scope(question,text){
   const ids=new Set(mentionedCoursePrograms(question));
-  if (!contains(text,'erp')&&contains(text,'odoo'))ids.delete('nti-erp-courses');
-  const phrases=[];
+  if (!contains(text,'erp')&&(contains(text,'odoo')||contains(text,'واودو')||contains(text,'وodoo')))ids.delete('nti-erp-courses');
+  const phrases=[], positions=new Map();
+  const source=' '+text+' ';
   for(const [id,p] of Object.entries(programs)){
     for(const name of [p.title,...(programNames[id]??[])]){
       const key=norm(name);
-      if(contains(text,key) && (id!=='nti-erp-courses'||key!=='odoo'||ids.has(id))){
-        ids.add(id);phrases.push(key);
+      const forms=[key,'و'+key].filter(form=>key&&contains(text,form));
+      if(forms.length&&(id!=='nti-erp-courses'||key!=='odoo'||ids.has(id))){
+        ids.add(id);phrases.push(...forms);
+        for(const f of forms)positions.set(id,Math.min(positions.get(id)??Infinity,source.indexOf(' '+f+' ')));
       }
     }
   }
   for(const name of phrases.sort((a,b)=>b.length-a.length))text=replacePhrase(text,name);
-  return {ids,text};
+  return {ids:new Set([...ids].sort((a,b)=>(positions.get(a)??Infinity)-(positions.get(b)??Infinity))),text};
 }
 
 export const catalogScope=question=>scope(question,norm(question));

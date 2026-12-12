@@ -391,3 +391,32 @@ test('multi-part popup evidence does not blend module scopes or omit optional wo
  assert.ok(rows.some(row=>/Section:/u.test(row.text)));
  assert.equal(new Set(rows.map(row=>row.url)).size,1);
 });
+
+test('attached Arabic conjunction preserves all explicitly compared program scopes',async()=>{
+ const queries=[
+   ['إيه الفرق بين HireReady وUpskilling؟','dey-hireready','dey-upskilling-evening'],
+   ['إيه الفرق بين Creativa وSummer Training؟','dey-creativa','nti-summer-training'],
+   ['قارن بين هاير ريدي وكرياتيفا','dey-hireready','dey-creativa']
+ ];
+ for(const [question,p1,p2] of queries){
+   const hits=[p1,p2].map((programId,i)=>({chunk_id:'selected-'+programId,title:programId,
+      url:nti+entity(programId).overview,initiative_id:programId,text:i?
+        'The official program offers training to prepare students for technical work.':
+        'The official program provides industry-focused training and practical experience.'}));
+   const rr={retrieve:async(query,opts)=>result(hits.filter(x=>x.initiative_id===opts.filters.initiative_id))};
+   const actual=await ask({question},{plans:plan('search_knowledge',{ids:[p1],query:'compare training objectives'}),rr,
+     answer:m=>({claims:JSON.parse(m[1].content).sources.map((s,i)=>[s.id,i?'البرنامج بيقدم تدريب فني للطلبة.':'البرنامج بيركز على التدريب العملي في الصناعة.'])}),
+     verification:{supported:[1,2]}});
+   assert.deepEqual(actual.trace.actions[0].entityIds,[p1,p2]);
+   assert.deepEqual(actual.trace.actions[0].retrieval.map(x=>x.filters.initiative_id),[p1,p2]);
+   assert.equal(actual.data.sources.length,2);
+ }
+});
+test('new eligibility paraphrases do not bypass scoped verification via lexical overlap',()=>{
+ const t=tracks.find(x=>x.code==='I017');
+ const packed=packEvidence(trackFacts(t,'eligibility'),{query:'Who may apply',tool:'get_eligibility'});
+ const v=validateClaims({claims:[[packed[0].id,'Applicants must be graduates in engineering, computer science, statistics, mathematics, computing, informatics, artificial intelligence, or data science.']]},
+   packed,{tool:'get_eligibility',lang:'en'});
+ assert.equal(v.accepted.length,0);
+ assert.equal(v.pending.length,1);
+});

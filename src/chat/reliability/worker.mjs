@@ -10,7 +10,7 @@ import {emailsIn,generationMessages,rankCatalogEvidence,selectEvidence,packEvide
 
 import {institutionalReply,programDuration} from './institutional.mjs';
 
-export const VERSION='reliability-v1.6';
+export const VERSION='reliability-v1.6.1';
 const HOST='rag-confidence-experiment.nti-demo-source2.pages.dev';
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const CONTACT='https://www.nti.sci.eg/contact_us.html';
@@ -34,6 +34,7 @@ const statusGuard=q=>/\b(?:when (?:does|do|will|can)|next intake|deadline|accept
 const simpleTrackStatus=q=>exactTracks(q).length&&/\b(?:open|closed|available)\b|مفتوح|مغلق|مقفول|متاح/u.test(withoutNames(q));
 const applicantGuard=q=>/\b(?:eligib\w*|qualify|previous scholarship|second scholarship|can i apply|who can apply|requirements|conscription|military service)\b|شروط|ينفع اقدم|اقدر اقدم|منحه (?:تانيه|ثانيه)|منحه من قبل|خريج|طلبه|طلاب|(?:^| )(?:جيش|تجنيد|الخدمه العسكريه)(?: |$)/u.test(normalization(q));
 const catalogGuard=q=>/\b(?:tracks?|courses?|programs?|catalog)\b|تراك(?:ات)?|مسار(?:ات)?|برامج|كورس(?:ات)?|الدورات/u.test(normalization(q));
+const comparisonIntent=q=>/\b(?:compare|vs|versus|difference between)\b|الفرق بين|قارن|مقارنه بين/u.test(normalization(q));
 const compound=q=>/\b(?:and|or|versus|vs)\b|(?:^| )او(?: |$)/u.test(withoutNames(q))||(q.match(/[؟?]/gu)?.length??0)>1;
 const durationTerms=/\b(?:duration|how long|how many hours)\b|مده|مدته|مدتها|مدتهم|كام ساعه|قد ايه التدريب/u;
 const prereqTerms=/\b(?:prerequisites?|required skills|prior knowledge|prior experience)\b|متطلبات فنيه|مهارات مطلوبه قبل|خلفيه مطلوبه/u;
@@ -254,6 +255,13 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     trace.understanding=plan?'validated':trace.understandingFailure??'invalid_or_missing';
     path=directTrackEvidence.length?'track_field':plan?'semantic':'fallback';
     let actions=plan?.actions??fallbackActions(q,state,browseTrack);
+    // A comparison is a catalog operation over its explicitly named entities.
+    // Keep both scopes even if a semantic plan omits one of them.
+    if(knownPrograms.length>1&&knownPrograms.length<=MAX_ACTIONS&&comparisonIntent(q)&&!statusGuard(q)
+       &&actions.every(a=>['compare_tracks','search_knowledge','search_catalog','get_eligibility','get_track_details'].includes(a.tool))){
+      actions=[{...actions[0],tool:'compare_tracks',ids:knownPrograms.map(p=>p.id),
+        query:plan&&actions.length===1&&actions[0].query!==q?actions[0].query:'program objectives training audience eligibility duration delivery format'}];
+    }
     // Sensitive questions cannot be rerouted around scoped tools by a malformed or poorly classified plan.
     if(!compound(q)&&!actions.some(a=>a.tool==='get_registration_status')&&(statusGuard(q)||simpleTrackStatus(q))){
       actions=[{tool:'get_registration_status',query:q,ids:[],followUp:actions.some(a=>a.followUp)}];
