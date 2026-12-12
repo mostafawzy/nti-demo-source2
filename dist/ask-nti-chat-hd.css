@@ -97,3 +97,5 @@
 .nti-chat-preview .nti-chat-track-list a,.nti-chat-preview .nti-chat-track-list a:hover,.nti-chat-preview .nti-chat-track-list a:focus-visible{color:#075599;font-weight:600;text-decoration:none}
 .nti-chat-preview .nti-chat-track-list a:hover{color:#053a68}
 .nti-chat-preview .nti-chat-track-list a:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:2px}
+
+#nti-chat-preview .nti-chat-inline-track { color: #0c4c7d; font-weight: 600; text-decoration: none; }

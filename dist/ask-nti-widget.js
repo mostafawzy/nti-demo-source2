@@ -64,7 +64,19 @@
   });
   if (new URLSearchParams(location.search).get('ask') === 'open') toggle(true);
 
-  function format(container, text) {
+  function format(container, text, sources = []) {
+    const used = new Set();
+    const titles = new Map();
+    for (const source of sources) {
+      const url = sourceUrl(source?.url);
+      const title = source?.inline_title;
+      if (typeof title !== "string" || !title || !url || !/^#track-[1-9]\d*$/.test(url.hash)) continue;
+      const key = title.toLowerCase();
+      titles.set(key, titles.has(key) && titles.get(key)?.href !== url.href ? null : url);
+    }
+    const escape = s => s.replace(/[.*+?^{}()|[\]\\]/g, '\\$&');
+    const names = [...titles].filter(([,url])=>url).map(([title])=>title).sort((a,b)=>b.length-a.length);
+    const inline = names.length ? new RegExp("(?<![\\p{L}\\p{N}])(?:" + names.map(escape).join("|") + ")(?![\\p{L}\\p{N}])","giu") : null;
     container.replaceChildren();
     let list;
     for (const line of text.split('\n').map(line => line.trim()).filter(Boolean)) {
@@ -77,13 +89,28 @@
       }
       const node = document.createElement(item ? 'li' : 'p');
       node.dir = 'auto';
-      node.textContent = (item ? item[3] : line.replace(/^#{1,6}\s+/, '')).replace(/\*\*([^*]+)\*\*/g, '$1');
+      const rendered = (item ? item[3] : line.replace(/^#{1,6}\s+/, '')).replace(/\*\*([^*]+)\*\*/g, '$1');
+      let offset = 0;
+      if (inline) for (const hit of rendered.matchAll(inline)) {
+        const url = titles.get(hit[0].toLowerCase());
+        if (!url) continue;
+        node.append(document.createTextNode(rendered.slice(offset,hit.index)));
+        const link = document.createElement('a');
+        link.href = url.href;
+        link.className = 'nti-chat-inline-track';
+        link.textContent = hit[0];
+        node.append(link);
+        used.add(url.href);
+        offset = hit.index + hit[0].length;
+      }
+      node.append(document.createTextNode(rendered.slice(offset)));
       if (item) list.append(node);
       else {
         list = null;
         container.append(node);
       }
     }
+    return used;
   }
 
 
@@ -146,7 +173,7 @@
       const reply = document.createElement('div');
       reply.className = 'nti-chat-reply';
       const inlineTrackLinks = renderTrackList(reply, turn.trackList);
-      if (!inlineTrackLinks) format(reply, turn.answer || '');
+      const usedLinks = inlineTrackLinks ? new Set() : format(reply, turn.answer || '', turn.sources);
       if (active && index === turns.length - 1 && !turn.answer) {
         reply.classList.add('nti-chat-typing');
         reply.setAttribute('aria-label', 'Ask NTI is typing');
@@ -156,7 +183,7 @@
           reply.append(indicator);
         }
       }
-      const inlineUrls=inlineTrackLinks?new Set(turn.trackList.groups.flatMap(g=>g.tracks.map(t=>sourceUrl(t.url)?.href))):new Set();
+      const inlineUrls=inlineTrackLinks?new Set(turn.trackList.groups.flatMap(g=>g.tracks.map(t=>sourceUrl(t.url)?.href))):usedLinks;
       if (turn.sources?.length) {
         const links = document.createElement('ul');
         links.className = 'nti-chat-source-links';

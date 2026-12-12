@@ -25,13 +25,13 @@ export default {
       }})
       .on('head', {element(element) {
         element.append('<link rel="icon" type="image/png" sizes="32x32" href="/nti-favicon.png">', {html: true});
-        element.append('<link rel="stylesheet" href="/ask-nti-chat-hd.css?v=3">', {html: true});
+        element.append('<link rel="stylesheet" href="/ask-nti-chat-hd.css?v=4">', {html: true});
       }})
       .on('script[src^="/demo-accessibility.js"]', {element(element) {
         element.setAttribute('src', '/demo-accessibility.js?v=8');
       }})
       .on('body', {element(element) {
-        element.append(widget + '<script src="/ask-nti-widget.js?v=11" defer></script>', {html: true});
+        element.append(widget + '<script src="/ask-nti-widget.js?v=12" defer></script>', {html: true});
       }})
       .transform(response);
   }

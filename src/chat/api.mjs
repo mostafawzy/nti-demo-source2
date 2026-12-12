@@ -112,7 +112,7 @@ export async function ask(request, {retrieve, generate, routes}) {
   return generateReply(request, generate, buildMessages(question, chunks), sources, named?.id, track && content ? 230 : 420);
 }
 
-function socialReply(question) {
+export function socialReply(question) {
   const text = question.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/[^\p{L}\s]+/gu, ' ').replace(/\s+/g, ' ').trim();
   const arabic = /[\p{Script=Arabic}]/u.test(text);
   const howAreYou = /^(?:(?:hi|hello|hey|اهلا|مرحبا|السلام عليكم) )?(?:how are (?:you|u)|how are you doing|how s it going|ازيك|عامل ايه|عامله ايه|اخبارك ايه|كيف حالك)$/u.test(text);
