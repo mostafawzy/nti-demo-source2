@@ -106,16 +106,24 @@ function roleEvidence(hit,role){
     if(!inside)continue;
     const line=raw.trim().replace(/^(?:[-*+•]|\d+\.)[\s•]*/u,'').replaceAll('**','');
     if(!line||line.length>250||/registration|التسجيل|التقديم/i.test(line))continue;
-    const title=line.split(/[:：–]/u)[0].trim();
+    const [head,...detail]=line.split(/[:：–]/u);
+    const title=head.trim().replace(/[.،؛]+$/u,'');
     if(title.split(/\s+/).length>12)continue;
     const key=roleWords(title);
     if(!(' '+key+' ').includes(' '+role+' '))continue;
-    const weight=key===role?2:1;
+    const weight=(key===role?2:1)+(detail.join(' ').trim().split(/\s+/u).length>=5?3:0);
     if(!best||weight>best.weight)best={title,weight};
   }
   return best;
 }
 const trackIndex=new Map(tracks.map(t=>[t.url,t]));
+const titleRoleOverlap=(title,role)=>{
+  const titleTokens=new Set(roleWords(title)
+    .replace(/\bengineering\b/g,'engineer').replace(/\bdevelopment\b/g,'developer')
+    .replace(/\banalysis\b/g,'analyst').replace(/\badministration\b/g,'administrator').split(' '));
+  const words=role.split(' ');
+  return 4*words.filter(w=>titleTokens.has(w)).length/words.length;
+};
 export function careerEvidenceReply(question,ar,resolve,hits){
   const role=requestedRole(question);
   if(!role)return null;
@@ -129,10 +137,10 @@ export function careerEvidenceReply(question,ar,resolve,hits){
     if(!track||wanted.length&&!wanted.includes(track.program.id))continue;
     const url=resolve(track.url);
     if(!url)continue;
-    const base={track,proof,url};
+    const base={track,proof,url,rank:proof.weight+titleRoleOverlap(track.title,role.key)};
     if(!chosen.has(track.id)||proof.weight>chosen.get(track.id).proof.weight)chosen.set(track.id,base);
   }
-  const entries=[...chosen.values()].sort((a,b)=>b.proof.weight-a.proof.weight).slice(0,4);
+  const entries=[...chosen.values()].sort((a,b)=>b.rank-a.rank||a.track.title.localeCompare(b.track.title,'en')).slice(0,4);
   if(!entries.length)return null;
   const groups=[];
   for(const {track,proof,url} of entries){

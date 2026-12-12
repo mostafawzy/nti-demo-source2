@@ -11,7 +11,7 @@ import packed from './payload-metadata.mjs';
 const HOST='rag-confidence-experiment.nti-demo-source2.pages.dev';
 const PIPELINE='nti-team-rag-hybrid-e02';
 const HYBRID_GENERATION_MIN_SCORE=0;
-const PRESENTATION='semantic-v5';
+const PRESENTATION='semantic-v5.1';
 const CONTACT_URL='https://www.nti.sci.eg/contact_us.html';
 const CORPUS='nti-main-v1:corpus';
 const CORPUS_SHA='c8d5c1929eccfeea3a3d7e7ea41de7f07c0bb8962cd078fb482e8e8544139a10';
