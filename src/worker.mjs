@@ -1,32 +1,17 @@
 import site, {routes} from './site.mjs';
 import widget from './widget.mjs';
-import corpusJsonl from './chuncks.jsonl';
-import {ask} from './chat/api.mjs';
-import {createLexicalRetriever} from './chat/providers/lexical.mjs';
-import {askTeamRag, usesTeamRag} from './chat/providers/team-rag.mjs';
-import {previewLogin, previewStatus} from './chat/providers/preview-access.mjs';
-import {generateWithGemma} from './chat/providers/workers-ai.mjs';
-
-const corpus = corpusJsonl.trimEnd().split('\n').map(line => JSON.parse(line));
-const retrieve = createLexicalRetriever(corpus);
+import {baselineAsk, baselineStatus} from './chat/baseline/cloudflare.mjs';
 
 export default {
   async fetch(request, env) {
     const {pathname} = new URL(request.url);
-    if (pathname === '/private-preview-login') return previewLogin(request, env);
+    if (pathname === '/private-preview-login') return new Response('Not found', {status:404});
     if (pathname === '/private-preview-seed') return new Response('Not found', {status:404});
-    if (pathname === '/preview-status') return previewStatus(request, env);
+    if (pathname === '/preview-status') return baselineStatus(request, env);
     if (pathname === '/nti-favicon.png') {
       return env.ASSETS.fetch(request);
     }
-    if (pathname === '/api/ask') {
-      if (usesTeamRag(request, env)) return askTeamRag(request, env, routes);
-      return ask(request, {
-        routes,
-        retrieve,
-        generate: options => generateWithGemma(env.AI, options)
-      });
-    }
+    if (pathname === '/api/ask') return baselineAsk(request, env, routes);
     const response = await site.fetch(request, env);
     if (request.method !== 'GET' || !response.ok || !response.headers.get('content-type')?.includes('text/html')) {
       return response;
