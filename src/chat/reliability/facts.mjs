@@ -31,7 +31,7 @@ export function registrationFact(e){
 }
 export function registration(entities,ar){
   const facts=(entities.length?entities:programList).map(registrationFact);
-  const scoped=entities.length?entities.map(label).join(ar?'، ':', '):'';
+  const scoped=entities.length?entities.map(e=>isTrack(e)&&entities.length>1?label(e)+' ('+label(e.program)+')':label(e)).join(ar?'، ':', '):'';
   return {answer:ar
       ? (scoped?'حالة التقديم الحالية لـ '+scoped+' غير مؤكدة.':'ما عنديش تأكيد حديث بوجود تقديم مفتوح. ده مش معناه إن كل البرامج مقفولة.')
       : (scoped?'Current registration for '+scoped+' is unconfirmed.':'I can’t verify any open applications right now. That does not mean every program is closed.'),

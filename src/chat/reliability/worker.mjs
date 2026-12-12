@@ -3,12 +3,13 @@ import {entity,programList,portalList,tracks} from '../semantic/entities.mjs';
 import {applicantEligibility} from '../track-eligibility.mjs';
 import {catalogProgramIds,catalogScope,catalogSubjectReply} from '../catalog-search.mjs';
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
+import {careerEvidenceReply} from '../baseline/preview-evidence.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
 import {callModel,literalTracks,parseState,plannerMessages,redact,selectEntities,validateUnderstanding} from './understanding.mjs';
 import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,official,registration,shortTrack} from './facts.mjs';
 import {emailsIn,generationMessages,rankCatalogEvidence,selectEvidence,serviceEvidence,validateClaims} from './evidence.mjs';
 
-export const VERSION='reliability-v1.1';
+export const VERSION='reliability-v1.2';
 const HOST='rag-confidence-experiment.nti-demo-source2.pages.dev';
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const CONTACT='https://www.nti.sci.eg/contact_us.html';
@@ -22,11 +23,17 @@ const normalization=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[\
   .replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const exactPrograms=q=>catalogProgramIds(q).map(entity).filter(isProgram);
 const exactTracks=literalTracks;
-const statusGuard=q=>/\b(?:when (?:does|do|will|can)|next intake|deadline|accepting applications|registration status|still open|open for enrollment|open now|currently (?:open|closed))\b|(?:مفتوحه?|مقفوله?|مغلقه?|ميعاد|موعد|هتفتح|هيفتح|هتتفتح)(?:\s|$)|(?:التسجيل|التقديم).*?(?:امتي|متى|دلوقتي|حاليا)|(?:امتي|متى).*?(?:التقديم|التسجيل)/iu.test(normalization(q));
-const simpleTrackStatus=q=>exactTracks(q).length&&/\b(?:open|closed|available)\b|مفتوح|مغلق|مقفول|متاح/u.test(normalization(q));
+const withoutNames=q=>{
+  const phrases=exactTracks(q).flatMap(t=>[t.title,t.code]).filter(Boolean).map(normalization).sort((a,b)=>b.length-a.length);
+  let text=' '+normalization(catalogScope(q).text)+' ';
+  for(const part of phrases)text=text.replaceAll(' '+part+' ',' ');
+  return text.trim();
+};
+const statusGuard=q=>/\b(?:when (?:does|do|will|can)|next intake|deadline|accepting applications|registration status|still open|open for enrollment|open now|currently (?:open|closed))\b|(?:مفتوحه?|مقفوله?|مغلقه?|ميعاد|موعد|هتفتح|هيفتح|هتتفتح)(?:\s|$)|(?:التسجيل|التقديم).*?(?:امتي|متى|دلوقتي|حاليا)|(?:امتي|متى).*?(?:التقديم|التسجيل)/iu.test(withoutNames(q));
+const simpleTrackStatus=q=>exactTracks(q).length&&/\b(?:open|closed|available)\b|مفتوح|مغلق|مقفول|متاح/u.test(withoutNames(q));
 const applicantGuard=q=>/\b(?:eligib\w*|qualify|previous scholarship|second scholarship|can i apply|who can apply|requirements)\b|شروط|ينفع اقدم|اقدر اقدم|منحه (?:تانيه|ثانيه)|منحه من قبل|خريج|طلبه|طلاب/u.test(normalization(q));
-const catalogGuard=q=>/\b(?:tracks?|courses?|programs?|catalog)\b|تراكات|مسارات|برامج|كورسات|الدورات/u.test(normalization(q));
-const compound=q=>/\b(?:and|or|versus|vs)\b|(?:^| )او(?: |$)|[؟?].*\p{L}/u.test(normalization(q))||/[؟?].*\p{L}/u.test(q);
+const catalogGuard=q=>/\b(?:tracks?|courses?|programs?|catalog)\b|تراك(?:ات)?|مسار(?:ات)?|برامج|كورس(?:ات)?|الدورات/u.test(normalization(q));
+const compound=q=>/\b(?:and|or|versus|vs)\b|(?:^| )او(?: |$)/u.test(withoutNames(q))||(q.match(/[؟?]/gu)?.length??0)>1;
 const clarification=(ar,entities=[],tool='clarify',input='')=>({
   answer:entities.length
     ?textFor(ar,'تقصد أنهي اختيار: '+entities.map(e=>label(e.program??e)).join('، ')+'؟','Which do you mean: '+entities.map(e=>label(e.program??e)).join(', ')+'?')
@@ -56,6 +63,11 @@ async function readBody(request){
   try{return {body:JSON.parse(text+decoder.decode())};}catch{return {status:400};}
 }
 
+function applicationDirectory(ar,resolve){
+  const list=listCatalog([],ar,resolve);
+  return {...list,answer:textFor(ar,'اختار البرنامج اللي يناسبك عشان تشوف صفحة التقديم وشروطه.','Choose a program to see its application information and requirements.'),
+    sources:programList.map(p=>({title:label(p),url:official(p.registration??p.overview??p.catalog)}))};
+}
 function exactFast(question,ar,resolve){
   // Genuinely closed-world operations only; do not preempt multi-intent or semantic lookup.
   const q=normalization(question);
@@ -70,8 +82,10 @@ function exactFast(question,ar,resolve){
   }
   const programs=exactPrograms(question);
   const named=exactTracks(question).filter(t=>!programs.length||programs.some(p=>t.program.id===p.id));
+  const remainder=withoutNames(question);
   if(named.length===1&&!compound(question)&&!applicantGuard(question)&&!statusGuard(question)&&
-      /\b(?:official|link|page|website)\b|لينك|رابط|الصفحه الرسميه|التفاصيل الرسميه/u.test(q)&&
+      (/\b(?:official|link|page|website)\b|لينك|رابط|الصفحه الرسميه|التفاصيل الرسميه/u.test(remainder)||
+       /^(?:هل )?(?:ده|دا) (?:تراك|مسار|كورس)(?: عند (?:المعهد|nti))?(?: في)?$/u.test(remainder))&&
       !/\b(?:fees?|duration|cost|hours?|requirement|curriculum|content|start|enrollment)\b|رسوم|سعر|مده|محتوي|مواعيد/u.test(q)){
     const t=named[0];
     return {tool:'get_track_details',entities:[t],reply:{answer:shortTrack(t)+' · '+label(t.program),sources:[{title:shortTrack(t),url:resolve(t.url)}],selection:t.id,refused:false}};
@@ -80,6 +94,9 @@ function exactFast(question,ar,resolve){
     const place=lookupLocation(question,ar,resolve);
     if(place)return {tool:'find_location',reply:place.reply,evidenceId:place.fact.id};
   }
+  if(!programs.length&&!named.length&&!compound(question)&&
+      /^(?:(?:how (?:do|can) i|i want to) apply(?: (?:at|to|for)(?: the)? (?:nti|institute|training))?|(?:(?:انا )?(?:عايز|عاوزه|عايزه|عاوز|اريد|محتاج)|ازاي) (?:اقدم|التقديم)(?: (?:في|ف|ل|على) (?:ال )?(?:المعهد|nti))?)$/u.test(q))
+    return {tool:'get_application_steps',reply:applicationDirectory(ar,resolve)};
   if(catalogGuard(question)&&!compound(question)&&!applicantGuard(question)&&!statusGuard(question)){
     const tokens=q.split(' ');
     const names=normalization(catalogScope(question).text).split(' ');
@@ -254,9 +271,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             'Start on the official '+label(p)+' page for requirements and how to apply. Current availability is unconfirmed.'),sources,refused:false,selection:p.id};
         }else if(scope.length>1)reply=clarification(ar,scope);
         else{
-          const list=listCatalog([],ar,resolve);
-          reply={...list,answer:textFor(ar,'اختار البرنامج اللي يناسبك، وبعدها أقدر أوصلك لصفحة التقديم وشروط المسار.','Choose a program and I can take you to its application page and track requirements.'),
-            sources:programList.map(p=>({title:label(p),url:official(p.registration??p.overview??p.catalog)}))};
+          reply=applicationDirectory(ar,resolve);
         }
       }else if(tool==='compare_tracks'&&targets.length>=2&&targets.every(isProgram)){
         // Published program summaries, not a claim about all of an initiative’s tracks.
@@ -276,6 +291,12 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           diag.outcome='missing_bindings';result.push({reply:missing(ar,'temporary_system_failure')});continue;
         }
         r??=await getRetriever(env);
+        const careerCandidate=(!targets.length&&!applicantGuard(q)&&!statusGuard(q)&&actions.length===1&&
+          ['search_catalog','search_knowledge'].includes(tool))?careerEvidenceReply(q,ar,resolve,r.payloads,{roleOverride:action.careerGoal}):null;
+        if(careerCandidate){
+          diag.outcome='supported_job_profile_matches';diag.ms=Math.round(performance.now()-t);
+          result.push({reply:careerCandidate});continue;
+        }
         const comparison=tool==='compare_tracks';
         const retrievalQuery=action.query||q;
         const topic=action.topic||retrievalQuery;

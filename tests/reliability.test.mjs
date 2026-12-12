@@ -227,3 +227,40 @@ test('field recommendation plus applicant background does not exclude an entire 
  assert.match(data.trackList.note,/أهليتك مش مؤكدة/);
  assert.doesNotMatch(data.answer,/لا توجد مسارات|غير مؤهل/);
 });
+
+test('words inside a verified catalog title are not inferred as user intents',async()=>{
+ const cctv=await ask({question:'Take me to the official Closed Circuit Television (CCTV) track page in Creativa'},{bindings:{}});
+ assert.equal(cctv.data.disposition,'supported');
+ assert.match(cctv.data.sources[0].url,/#track-8006$/);
+ const grc=await ask({question:'Take me to the official Governance, Risk, and Compliance (GRC) Analyst (S012) track page in HireReady'},{bindings:{}});
+ assert.equal(grc.data.disposition,'supported');
+ assert.match(grc.data.sources[0].url,/#track-5212$/);
+});
+test('exact existence request answers identity, not assumed registration',async()=>{
+ const {data,trace}=await ask({question:'ده تراك عند المعهد؟ Core Data Network Infrastructure (N002) في هاير ريدي'},{bindings:{}});
+ assert.equal(data.disposition,'supported');
+ assert.match(data.answer,/N002/);
+ assert.equal(trace.calls.understanding,0);
+});
+test('unscoped explicit application request gives official program paths, without admission claims',async()=>{
+ const {data,trace}=await ask({question:'عايزه اقدم ف ال nti'},{bindings:{}});
+ assert.equal(data.sources.length,programList.length);
+ assert.ok(data.choices.length);
+ assert.equal(trace.calls.understanding,0);
+});
+
+test('singular track lookup and topic connector variants reuse generic catalog ranking',async()=>{
+ const dev=await ask({question:'تراك devops'},{bindings:{}});
+ assert.ok(dev.data.trackList.groups.flatMap(g=>g.tracks).some(t=>t.title==='DevOps Engineer'));
+ const ai=await ask({question:'عايز تراكات ليها علاقة بالذكاء الاصطناعي'},{bindings:{}});
+ assert.ok(ai.data.trackList.groups.length>1);
+});
+
+test('directly stated career goal uses named job-profile evidence from the pinned corpus',async()=>{
+ const {data,trace}=await ask({question:'ايه التراكات المناسبة لحد عايز يشتغل Data Engineer؟'},{
+  plans:plan('search_knowledge',{query:'data engineer career'}),rr:r
+ });
+ assert.match(data.answer,/DataOps Engineering/);
+ assert.match(data.answer,/Big Data Engineering/);
+ assert.equal(trace.calls.generation,0);
+});

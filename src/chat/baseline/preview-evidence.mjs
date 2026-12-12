@@ -80,9 +80,9 @@ export function programEvidenceReply(question,ar,resolve){
   return null;
 }
 
-const careerIntent=/\b(?:career|recommend\w*|work as|become|train as|job as|prepare me for)\b|اشتغل|ابقي|وظيفه|مسار مهني|ترشح|تنصح/u;
+const careerIntent=/\b(?:career|recommend\w*|work as|become|train as|job as|prepare me for)\b|[اي]شتغل|ابقي|وظيفه|مسار مهني|ترشح|تنصح/u;
 const rolePatterns=[
-  /(?:\b(?:work as|become|train as|job as|prepare me for)\s+(?:an?\s+)?|(?:اشتغل|ابقي|وظيفه)\s+(?:ك\s*)?)([\p{Script=Latin}][\p{Script=Latin}0-9+#-]*(?:\s+[\p{Script=Latin}0-9+#-]+){0,4})/iu,
+  /(?:\b(?:work as|become|train as|job as|prepare me for)\s+(?:an?\s+)?|(?:[اي]شتغل|ابقي|وظيفه)\s+(?:ك\s*)?)([\p{Script=Latin}][\p{Script=Latin}0-9+#-]*(?:\s+[\p{Script=Latin}0-9+#-]+){0,4})/iu,
   /(?:\b(?:for a career in|for a job in)\s+)([\p{Script=Latin}][\p{Script=Latin}0-9+#-]*(?:\s+[\p{Script=Latin}0-9+#-]+){0,4})/iu
 ];
 const roleWords=s=>compact(s).replace(/\b(?:engineers|developers|analysts|architects|administrators|specialists|scientists)\b/g,w=>w.slice(0,-1));
@@ -124,8 +124,9 @@ const titleRoleOverlap=(title,role)=>{
   const words=role.split(' ');
   return 4*words.filter(w=>titleTokens.has(w)).length/words.length;
 };
-export function careerEvidenceReply(question,ar,resolve,hits){
-  const role=requestedRole(question);
+export function careerEvidenceReply(question,ar,resolve,hits,{roleOverride}={}){
+  const key=typeof roleOverride==='string'?roleWords(roleOverride):'';
+  const role=key&&key.split(' ').length>=2&&key.split(' ').length<=7?{key}:requestedRole(question);
   if(!role)return null;
   const wanted=mentionedCoursePrograms(question);
   const chosen=new Map();
@@ -156,3 +157,4 @@ export function careerEvidenceReply(question,ar,resolve,hits){
   return {answer:[intro,...groups.map(x=>format(x.name,x.tracks.map(t=>t.title))),note].join('\n\n'),
     trackList:{intro,groups,note},sources:entries.map(e=>({title:e.track.title,url:e.url})),selection:'',refused:false};
 }
+
