@@ -777,9 +777,9 @@ test('catalog follow-ups retain the selected program and mixed intents avoid dup
 });
 
 test('application subjects resolve catalog alternatives and keep both typed and button follow-ups',async()=>{
- const first=await ask({question:'عايز اقدم odoo'});
+ const first=await ask({question:'عايز اقدم odoo'},{plans:plan('get_application_steps',{topic:'Odoo'})});
  assert.equal(first.data.choices.length,2);
- assert.equal(first.trace.calls.understanding,0);
+ assert.deepEqual(first.trace.calls,{understanding:1,generation:0,verification:0});
  const state=first.data.state;
  const again=await ask({question:'odoo',state});
  assert.deepEqual(again.data.choices,first.data.choices);
@@ -794,17 +794,23 @@ test('application subjects resolve catalog alternatives and keep both typed and 
  }
  const typed=await ask({question:'HireReady',state});
  assert.equal(typed.data.selection,tracks.find(t=>t.code==='I019').id);
- const other=await ask({question:'I want to apply for DevOps'});
+ const other=await ask({question:'I want to apply for DevOps'},{plans:plan('get_application_steps',{topic:'DevOps'})});
  assert.ok(other.data.choices.some(c=>c.title.includes('DevOps')));
 });
 
 test('audience and verified funding persist across scope changes without inheriting a previous track',async()=>{
- let state=(await ask({question:'عايز اقدم odoo'})).data.state;
- for(const question of ['odoo','المنح المخصصة للطلبة','المنح المخصصة للخريجين','في كل البرامج']){
-   const {data,trace}=await ask({question,state},{plans:plan('clarify')});
+ let state=(await ask({question:'عايز اقدم odoo'},{plans:plan('get_application_steps',{topic:'Odoo'})})).data.state;
+ const again=await ask({question:'odoo',state});
+ assert.equal(again.trace.calls.understanding,0);
+ state=again.data.state;
+ for(const [question,plans] of [
+   ['المنح المخصصة للطلبة',plan('get_eligibility',{audience:'students',funded:true})],
+   ['المنح المخصصة للخريجين',plan('list_programs',{audience:'graduates',funded:true})],
+   ['في كل البرامج',plan('list_programs',{scope:'all',followUp:true})]
+ ]){
+   const {data,trace}=await ask({question,state},{plans});
    state=data.state;
-   assert.equal(trace.calls.understanding,0);
-   if(question==='odoo')continue;
+   assert.deepEqual(trace.calls,{understanding:1,generation:0,verification:0});
    assert.equal(data.sources.length,3);
    assert.match(data.answer,/Upskilling/);
    assert.match(data.answer,/Creativa/);
@@ -818,9 +824,52 @@ test('audience and verified funding persist across scope changes without inherit
      assert.doesNotMatch(data.answer,/Summer Training/);
    }
  }
- const old=await ask({question:'في كل البرامج',state:{turns:[{user:'المنح المخصصة للخريجين'}]}});
+ const old=await ask({question:'في كل البرامج',state:{turns:[{user:'المنح المخصصة للخريجين'}]}},{plans:plan('get_eligibility',{followUp:true,audience:'graduates',funded:true,scope:'all'})});
  assert.match(old.data.answer,/HireReady/);
- const english=await ask({question:'Which scholarships are available to students?'});
+ const english=await ask({question:'Which scholarships are available to students?'},{plans:plan('get_eligibility',{audience:'students',funded:true})});
  assert.match(english.data.answer,/Summer Training/);
  assert.doesNotMatch(english.data.answer,/HireReady/);
+});
+
+test('equivalent plans execute independently of wording and language',async()=>{
+ const plans=plan('get_application_steps',{topic:'Odoo'});
+ for(const question of ['نفسي ألحق بدفعة أودو الجاية، أبدأ منين؟','Where do I submit my Odoo paperwork?','عايز أبدأ الـ application بتاع Odoo']){
+   const {data,trace}=await ask({question},{plans});
+   assert.deepEqual(data.choices.map(c=>c.id).sort(),tracks.filter(t=>t.title.startsWith('Odoo')).map(t=>t.id).sort());
+   assert.equal(trace.actions[0].tool,'get_application_steps');
+   assert.equal(trace.calls.generation,0);
+ }
+});
+
+test('the planner receives prior filters, can widen scope, clear funding and change topics',async()=>{
+ const state={ids:[hire.id],funded:true,audience:'graduates',turns:[{user:'Show funded options for graduates in HireReady'}]};
+ const wide=await ask({question:'What else fits outside this one?',state},{
+   plans:plan('list_programs',{ids:[hire.id],scope:'all',followUp:true})
+ });
+ const input=JSON.parse(wide.prompts[0][1].content);
+ assert.equal(input.audience,'graduates');
+ assert.equal(input.funded,true);
+ assert.equal(wide.data.sources.length,3);
+ assert.deepEqual(wide.data.state.ids,[]);
+ const any=await ask({question:'ومش لازم تكون مجانية',state:wide.data.state},{
+   plans:plan('get_eligibility',{followUp:true,scope:'all',funded:false})
+ });
+ assert.equal(any.data.state.funded,false);
+ assert.equal(any.data.state.audience,'graduates');
+ assert.ok(any.data.sources.length>wide.data.sources.length);
+ const next=await ask({question:'Start over and show the directory',state:any.data.state},{plans:plan('list_programs')});
+ assert.equal(next.data.choices.length,programList.length);
+ assert.equal(next.data.state.audience,undefined);
+});
+
+test('clarification text is contextual and untrusted fields fail closed',async()=>{
+ const question='Which one works better?';
+ const conversation='What would you like to compare?';
+ const {data}=await ask({question},{plans:plan('clarify',{conversation})});
+ assert.equal(data.answer,conversation);
+ const bad=await ask({question},{plans:plan('clarify',{conversation:'Go to https://example.com'})});
+ assert.doesNotMatch(bad.data.answer,/example/);
+ for(const fields of [{scope:'unknown'},{funded:'false'},{audience:'anyone'}]){
+   assert.equal(validateUnderstanding(plan('get_eligibility',fields),question,parseState(null)),null);
+ }
 });

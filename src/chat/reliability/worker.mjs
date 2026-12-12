@@ -112,7 +112,7 @@ function exactFast(route,ar,resolve,state){
       /^(?:(?:how (?:do|can) i|i want to) apply(?: (?:at|to|for)(?: the)? (?:nti|institute|training))?|(?:(?:انا )?(?:عايز|عاوزه|عايزه|عاوز|اريد|محتاج)|ازاي) (?:اقدم|التقديم)(?: (?:في|ف|ل|على) (?:ال )?(?:المعهد|nti))?)$/u.test(q))
     return {tool:'get_application_steps',reply:applicationDirectory(ar,resolve)};
   if(route.compound||route.applicant||route.status)return null;
-  if(route.browse&&programs.length<=1&&!state.pending&&!state.ids.length){
+  if(route.browse&&programs.length<=1&&!state.pending&&!state.ids.length&&!state.audience&&!state.turns.length){
     return {tool:programs.length?'list_program_tracks':'list_programs',reply:listCatalog(programs,ar,resolve),entities:programs};
   }
   // Preserve references to a previously selected program or track for the planner.
@@ -204,18 +204,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     if(browseTrack&&body.control==='track_requirements'){
       path='requirements_control';active=[browseTrack];return finish(eligibility([browseTrack],ar),lang,input);
     }
-    const priorSearch=route.allPrograms&&route.browse&&!state.audience&&prev?analyzeQuestion(prev.user):null;
-    const audience=route.audience??(route.allPrograms&&route.browse?state.audience??priorSearch?.audience:null);
-    if(audience&&(route.audienceOnly||route.allPrograms&&route.browse)&&!route.apply&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.compound&&
-       (route.funded||route.catalog)&&!requirementDimension(route.normalized)){
-      const funded=route.funded||(!route.audience&&(state.funded||priorSearch?.funded===true));
-      const reply=eligibility([],ar,{audience,funded});
-      if(reply){
-        path='audience_catalog';audienceFilter={audience,funded};resetHistory=!!route.audience;
-        trace.actions.push({tool:'get_eligibility',audience,funded});
-        return finish(reply,lang,input,turn.greeted);
-      }
-    }
     const applicationChoice=state.pending==='get_application_steps'&&body.control==='application_steps'&&
       isTrack(selected)&&state.choices.includes(selected.id)?selected:null;
     let applicationTargets=applicationChoice?[applicationChoice]:[];
@@ -223,10 +211,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       applicationTargets=state.choices.map(entity).filter(t=>t?.program?.id===knownPrograms[0].id);
     }
     if(state.pending==='get_application_steps'&&!applicationTargets.length&&(bareTechnical||namedTracks.length&&!route.remainder)){
-      applicationTargets=applicationTracks(route).filter(t=>state.choices.includes(t.id));
-    }
-    if(!applicationTargets.length&&route.apply&&!route.status&&!route.applicant&&!route.compound&&!applicantEligibility(q)){
-      applicationTargets=applicationTracks(route);
+      applicationTargets=applicationTracks(route,q).filter(t=>state.choices.includes(t.id));
     }
     if(applicationTargets.length){
       path='application_catalog';active=applicationTargets;
@@ -287,16 +272,18 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         selection:target.id,refused:false,disposition:'field_not_documented'},lang,input,turn.greeted);
     }
 
-    const institution=!browseTrack&&institutionalReply(q,knownPrograms,ar,resolve,{hadTrack:route.tracks.length>0,allowFunding:!route.status&&!route.applicant});
-    if(institution){
-      path=institution.tool;active=knownPrograms;
-      trace.actions.push({tool:path,entityIds:active.map(e=>e.id),factIds:institution.factIds,outcome:institution.reply.disposition});
-      return finish(institution.reply,lang,input,turn.greeted);
+    // Explicit selections and unambiguous directory operations need no model.
+    // Free text is interpreted before any legacy lookup can consume part of it.
+    const directoryOnly=route.browse&&!state.turns.length&&!state.pending&&!state.audience&&!state.ids.length||
+      trace.keyboardRecovered||route.trackStatus&&namedTracks.length&&!route.compound;
+    if(directoryOnly&&!directTrackEvidence.length&&!browseTrack){
+      const exact=exactFast(route,ar,resolve,state);
+      if(exact)return finishExact(exact);
     }
-    const exact=!directTrackEvidence.length&&!wantedKind&&!browseTrack&&exactFast(route,ar,resolve,state);
-    if(exact){
-      path=exact.tool;active=exact.entities??[];nextTopic=exact.topic??'';pending=exact.reply.disposition==='clarification_required'?exact.tool:null;
-      trace.actions.push({tool:exact.tool,entityIds:active.map(e=>e.id),evidenceId:exact.evidenceId,outcome:exact.reply.disposition??'supported'});
+    function finishExact(exact){
+      path=exact.tool;active=exact.entities??[];nextTopic=exact.topic??'';
+      pending=exact.reply.disposition==='clarification_required'?exact.tool:null;
+      trace.actions.push({tool:path,entityIds:active.map(e=>e.id),evidenceId:exact.evidenceId,factIds:exact.factIds,outcome:exact.reply.disposition??'supported'});
       return finish(exact.reply,lang,input,turn.greeted);
     }
     let plan=directTrackEvidence.length?{topicChange:!previousTracks.some(t=>t.id===target?.id),actions:[
@@ -308,6 +295,17 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     if(!plan&&env.AI?.run)try{plan=validateUnderstanding(await run('understanding',plannerMessages(q,state,route),budgets(q,{targets:knownPrograms,parts:route.compound?2:1}).planner),q,state,route);}
     catch(error){trace.understandingFailure=error.truncated?'output_truncated':'provider_error';}
+    if(!browseTrack&&!directTrackEvidence.length){
+      const single=plan?.actions.length===1?plan.actions[0]:null;
+      if(!plan||single&&['get_funding','get_registration_status','search_catalog'].includes(single.tool)){
+        const institution=institutionalReply(q,knownPrograms,ar,resolve,{hadTrack:route.tracks.length>0,allowFunding:!route.status&&!route.applicant});
+        if(institution&&(!plan||institution.tool===single.tool))return finishExact({...institution,entities:knownPrograms});
+      }
+      if(!plan&&!state.audience&&!wantedKind){
+        const exact=exactFast(route,ar,resolve,state);
+        if(exact)return finishExact(exact);
+      }
+    }
     resetHistory=plan?.topicChange??resetHistory;
     trace.context={pending:state.pending,topicChange:plan?.topicChange??null};
     trace.understanding=plan?'validated':trace.understandingFailure??'invalid_or_missing';
@@ -321,9 +319,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       const independent=actions.length>1&&['search_catalog','search_knowledge','get_track_details','find_official_service','find_location'].includes(action.tool);
       let targets=selectEntities(action,q,state,route);
       if(independent)targets=action.ids.map(entity).filter(Boolean);
-      if(browseTrack&&!route.tracks.length&&!knownPrograms.length&&!['social','out_of_scope'].includes(action.tool))
+      if(action.scope!=='all'&&browseTrack&&!route.tracks.length&&!knownPrograms.length&&!['social','out_of_scope'].includes(action.tool))
         targets=[browseTrack];
-      const offered=action.followUp&&state.pending&&state.choices.length?state.choices.map(entity).filter(Boolean):[];
+      const offered=action.scope!=='all'&&action.followUp&&state.pending&&state.choices.length?state.choices.map(entity).filter(Boolean):[];
       if(offered.length){
         const explicit=targets.filter(isProgram);
         const scoped=state.pending==='get_registration_status'?offered.filter(x=>explicit.some(p=>x.program?.id===p.id)):[];
@@ -347,7 +345,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }else if(tool==='social'||tool==='out_of_scope'){
         reply={answer:action.conversation||(tool==='social'?SOCIAL[lang]:OUT[lang]),sources:[],historyBoundary:true,refused:false,disposition:tool};
       }else if(tool==='clarify')reply=targets.length?clarification(ar,targets):{...clarification(ar),
-        answer:textFor(ar,'ممكن توضّح قصدك؟ ممكن تكتب اسم البرنامج أو التراك لو بتسأل عن حاجة في المعهد.','Could you clarify? If it’s about NTI, a program or track name may help.')};
+        answer:action.conversation||textFor(ar,'ممكن توضّح قصدك؟ ممكن تكتب اسم البرنامج أو التراك لو بتسأل عن حاجة في المعهد.','Could you clarify? If it’s about NTI, a program or track name may help.')};
       else if(tool==='get_funding'){
         const fact=institutionalReply(action.query,scope,ar,resolve,{hadTrack:targets.some(isTrack),onlyFunding:true});
         if(fact){reply=fact.reply;diag.factIds=fact.factIds;}
@@ -379,20 +377,22 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         }
       }else if(tool==='get_eligibility'&&!directTrackEvidence.length){
         const applicant=applicantEligibility(q)??(action.followUp?state.applicant:null);
-        const audience=route.audience??action.audience??(action.followUp?state.audience:null);
-        const funded=route.funded||action.followUp&&state.funded;
+        const {audience,funded}=action;
         if(audience)audienceFilter={audience,funded};
         reply=eligibility(targets,ar,{applicant,audience,funded});
-        const preciseApplicant=applicant||action.audience;
+        const preciseApplicant=applicant||audience;
         const questionIsAboutNonAudienceConstraint=requirementDimension(route.normalized);
         if(questionIsAboutNonAudienceConstraint&&!preciseApplicant){
           reply=targets.length?null:clarification(ar);
         }else if(!reply)reply=clarification(ar);
       }else if(tool==='get_application_steps'){
-        const matches=targets.some(isTrack)?targets.filter(isTrack):applicationTracks(route,action.topic);
+        const matches=targets.some(isTrack)?targets.filter(isTrack):
+          applicationTracks(route,action.topic||action.query).filter(t=>!scope.length||scope.some(p=>p.id===t.program.id));
         if(matches.length){
           targets=matches;reply=applicationReply(matches,ar,resolve);
           if(reply.choices)pending=tool;
+        }else if(action.topic){
+          reply=clarification(ar,scope);
         }else if(scope.length===1){
           const p=scope[0], portal=portalList[p.portal];
           const sources=[{title:label(p),url:official(p.registration??p.overview??p.catalog)}];
@@ -534,7 +534,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         }
         if(shortUnclearCandidate&&reply.refused&&['search_knowledge','search_catalog'].includes(tool)
            &&reply.disposition==='insufficient_evidence'&&!route.status&&!action.followUp&&!targets.length){
-          reply={...clarification(ar),answer:textFor(ar,'ممكن توضّح قصدك؟','Could you clarify what you mean?')};
+          reply={...clarification(ar),answer:action.conversation||textFor(ar,'ممكن توضّح قصدك؟','Could you clarify what you mean?')};
         }
         if(tool==='get_eligibility'&&reply.disposition==='insufficient_evidence'&&targets.length===1){
           const e=targets[0];const verified=official(e.url??e.overview);
