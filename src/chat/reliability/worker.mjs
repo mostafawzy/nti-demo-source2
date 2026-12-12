@@ -8,7 +8,7 @@ import {applicantEligibility} from '../track-eligibility.mjs';
 import {catalogScope,catalogSubjectReply} from '../catalog-search.mjs';
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
-import {callModel,conversationTurns,parseState,plannerMessages,keyboardCandidate,isCasualFarewell,redact,selectEntities,validateUnderstanding} from './understanding.mjs';
+import {discoveryMessages,discoveryPlan,callModel,conversationTurns,parseState,plannerMessages,keyboardCandidate,isCasualFarewell,redact,selectEntities,validateUnderstanding} from './understanding.mjs';
 import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison} from './facts.mjs';
 import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits} from './evidence.mjs';
 
@@ -130,6 +130,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
   const json=(body,status=200)=>Response.json({message_id:id,...body},{status,headers:{
     'cache-control':'no-store','x-nti-pipeline':VERSION,'x-request-id':id,
     'x-nti-model-calls':Object.values(trace.calls).join(','),
+    'x-nti-plan':trace.localPlan??trace.understanding??path,
     'x-nti-compose-bytes':String(trace.composeBytes??0),
     ...(trace.format.find(x=>x.stage==='generation')?.status?{'x-nti-generation-shape':trace.format.find(x=>x.stage==='generation').status}:{}),
     ...(trace.format.find(x=>x.stage==='generation')?.finish?{'x-nti-generation-finish':trace.format.find(x=>x.stage==='generation').finish}:{}),
@@ -293,8 +294,20 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       trace.localPlan='program_comparison';
       plan={topicChange:true,actions:[comparisonAction(route)]};
     }
-    if(!plan&&env.AI?.run)try{plan=validateUnderstanding(await run('understanding',plannerMessages(q,state,route),budgets(q,{targets:knownPrograms,parts:route.compound?2:1}).planner),q,state,route);}
-    catch(error){trace.understandingFailure=error.truncated?'output_truncated':'provider_error';}
+    if(!plan&&env.AI?.run)try{
+      const discovery=route.applicant&&!route.status&&!route.compound&&!browseTrack&&!knownPrograms.length&&
+        !namedTracks.length&&!applicantEligibility(q)&&!requirementDimension(route.normalized);
+      if(discovery){
+        const raw=await run('understanding',discoveryMessages(q,state),128);
+        plan=discoveryPlan(raw,q)??validateUnderstanding(raw,q,state,route);
+        if(plan)trace.localPlan='audience_filter';
+      }
+      if(!plan){
+        const budget=budgets(q,{targets:knownPrograms,parts:route.compound?2:1});
+        const raw=await run('understanding',plannerMessages(q,state,route),budget.planner);
+        plan=validateUnderstanding(raw,q,state,route);
+      }
+    }catch(error){trace.understandingFailure=error.truncated?'output_truncated':'provider_error';}
     if(!browseTrack&&!directTrackEvidence.length){
       const single=plan?.actions.length===1?plan.actions[0]:null;
       if(!plan||single&&['get_funding','get_registration_status','search_catalog'].includes(single.tool)){

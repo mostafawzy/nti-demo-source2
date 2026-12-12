@@ -873,3 +873,18 @@ test('clarification text is contextual and untrusted fields fail closed',async()
    assert.equal(validateUnderstanding(plan('get_eligibility',fields),question,parseState(null)),null);
  }
 });
+
+test('flat provider filters resolve funded audience discovery without generated program names',async()=>{
+ for(const [question,audience] of [['المنح المخصصة للخريجين','graduates'],['منح للطلاب','students']]){
+   const AI={run:async(_,options)=>{
+     assert.match(options.messages[0].content,/catalog filters/);
+     return {response:JSON.stringify({audience,funded:true,followUp:false})};
+   }};
+   const res=await reliabilityAsk(request({question}),{AI},{},{log:()=>{}});
+   const data=await res.json();
+   assert.equal(res.headers.get('x-nti-model-calls'),'1,0,0');
+   assert.equal(data.state.audience,audience);
+   assert.equal(data.sources.length,3);
+   assert.match(data.answer,audience==='graduates'?/HireReady/:/Summer Training/);
+ }
+});
