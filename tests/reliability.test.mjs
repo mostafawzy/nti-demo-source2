@@ -691,3 +691,35 @@ test('duplicate semantic actions are executed once',async()=>{
  assert.equal(r.trace.actions.length,1);
  assert.equal(r.trace.calls.generation,1);
 });
+
+test('technical concepts use one planner response and no NTI retrieval',async()=>{
+ const conversation='An embedding represents related meanings as nearby vectors.';
+ const plans=plan('explain_concept',{conversation});
+ const general=await ask({question:'Explain embeddings in simple terms.'},{plans});
+ assert.equal(general.data.answer,conversation);
+ assert.equal(general.data.disposition,'general_explanation');
+ assert.deepEqual(general.trace.calls,{understanding:1,generation:0,verification:0});
+ assert.equal(general.q.length,0);
+ assert.deepEqual(general.data.sources,[]);
+ const blocked=await ask({question:'What does NTI teach about embeddings?'},{
+   plans:plan('explain_concept',{conversation:'NTI offers guaranteed admission.'}),rr:{retrieve:async()=>result()}
+ });
+ assert.equal(blocked.data.disposition,'insufficient_evidence');
+ assert.doesNotMatch(blocked.data.answer,/guaranteed/);
+ const unsafe=await ask({question:'Explain embeddings.'},{plans:plan('explain_concept',{conversation:'HireReady offers guaranteed admission.'})});
+ assert.equal(unsafe.data.disposition,'clarification_required');
+});
+
+test('separate unrelated conversation, unsupported premises and temporary outages',async()=>{
+ const out=await ask({question:'Write a recipe for pasta.'},{plans:plan('out_of_scope')});
+ assert.equal(out.data.disposition,'out_of_scope');
+ assert.deepEqual(out.data.sources,[]);
+ assert.equal(out.q.length,0);
+ const question='Which scholarship has a course in underwater weaving?';
+ const plans=plan('search_catalog',{entityKind:'training',topic:'underwater weaving'});
+ const none=await ask({question},{plans,rr:{payloads:[],retrieve:async()=>result()}});
+ assert.equal(none.data.disposition,'unsupported_assumption');
+ const down=await ask({question},{plans,rr:{payloads:[],retrieve:async()=>{throw Error('offline')}}});
+ assert.equal(down.data.disposition,'temporary_system_failure');
+ assert.deepEqual(down.data.sources,[]);
+});

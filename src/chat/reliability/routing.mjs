@@ -1,3 +1,4 @@
+import {protectedFact} from './evidence.mjs';
 import {catalogProgramIds,catalogScope} from '../catalog-search.mjs';
 import {entity} from '../semantic/entities.mjs';
 import {literalTracks} from './understanding.mjs';
@@ -39,10 +40,26 @@ export function comparisonAction({programs,q},action){
     query:action?.query&&action.query!==q?action.query:'program objectives training audience eligibility duration delivery format'};
 }
 
+// Conversational text has no evidence. Never use it to answer an institutional request.
+const institutional=/\b(?:nti|institute|our|we|us|tuition|enrol\w*|offers?|certificates?|courses?|tracks?|scholarships?)\b|المعهد|عندنا|بنقدم|التقديم|المنح|الشهادات|التسجيل|تراك|كورس|منحة/iu;
+const unsafe=/[<>@{}]|https?:|www\.|\]\s*\(|(?:javascript|data|mailto):|\b[A-Z]\d{3,5}\b/iu;
+function guardConversation(action,route,state,browseTrack){
+  if(!['explain_concept','social','out_of_scope'].includes(action.tool))return action;
+  const answer=action.conversation??'';
+  const unsafeAnswer=unsafe.test(answer)||/\d{7,}|(?:\w+\.)+(?:com|eg|org|net)\b/iu.test(answer)||protectedFact.test(answer)||institutional.test(answer)||catalogProgramIds(answer).length;
+  if(action.tool!=='explain_concept')return unsafeAnswer?{...action,conversation:''}:action;
+  if(route.status||route.applicant||route.catalog||route.programs.length||route.tracks.length||
+     institutional.test(route.q)||protectedFact.test(route.q)||browseTrack||action.ids.length||
+     action.followUp&&state.ids.length)
+    return {...action,tool:'search_knowledge',query:route.q,conversation:''};
+  if(!answer||unsafeAnswer)return {...action,tool:'clarify',conversation:''};
+  return action;
+}
+
 export function resolveActions(route,plan,{browseTrack,state,field,wantedKind,direct}){
   const {q,status,trackStatus,applicant,compound,compare}=route;
   const ids=browseTrack?[browseTrack.id]:[];
-  const actions=plan?.actions??[{tool:'search_knowledge',ids,query:q,topic:browseTrack?state.topic:''}];
+  const actions=plan?.actions.map(a=>guardConversation(a,route,state,browseTrack))??[{tool:'search_knowledge',ids,query:q,topic:browseTrack?state.topic:''}];
   const single=actions.length===1?actions[0]:null;
   const scoped=tool=>[{tool,query:q,ids:plan?[]:ids,followUp:actions.some(a=>a.followUp)}];
   if((status||trackStatus)&&(!plan||!compound)&&!actions.some(a=>a.tool==='get_registration_status'))
@@ -51,8 +68,11 @@ export function resolveActions(route,plan,{browseTrack,state,field,wantedKind,di
     return scoped('get_eligibility');
   if(compare&&(single||route.bareComparison)&&actions.every(a=>['compare_tracks','search_knowledge','search_catalog','get_eligibility','get_track_details'].includes(a.tool)))
     return [comparisonAction(route,single)];
-  if(wantedKind&&single&&!direct&&!status&&!applicant&&
-    ['search_catalog','search_knowledge','find_official_service','list_programs','clarify'].includes(single.tool))
-    return [{...single,tool:wantedKind==='training'?'search_catalog':'find_official_service'}];
-  return actions.slice(0,MAX_ACTIONS);
+  if(direct||status||applicant)return actions.slice(0,MAX_ACTIONS);
+  return actions.slice(0,MAX_ACTIONS).map(action=>{
+    const entityKind=(single&&wantedKind)||action.entityKind;
+    if(!entityKind||!['search_catalog','search_knowledge','find_official_service','list_programs','clarify'].includes(action.tool))return action;
+    if(!wantedKind&&['list_programs','clarify'].includes(action.tool))return action;
+    return {...action,entityKind,tool:entityKind==='training'?'search_catalog':'find_official_service'};
+  });
 }

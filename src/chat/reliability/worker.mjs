@@ -43,6 +43,8 @@ const clarification=(ar,entities=[],tool='clarify',input='')=>({
 const missing=(ar,disposition='insufficient_evidence')=>({
   answer:disposition==='temporary_system_failure'
     ?textFor(ar,'في مشكلة مؤقتة في الخدمة. جرّب مرة تانية.','The service is temporarily unavailable. Please try again.')
+    :disposition==='unsupported_assumption'
+      ?textFor(ar,'ما لقيتش في الكتالوج ما يؤكد إن الموضوع ده متاح ككورس أو ضمن منحة.','I couldn’t verify a course or scholarship listing for this subject in the catalog.')
     :disposition==='output_truncated'
       ?textFor(ar,'الرد ما اكتملش. ممكن نبدأ بجزء من السؤال؟','The response was cut off. Could we start with one part of the question?')
     :disposition==='invalid_generation'
@@ -302,12 +304,16 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       let reply=null;
       try{
       const tool=action.tool;
-      if(tool==='social'||tool==='out_of_scope'){
+      const programScope=()=>uniq(targets.map(e=>e.program??e)).filter(isProgram);
+      const kind=action.entityKind;
+      if(tool==='explain_concept'){
+        reply={answer:action.conversation,sources:[],refused:false,disposition:'general_explanation'};
+      }else if(tool==='social'||tool==='out_of_scope'){
         reply={answer:action.conversation||(tool==='social'?SOCIAL[lang]:OUT[lang]),sources:[],historyBoundary:true,refused:false,disposition:tool};
       }else if(tool==='clarify')reply=targets.length?clarification(ar,targets):{...clarification(ar),
         answer:textFor(ar,'ممكن توضّح قصدك؟ ممكن تكتب اسم البرنامج أو التراك لو بتسأل عن حاجة في المعهد.','Could you clarify? If it’s about NTI, a program or track name may help.')};
       else if(tool==='get_funding'){
-        const scoped=uniq(targets.map(e=>e.program??e)).filter(isProgram);
+        const scoped=programScope();
         const fact=institutionalReply(action.query,scoped,ar,resolve,{hadTrack:targets.some(isTrack),onlyFunding:true});
         if(fact){reply=fact.reply;diag.factIds=fact.factIds;}
         else reply={answer:textFor(ar,'ما لقيتش تكلفة مؤكدة للنطاق اللي بتسأل عنه. راجع صفحة المسار أو البرنامج.','I couldn’t verify the cost for this track or program. Check its official page.'),
@@ -325,7 +331,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         const tr=targets[0];reply={answer:shortTrack(tr)+' · '+label(tr.program),sources:[{title:shortTrack(tr),url:resolve(tr.url)}],selection:tr.id,refused:false};
       }
       else if(tool==='list_program_tracks'){
-        const scope=uniq(targets.map(e=>e.program??e)).filter(isProgram);
+        const scope=programScope();
         reply=scope.length?listCatalog(scope,ar,resolve):clarification(ar);
       }else if(tool==='get_registration_status'){
         const ambiguous=targets.length>1&&targets.every(isTrack)&&new Set(targets.map(e=>e.title)).size===1;
@@ -346,7 +352,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           reply=targets.length?null:clarification(ar);
         }else if(!reply)reply=clarification(ar);
       }else if(tool==='get_application_steps'){
-        const scope=uniq(targets.map(e=>e.program??e)).filter(isProgram);
+        const scope=programScope();
         if(scope.length===1){
           const p=scope[0], portal=portalList[p.portal];
           const sources=[{title:label(p),url:official(p.registration??p.overview??p.catalog)}];
@@ -360,7 +366,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         }
       }
       if(tool==='search_catalog'){
-        const scope=uniq(targets.map(e=>e.program??e)).filter(isProgram);
+        const scope=programScope();
         const topic=action.topic||action.query;
         const listed=catalogSubjectReply(topic,resolve,{subject:topic,programId:scope.length===1?scope[0].id:undefined,
           overrideScope:true,language:lang,registrationNote:false});
@@ -379,22 +385,22 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           ?{hits:[],evidence:directTrackEvidence,failed:false}
           :await retrieve(r,{targets,tool,q,retrievalQuery,topic,diag,budget});
         let evidence=retrieved;
-        if(tool==='find_official_service'&&wantedKind==='services'){
+        if(tool==='find_official_service'&&kind==='services'){
           const broad=broadServiceHits(r.payloads??[]);
           const typed=[...new Map([...hits.filter(isServiceEvidence),...broad].map(h=>[h.chunk_id,h])).values()];
           if(typed.length)evidence=selectEvidence(typed,targets,budget.contextBytes,{diversity:true,limits:budget});
         }
         let relatedOnly=false;
         if(tool==='search_catalog'){
-          const scope=uniq(targets.map(e=>e.program??e)).filter(isProgram);
+          const scope=programScope();
           const found=rankCatalogEvidence(hits,topic,scope);
           // A general service mentioning a course term never becomes a track.
           // A specifically related official service can still be useful.
-          if(!reply&&wantedKind==='training'&&!found.length){
+          if(!reply&&kind==='training'&&!found.length){
             const related=relatedServiceHits([...hits,...(r.payloads??[])],q,action.topic||action.query);
             if(related.length){evidence=selectEvidence(related,[]);relatedOnly=evidence.length>0;}
           }
-          reply=wantedKind==='training'&&!found.length?null:listCatalog(scope,ar,resolve,{filteredTracks:found.map(x=>x.track)});
+          reply=kind==='training'&&!found.length?null:listCatalog(scope,ar,resolve,{filteredTracks:found.map(x=>x.track)});
           if(reply)diag.catalogMatches=found.map(x=>({id:x.track.id,chunk:x.hit.chunk_id}));
         }
         if(!reply&&(tool!=='search_catalog'||relatedOnly)&&evidence.length&&trace.calls.generation<Math.max(2,actions.length)){
@@ -474,7 +480,11 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             selection:target.id,sources:[{title:shortTrack(target),url:resolve(target.url)}],refused:false,
             disposition:reply&&!reply.refused?'field_not_documented_with_eligibility':'field_not_documented'};
         }
-        if(!reply)reply=missing(ar,failed?'temporary_system_failure':'insufficient_evidence');
+        if(!reply){
+          const reason=failed?'temporary_system_failure':
+            tool==='search_catalog'&&kind==='training'?'unsupported_assumption':'insufficient_evidence';
+          reply=missing(ar,reason);
+        }
         if(shortUnclearCandidate&&reply.refused&&['search_knowledge','search_catalog'].includes(tool)
            &&reply.disposition==='insufficient_evidence'&&!route.status&&!action.followUp&&!targets.length){
           reply={...clarification(ar),answer:textFor(ar,'ممكن توضّح قصدك؟','Could you clarify what you mean?')};
@@ -500,7 +510,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     if(result.length===1)return finish(first,lang,input,turn.greeted);
     const replies=result.map(x=>x.reply).filter(x=>!x.historyBoundary||!result.some(y=>!y.reply.historyBoundary));
     if(!replies.length)return finish(first,lang,input,turn.greeted);
-    const partially=replies.some(x=>x.refused)&&replies.some(x=>!x.refused);
+    const partially=replies.some(x=>x.disposition==='partially_supported')||replies.some(x=>x.refused)&&replies.some(x=>!x.refused);
     return finish({answer:uniq(replies.map(x=>x.answer)).join('\n\n'),sources:replies.flatMap(r=>r.sources??[]),
       contacts:uniq(replies.flatMap(x=>x.contacts??[])),choices:replies.flatMap(x=>x.choices??[]),refused:replies.every(x=>x.refused),
       trackList:replies.find(x=>x.trackList)?.trackList,
