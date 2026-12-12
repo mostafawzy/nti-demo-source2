@@ -666,3 +666,28 @@ test('structured claims still require exact grounding and pass the same number c
  assert.equal(v.accepted.length,1);
  assert.deepEqual(v.failures,['number_not_in_evidence']);
 });
+
+test('conversation state keeps recent turns and constraints within a redacted UTF-8 budget',async()=>{
+ const {conversationTurns}=await import('../src/chat/reliability/understanding.mjs');
+ const turns=[{user:'I am a university graduate',assistant:'Contact me at user@example.org'}];
+ for(let i=0;i<7;i++)turns.push({user:'السؤال '+i,assistant:'A short response'});
+ const state=parseState({turns});
+ assert.ok(state.turns.length>3);
+ assert.doesNotMatch(JSON.stringify(state),/user@example/);
+ const packed=conversationTurns([...turns,{user:'اشرح بالتفصيل',assistant:'تفاصيل '.repeat(250)}]);
+ assert.ok(Buffer.byteLength(JSON.stringify(packed))<=3002);
+ assert.ok(packed.at(-1).assistant.length>135);
+ assert.equal(packed.at(-1).user,'اشرح بالتفصيل');
+ const other=await ask({question:'How does PCB fabrication work at NTI?',state},{
+   plans:plan('find_official_service',{query:'PCB fabrication'}),answer:{claims:[]}
+ });
+ assert.equal(other.data.state.turns.length,1);
+});
+
+test('duplicate semantic actions are executed once',async()=>{
+ const p=plan('search_knowledge',{query:'technical assistance'});
+ p.actions.push({...p.actions[0]});
+ const r=await ask({question:'Describe technical assistance at NTI.'},{plans:p,answer:{claims:[]}});
+ assert.equal(r.trace.actions.length,1);
+ assert.equal(r.trace.calls.generation,1);
+});

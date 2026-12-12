@@ -3,12 +3,12 @@ import {budgets} from './budgets.mjs';
 import {requestRetrieval} from './retrieval.mjs';
 import {analyzeQuestion,comparisonAction,resolveActions,exactPrograms,exactTracks,normalization} from './routing.mjs';
 import {sourceLink,socialReply} from '../api.mjs';
-import {entity,programList,portalList,tracks} from '../semantic/entities.mjs';
+import {entity,programList,portalList} from '../semantic/entities.mjs';
 import {applicantEligibility} from '../track-eligibility.mjs';
 import {catalogScope,catalogSubjectReply} from '../catalog-search.mjs';
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
-import {callModel,parseState,plannerMessages,keyboardCandidate,isCasualFarewell,redact,selectEntities,validateUnderstanding} from './understanding.mjs';
+import {callModel,conversationTurns,parseState,plannerMessages,keyboardCandidate,isCasualFarewell,redact,selectEntities,validateUnderstanding} from './understanding.mjs';
 import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison} from './facts.mjs';
 import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits} from './evidence.mjs';
 
@@ -131,7 +131,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     ...(trace.actions.find(x=>x.validation)?.validation.failures?.length?{'x-nti-validation':trace.actions.find(x=>x.validation).validation.failures.slice(0,4).join(',')}:{}),
     'server-timing':[['worker',performance.now()-started],['plan',trace.stages.understanding_ms],['rag',trace.stages.retrieval_ms],
       ['compose',trace.stages.generation_ms],['verify',trace.stages.verification_ms],['checks',trace.stages.local_validation_ms]].filter(([,v])=>Number.isFinite(v)).map(([k,v])=>k+';dur='+Math.round(v)).join(', ')}});
-  let path='invalid',end='validation_error',state,active=[],nextTopic='',pending=null;
+  let resetHistory=false,path='invalid',end='validation_error',state,active=[],nextTopic='',pending=null;
   const resolve=value=>sourceLink(value,routes);
   const run=modelRunner(env,model,trace);
   const finish=(reply,lang,question,greeted=false)=>{
@@ -140,7 +140,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const choices=Array.isArray(r.choices)?r.choices.flatMap(x=>entity(x.id)?[entity(x.id).id]:[]).slice(0,8):[];
     const ids=uniq([...active.map(x=>x.id),...(entity(r.selection)?[r.selection]:[])]).slice(0,5);
     const stateOut=r.historyBoundary?null:{ids,choices,pending,topic:nextTopic,
-      turns:[...(state?.turns??[]),{user:redact(question).slice(0,170),assistant:redact(r.answer).slice(0,135)}].slice(-3)};
+      turns:conversationTurns([...(resetHistory?[]:state?.turns??[]),{user:question,assistant:r.answer}])};
     return json({...r,disposition:end,state:stateOut,sources:safeSources(r.sources??[])});
   };
   try{
@@ -210,6 +210,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const wantedKind=requestedEntityKind(q);
 
     const previousTracks=state.ids.map(entity).filter(isTrack);
+    if(knownPrograms.length||namedTracks.length){
+      resetHistory=!knownPrograms.some(p=>state.ids.includes(p.id))&&!namedTracks.some(t=>state.ids.includes(t.id));
+    }
     const field=trackField(route.remainder);
     const target=field&&!namedTracks.length&&!knownPrograms.length&&previousTracks.length===1&&
       shortFollowUp(q,field)?previousTracks[0]:namedTracks.length===1?namedTracks[0]:
@@ -265,8 +268,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       trace.localPlan='program_comparison';
       plan={topicChange:true,actions:[comparisonAction(route)]};
     }
-    if(!plan&&env.AI?.run)try{plan=validateUnderstanding(await run('understanding',plannerMessages(q,state,route),budgets(q,{targets:knownPrograms,parts:route.compound?2:1}).planner),q,state);}
+    if(!plan&&env.AI?.run)try{plan=validateUnderstanding(await run('understanding',plannerMessages(q,state,route),budgets(q,{targets:knownPrograms,parts:route.compound?2:1}).planner),q,state,route);}
     catch(error){trace.understandingFailure=error.truncated?'output_truncated':'provider_error';}
+    resetHistory=plan?.topicChange??resetHistory;
     trace.context={pending:state.pending,topicChange:plan?.topicChange??null};
     trace.understanding=plan?'validated':trace.understandingFailure??'invalid_or_missing';
     path=directTrackEvidence.length?'track_field':plan?'semantic':'fallback';
@@ -277,7 +281,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     for(const action of actions){
       const t=performance.now();
       const independent=actions.length>1&&['search_catalog','search_knowledge','get_track_details','find_official_service','find_location'].includes(action.tool);
-      let targets=selectEntities(action,q,state);
+      let targets=selectEntities(action,q,state,route);
       if(independent)targets=action.ids.map(entity).filter(Boolean);
       if(browseTrack&&!route.tracks.length&&!knownPrograms.length&&!['social','out_of_scope'].includes(action.tool))
         targets=[browseTrack];
