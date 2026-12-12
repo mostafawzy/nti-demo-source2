@@ -27,12 +27,13 @@ test('hybrid evidence below .35 reaches the model and a supported citation survi
 for(const response of ['NO_ANSWER','Response without any citation','Invalid reference [999]']){
   test('keeps abstention and a clickable absolute contact URL: '+response,async()=>{
     const {e}=env(response);
-    const r=await baselineAsk(req('تراك devops'),e,{});
+    const r=await baselineAsk(req('عمل دائرة pcb'),e,{});
     const json=await r.json(), url='https://www.nti.sci.eg/contact_us.html';
     assert.equal(json.refused,true);
     assert.equal(json.citations.length,0);
     assert.equal(json.sources[0].url,url);
-    assert.ok(json.answer.endsWith(url));
+    assert.equal(json.sources[0].title,'تواصل مع المعهد');
+    assert.match(json.answer,/مالقيتش إجابة مؤكدة/);
   });
 }
 test('other host and unconfigured lab are fail-closed',async()=>{

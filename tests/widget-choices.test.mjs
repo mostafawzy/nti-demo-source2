@@ -40,7 +40,7 @@ function harness(responses, initial) {
   form.querySelector=s=>s==='input'?input:send;
   const storage=new Map(initial), requests=[];
   runInNewContext(script,{
-    document:{getElementById:get,createElement:t=>new Node(t)},
+    document:{getElementById:get,createTextNode:textContent=>({textContent}),createElement:t=>new Node(t)},
     sessionStorage:{getItem:id=>storage.get(id)??null,setItem:(id,value)=>storage.set(id,value)},
     location:{search:'',origin:'https://preview.example'},
     window:{},navigator:{language:'en'},URL,URLSearchParams,TextDecoder,AbortController,
