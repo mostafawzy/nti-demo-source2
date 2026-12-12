@@ -14,7 +14,9 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
   const q=norm(question), ids=programs.map(x=>x.id);
   if(!onlyFunding&&cadence(q)&&ids.length===1&&!hadTrack&&concise(q)){
     const row=records.cadence.find(x=>x.id===ids[0]);
-    if(row)return {tool:'get_registration_status',reply:{answer:row[ar?'ar':'en'],sources:[{title:row.name,url:resolve(row.url)}],
+    if(row?.cadenceStatus==='not_documented')return {tool:'get_registration_status',reply:{answer:local(ar,
+      row.trainingDurationMonths+' شهور هي مدة التدريب المنشورة في '+row.name+'، مش جدول لفتح التقديم. مفيش دورية ثابتة موثّقة.',
+      row.trainingDurationMonths+' months is '+row.name+'’s published training duration, not an opening schedule. No fixed cadence was verified.'),sources:[{title:row.name,url:resolve(row.url)}],
       refused:false,disposition:'status_unconfirmed',selection:row.id},factIds:[row.id+':duration']};
   }
   if(allowFunding&&(hasFee(q)||onlyFunding)&&!hadTrack&&(onlyFunding||concise(q))){
@@ -28,7 +30,7 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
     const rows=wanted.length?known:records.funding;
     const additional=detail.test(q)
       ?local(ar,'المصدر ده مش بيأكد إذا كانت التكلفة تشمل الامتحان أو المصروفات الإضافية اللي بتسأل عنها.','These sources do not verify whether the additional expense you asked about is included.')
-      :local(ar,'تمويل التدريب مش بالضرورة يشمل امتحانات الشهادات أو أي مصاريف إضافية.','Training funding does not necessarily cover certification exams or other expenses.');
+      :'';
     const unknown=wanted.length!==known.length;
     const missing=unknown?local(ar,'ما لقيتش رسوم مؤكدة لـ ','I couldn’t verify training fees for ')+programs.filter(p=>!known.some(k=>k.id===p.id)).map(label).join(', ')+'.':'';
     const answer=[!wanted.length?local(ar,'حسب البرنامج: فيه منح تدريب مجانية أو ممولة، وفيه برامج برسوم.','It depends on the program: some training is funded and some programs charge fees.'):'',
@@ -42,7 +44,10 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
   const purchase=/\b(?:courses?|tracks?|training|available|offer|learn|study|recommend)\b|كورس|تراك|دوره|تدريب|اتعلم|متاح|ترشح/u.test(q);
   if(vendors.length&&purchase&&concise(q)&&!hasFee(q)&&!detail.test(q)&&
      !/\b(?:vs|compare|currently|registration|open now|when|which is better)\b|مفتوح|التسجيل|التقديم|افضل|الفرق|دلوقتي|امتي/u.test(q)){
-    const scope=ids.filter(id=>id!=='nti-huawei-eta'||/\beta\b|egyptian talents academy|اكاديميه هواوي/u.test(q));
+    const scope=ids.filter(id=>{
+      const mapping=records.vendors.find(v=>v.ownProgramId===id);
+      return !mapping||mapping.programAliases.some(a=>mentions(question,a));
+    });
     const rows=vendors.map(v=>[v,tracks.filter(t=>(!scope.length||scope.includes(t.program.id))&&new RegExp(v.trackTitle,'iu').test(t.title)).slice(0,5)]);
     const intro=local(ar,'دي خيارات التدريب المدرجة عند المعهد، حسب الجهة:','Here are NTI’s listed training options by vendor:');
     const note=local(ar,'الإدراج مش تأكيد إن التقديم مفتوح.','Listing does not confirm that applications are open.');
@@ -58,9 +63,10 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
   return null;
 }
 
-// Only use a reviewed localization when the retrieved source itself supports it.
-export function localizedService(hit,ar){
-  const normalizeUrl=s=>{try{const u=new URL(s,'https://www.nti.sci.eg');return u.origin+u.pathname.replace(/\/$/u,'');}catch{return '';}};
-  const row=records.serviceSummaries.find(r=>normalizeUrl(r.url)===normalizeUrl(hit.url)&&norm(hit.text).includes(norm(r.evidence)));
-  return row?.[ar?'ar':'en']??null;
+export function programDuration(id,ar,resolve){
+  const row=records.cadence.find(r=>r.id===id&&Number.isInteger(r.trainingDurationMonths));
+  if(!row)return null;
+  return {text:local(ar,'المدة الكاملة المنشورة لبرنامج '+row.name+': '+row.trainingDurationMonths+' شهور.',
+    row.name+' lists a full program duration of '+row.trainingDurationMonths+' months.'),
+    source:{title:row.name,url:resolve(row.url)}};
 }

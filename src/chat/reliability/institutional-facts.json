@@ -71,8 +71,8 @@
       "name": "HireReady",
       "url": "https://www.nti.sci.eg/dey/HireReady.html",
       "evidence": "Each track has a duration of four months",
-      "ar": "الأربع شهور هي مدة التدريب المنشورة، مش جدول لفتح التقديم. مفيش دورية ثابتة موثّقة في المصادر اللي راجعناها.",
-      "en": "Four months is the published training duration, not an application schedule. The sources reviewed do not document a fixed cadence."
+      "trainingDurationMonths": 4,
+      "cadenceStatus": "not_documented"
     }
   ],
   "vendors": [
@@ -105,16 +105,13 @@
       "url": "https://www.nti.sci.eg/vendor_academies.html",
       "academy": "https://www.nti.sci.eg/eta/",
       "evidence": "Huawei ICT Academy",
-      "trackTitle": "\\b(?:Huawei|HCIA|HCIP|HCIE)\\b"
-    }
-  ],
-  "serviceSummaries": [
-    {
-      "id": "nti-pcb-fabrication",
-      "url": "https://www.nti.sci.eg/pcbfab/",
-      "evidence": "offers a range of options for designing, prototyping, and manufacturing PCBs",
-      "ar": "معمل الـPCB في المعهد بيقدم تصميم الدوائر المطبوعة، وعمل نماذج أولية، وتصنيع اللوحات. من صفحة المعمل تقدر تشوف الخدمات وتحسب التكلفة.",
-      "en": "NTI’s PCB lab offers printed circuit board design, prototyping and manufacturing. See the lab page for services and its cost calculator."
+      "trackTitle": "\\b(?:Huawei|HCIA|HCIP|HCIE)\\b",
+      "ownProgramId": "nti-huawei-eta",
+      "programAliases": [
+        "ETA",
+        "Egyptian Talents Academy",
+        "أكاديمية هواوي"
+      ]
     }
   ]
 }

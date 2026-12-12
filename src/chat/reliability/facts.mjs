@@ -1,4 +1,5 @@
 import contactDirectory from './locations.json' with {type:'json'};
+import snapshots from '../generated-track-snapshots.json' with {type:'json'};
 import {programList,tracks,ORIGIN} from '../semantic/entities.mjs';
 import rules from '../generated-program-eligibility.json' with {type:'json'};
 import requirements from '../generated-track-requirements.json' with {type:'json'};
@@ -102,4 +103,35 @@ export function lookupLocation(question,ar,resolve){
   const p=places[0];
   return {fact:p,reply:{answer:(ar?'العنوان المنشور على صفحة المعهد: ':'NTI’s published address for '+p.name+': ')+p.evidenceText,
     sources:[{title:ar?'صفحة عناوين المعهد':'NTI Contact and Locations',url:resolve(p.sourceUrl)}],selection:'',refused:false}};
+}
+
+export function trackFacts(track,field){
+  if(!isTrack(track))return [];
+  const common={chunkId:track.id+':'+field,title:shortTrack(track),inline_title:shortTrack(track),
+    url:official(track.url),programId:track.program.id,trackId:track.id,entityType:'track',verification:'published_snapshot'};
+  if(field==='requirements'){
+    const rows=(requirements[track.id]??[]).flatMap(group=>group.lines.map(line=>group.kind+': '+line.trim().replace(/^[-*+]\s*/u,'')));
+    if(rows.length)return [{...common,id:'S1',text:rows.join('\n'),factType:'requirements'}];
+  }
+  return [];
+}
+
+// Read exact durations only from the official, track-scoped popup headings;
+// do not infer a course total from a component or borrow another track's hours.
+export function trackDuration(track,ar,resolve){
+  if(!isTrack(track))return null;
+  const units={hours:'ساعة',weeks:'أسابيع',days:'أيام',months:'شهور'};
+  const headings=String(snapshots[track.id]??'').split('\n').filter(l=>/^#{1,6}\s/u.test(l));
+  const facts=headings.flatMap(line=>{
+    const m=line.match(/^#+\s*(.*?)\s*[-–:]?\s*Duration\s*[:=-]\s*(\d{1,4})\s*(hours?|days?|weeks?|months?)\b/iu);
+    if(!m)return [];
+    const key=m[3].toLowerCase().replace(/s?$/u,'s');
+    const part=m[1].replace(/[-–:\s]+$/u,'');
+    const labelAr=/technical/u.test(part.toLowerCase())?'الجزء التقني':/career|soft skills/u.test(part.toLowerCase())?'جزء التطوير المهني':'المدة المنشورة';
+    return [{part,labelAr,num:m[2],key}];
+  });
+  if(!facts.length)return null;
+  const rows=[...new Map(facts.map(x=>[x.part+'|'+x.num+'|'+x.key,x])).values()];
+  return {answer:rows.map(x=>(ar?x.labelAr:x.part||'Published duration')+': '+x.num+' '+(ar?units[x.key]:x.key)+'.').join('\n'),
+    sources:[{title:shortTrack(track),url:resolve(track.url)}],selection:track.id,refused:false};
 }

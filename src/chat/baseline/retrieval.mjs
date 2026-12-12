@@ -250,7 +250,9 @@ export class Retriever{
       const dLimit=mode==='dense'?(c.max_chunks_per_record?2*k:k):Math.max(dK,k);
       try{
         const t=performance.now();
-        const vector=await this.embedQuery(q.dense_query);
+        const cache=opts.embeddingMemo;
+        if(cache&&!cache.has(q.dense_query))cache.set(q.dense_query,Promise.resolve().then(()=>this.embedQuery(q.dense_query)));
+        const vector=await (cache?cache.get(q.dense_query):this.embedQuery(q.dense_query));
         timing.embedding_ms=rounded(ms(t));
         const tD=performance.now();
         const hard=Object.fromEntries(Object.keys(DEFAULT_FILTERS).filter(key=>filters[key]!=null&&filters[key]!=='').map(key=>[key,filters[key]]));

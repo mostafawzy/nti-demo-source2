@@ -23,13 +23,13 @@ const request=(body,opts={})=>new Request(host+'/api/ask',{method:'POST',body:JS
 const hire=entity('dey-hireready'),creativa=entity('dey-creativa');
 const devops=tracks.find(t=>t.title==='DevOps Engineer'),pcb={title:'PCB Lab',url:nti+'/pcbfab/',text:'PCB fabrication includes prototype design and assembly. Contact PCB@nti.sci.eg.',chunk_id:'PCB-fixture',score:0.031};
 const result=(hits=[])=>({hits,mode:'hybrid',timings_ms:{},errors:[],result_status:hits.length?'ok':'no_results'});
-async function ask(body,{plans,answer,rr,bindings=env}={}){
+async function ask(body,{plans,answer,verification,rr,bindings=env}={}){
  const trace=[], q=[],prompts=[];
  const response=await reliabilityAsk(request(body),bindings,{},{
   log:x=>trace.push(x),getRetriever:async()=>rr??{retrieve:async(query,options)=>{q.push([query,options]);return result([pcb]);}},
   model:async(ai,m,messages)=>{
     prompts.push(messages);
-    const payload=messages[0].content.startsWith('You plan')?plans:typeof answer==='function'?answer(messages):answer;
+    const payload=messages[0].content.startsWith('You plan')?plans:messages[0].content.startsWith('You audit')?verification:typeof answer==='function'?answer(messages):answer;
     return {payload,usage:{input:20,output:10}};
   }
  });
@@ -129,7 +129,7 @@ test('valid URL alone never passes. Reject invented amounts, polarity, contact a
  for(const [text,quote] of attempts)assert.equal(validateClaims({status:'supported',claims:[{text,quote,source:'S1'}]},sources).accepted.length,0,text);
 });
 test('validated PCB evidence survives without unsupported claims or literal Markdown email',async()=>{
- const {data,trace}=await ask({question:'عمل دائرة PCB'},{plans:plan('find_official_service',{query:'PCB fabrication'}),answer:{status:'supported',claims:[
+ const {data,trace}=await ask({question:'Explain PCB fabrication'},{plans:plan('find_official_service',{query:'PCB fabrication'}),answer:{status:'supported',claims:[
   {text:'PCB fabrication includes prototype design and assembly.',quote:'PCB fabrication includes prototype design and assembly.',source:'S1'},
   {text:'Contact PCB@nti.sci.eg.',quote:'Contact PCB@nti.sci.eg.',source:'S1'},
   {text:'PCB enrollment is open now.',quote:'PCB fabrication includes prototype design and assembly.',source:'S1'}
@@ -200,33 +200,21 @@ test('topic list still returns supported tracks, with the program scope and popu
 test('exact track popup navigation need not search, generate, or claim availability',async()=>{
  const {data,trace}=await ask({question:'Take me to the official Core Data Network Infrastructure (N002) track page in HireReady'},{bindings:{}});
  assert.equal(data.sources[0].url,tracks.find(t=>t.code==='N002').url);
- assert.deepEqual(trace.calls,{understanding:0,generation:0});
+ assert.deepEqual(trace.calls,{understanding:0,generation:0,verification:0});
 });
 test('one bounded corrective pass can recover scoped evidence',async()=>{
  let n=0;const asks=[];
  const rr={retrieve:async(q,o)=>{asks.push([q,o.mode]);n++;return result(n===1?[]:[pcb]);}};
- const {data,trace}=await ask({question:'عمل لوحة PCB'},{plans:plan('find_official_service',{query:'printed board'}),rr,answer:{status:'supported',claims:[{
+ const {data,trace}=await ask({question:'عمل لوحة PCB',lang:'en'},{plans:plan('find_official_service',{query:'printed board'}),rr,answer:{status:'supported',claims:[{
   text:'PCB fabrication includes prototype design and assembly.',quote:'PCB fabrication includes prototype design and assembly.',source:'S1'
  }]}});
  assert.equal(data.refused,false);
  assert.deepEqual(asks,[['printed board',undefined],['عمل لوحة PCB','sparse']]);
  assert.equal(trace.actions[0].retrieval[1].variant,'original_sparse_retry');
 });
-test('named service result can safely quote the real source even if generation is unavailable',async()=>{
- const {data,trace}=await ask({question:'اريد عمل دائرة الكترونية مطبوعة PCB'},{
-  plans:plan('find_official_service',{query:'PCB fabrication'}),rr:r
- });
- assert.match(data.answer,/الدوائر المطبوعة/);
- assert.equal(data.sources[0].url,nti+'/pcbfab/');
- assert.equal(trace.calls.generation,0);
-});
 
-test('field recommendation plus applicant background does not exclude an entire field',async()=>{
- const {data}=await ask({question:'انا خريج اداب رشحلي تراك ai'},{plans:plan('get_eligibility',{topic:'artificial intelligence',query:'artificial intelligence'})});
- assert.ok(data.trackList.groups.length>1);
- assert.match(data.trackList.note,/مش تأكيد قبول/);
- assert.doesNotMatch(data.answer,/لا توجد مسارات|غير مؤهل/);
-});
+
+
 
 test('words inside a verified catalog title are not inferred as user intents',async()=>{
  const cctv=await ask({question:'Take me to the official Closed Circuit Television (CCTV) track page in Creativa'},{bindings:{}});
@@ -256,14 +244,7 @@ test('singular track lookup and topic connector variants reuse generic catalog r
  assert.ok(ai.data.trackList.groups.length>1);
 });
 
-test('directly stated career goal uses named job-profile evidence from the pinned corpus',async()=>{
- const {data,trace}=await ask({question:'ايه التراكات المناسبة لحد عايز يشتغل Data Engineer؟'},{
-  plans:plan('search_knowledge',{query:'data engineer career'}),rr:r
- });
- assert.match(data.answer,/DataOps Engineering/);
- assert.match(data.answer,/Big Data Engineering/);
- assert.equal(trace.calls.generation,0);
-});
+
 
 test('paired vendor catalog lookup retains both providers and does not claim current availability',async()=>{
  const {data,trace}=await ask({question:'عايز كورسات Cisco أو Huawei'}, {bindings:{}});
@@ -285,27 +266,8 @@ test('published program funding has a different evidence scope from exams or cur
  const cadence=await ask({question:'Hire ready بيفتح كل قد اي'},{bindings:{}});
  assert.match(cadence.data.answer,/مدة التدريب/);assert.match(cadence.data.answer,/مش جدول/);
 });
-test('advisor asks a targeted question, preserves quoted profile and follows the selected field',async()=>{
- const first=await ask({question:'ممكن تساعدني أختار مسار؟'},{plans:plan('advise')});
- assert.equal(first.data.state.pending,'advise');assert.match(first.data.answer,/طالب/);
- const second=await ask({question:'أنا طالب في سنة تانية حاسبات',state:first.data.state},
-  {plans:{...plan('advise',{followUp:true}),profile:{status:{value:'student',quote:'أنا طالب'},academicYear:{value:2,quote:'سنة تانية'},
-    faculty:{value:'حاسبات',quote:'حاسبات'},graduationYear:{value:2025,quote:'حاسبات'}}}});
- assert.deepEqual(second.data.state.profile,{status:'student',academicYear:2,faculty:'حاسبات'});
- assert.doesNotMatch(second.data.answer,/أنت لسه طالب/);
- const result=await ask({question:'مهتم بالـ Machine Learning',state:second.data.state},
-  {plans:plan('advise',{topic:'Machine Learning',followUp:true})});
- assert.ok(result.data.trackList?.groups.some(g=>g.name.includes('Summer')),JSON.stringify(result));
- assert.ok(!result.data.trackList.groups.some(g=>g.name==='HireReady'));
- assert.match(result.data.answer,/مش تأكيد قبول/);
- assert.equal(result.trace.calls.generation,0);
- const unknown=await ask({question:'أهلا',state:result.data.state});assert.equal(unknown.data.state,null);
-});
-test('cannot turn a hypothetical into the applicant profile',()=>{
- const q='لو حد اتخرج سنة 2024 ممكن يقدم؟';
- const raw={...plan('get_eligibility'),profile:{status:{value:'graduate',quote:'اتخرج'},graduationYear:{value:2024,quote:'اتخرج سنة 2024'}}};
- assert.deepEqual(validateUnderstanding(raw,q,parseState({pending:'advise'})).profile,{});
-});
+
+
 test('short topic and explicit catalog query share the same grounded branch',async()=>{
  for(const question of ['agentic ai','devops','ai in business']){
    const r=await ask({question},{bindings:{}});
@@ -316,11 +278,58 @@ test('short topic and explicit catalog query share the same grounded branch',asy
  assert.equal(r.data.trackList.groups.length,2);
  assert.ok(r.data.trackList.groups.every(g=>g.tracks.every(t=>/AI For Business/i.test(t.title))));
 });
-test('fallback advisor repairs vague model routing and handles a changed skill',async()=>{
- const first=await ask({question:'ممكن ترشحلي مسار مناسب؟'}, {plans:plan('search_knowledge',{query:'NTI training'})});
- assert.equal(first.data.state.pending,'advise');
- assert.match(first.data.answer,/طالب.*مجال/u);
- const second=await ask({question:'ولا بايثون',state:first.data.state}, {plans:null});
- assert.ok(second.data.trackList?.groups.some(g=>g.tracks.some(t=>/Python/i.test(t.title))));
- assert.equal(second.trace.calls.generation,0);
+
+
+test('cross-lingual service claims are dynamically grounded and never replaced by a raw quote',async()=>{
+ const lab={...pcb,url:nti+'/labs.html',title:'Measurements Lab',text:'The institute performs measurements and tests for companies.'};
+ const plans=plan('find_official_service',{query:'measurements tests for companies'});
+ const answer={status:'supported',claims:[
+   {text:'المعهد بيعمل قياسات واختبارات للشركات.',quote:lab.text,source:'S1'},
+   {text:'المعهد بيوفر تدريب متخصص للشركات.',quote:lab.text,source:'S1'}
+ ]};
+ const rr={retrieve:async()=>result([lab])};
+ const yes=await ask({question:'المعمل بيساعد الشركات في إيه؟'},{plans,answer,verification:{supported:[1]},rr});
+ assert.equal(yes.data.answer,'المعهد بيعمل قياسات واختبارات للشركات.');
+ assert.equal(yes.data.sources[0].url,lab.url);
+ assert.equal(yes.trace.calls.verification,1);
+ assert.equal(yes.data.disposition,'partially_supported');
+ const no=await ask({question:'المعمل بيساعد الشركات في إيه؟'},{plans,answer,verification:{supported:[]},rr});
+ assert.doesNotMatch(no.data.answer,/institute performs|تدريب متخصص/);
+ assert.equal(no.data.refused,true);
+ assert.equal(no.trace.calls.verification,1);
+});
+
+test('exact prerequisites use a verified scoped record and uniquely resolved duration uses conversation state',async()=>{
+ const tr=tracks.find(t=>t.code==='I017');
+ const answer=messages=>{
+   const row=JSON.parse(messages[1].content).sources[0];
+   assert.match(row.text,/Computing and Artificial Intelligence/);
+   assert.equal(row.trackId,tr.id);
+   return {status:'supported',claims:[{text:'Computing and Artificial Intelligence graduates are listed.',quote:'Computing and Artificial Intelligence.',source:'S1'}]};
+ };
+ const first=await ask({question:'What are the prerequisites for Agentic AI Developer?'},{answer,verification:{supported:[1]}});
+ assert.equal(first.trace.calls.understanding,0);assert.equal(first.trace.calls.generation,1);
+ assert.equal(first.data.sources[0].url,tr.url);
+ const second=await ask({question:'ومدة التدريب كام؟',state:first.data.state},{bindings:{}});
+ assert.match(second.data.answer,/الجزء التقني: 294 ساعة/);
+ assert.equal(second.data.sources[0].url,tr.url);
+ assert.deepEqual(second.trace.calls,{understanding:0,generation:0,verification:0});
+ const withoutContext=await ask({question:'ومدة التدريب كام؟'},{plans:plan('clarify')});
+ assert.doesNotMatch(withoutContext.data.answer,/294/);
+});
+
+test('multi-program comparisons reuse one embedding, preserve independent scope and combine evidence',async()=>{
+ let embedded=0;
+ const knowledge=[
+  {chunk_id:'A',title:'Program A',url:nti+hire.overview,initiative_id:hire.id,text:'Practical training at industry partner premises.'},
+  {chunk_id:'B',title:'Program B',url:nti+creativa.overview,initiative_id:creativa.id,text:'Training to prepare participants for freelance work.'}
+ ];
+ const retr=new Retriever({payloads:knowledge,embedQuery:async()=>{embedded++;return Array(1024).fill(0);},denseSearch:async(v,o)=>knowledge.filter(x=>x.initiative_id===o.filters.initiative_id).map(x=>({...x,score:.8}))});
+ const reply=await ask({question:'Compare HireReady and Creativa.'},{
+  plans:plan('compare_tracks',{ids:[hire.id,creativa.id],query:'practical training freelance work'}),
+  rr:retr,answer:messages=>({status:'supported',claims:JSON.parse(messages[1].content).sources.map(s=>({text:s.text,quote:s.text,source:s.id}))})
+ });
+ assert.equal(embedded,1);
+ assert.equal(reply.trace.actions[0].retrieval.length,2);
+ assert.equal(reply.data.sources.length,2);
 });
