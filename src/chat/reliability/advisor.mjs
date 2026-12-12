@@ -1,5 +1,5 @@
 import {tracks} from '../semantic/entities.mjs';
-import {yearsFromLine} from '../track-eligibility.mjs';
+import {applicantEligibility,yearsFromLine} from '../track-eligibility.mjs';
 import {label,policyFact,shortTrack} from './facts.mjs';
 
 export const PROFILE_FIELDS=['status','faculty','specialization','academicYear','graduationYear','interests','skills','goal'];
@@ -12,6 +12,23 @@ const stage={
 };
 const years=[/\b(?:1st|first)\b|اولي|اول/u,/\b(?:2nd|second)\b|تاني|ثاني/u,/\b(?:3rd|third)\b|تالت|ثالث/u,/\b(?:4th|fourth)\b|رابع/u,/\b(?:5th|fifth)\b|خامس/u];
 const toText=s=>String(s??'').trim();
+
+// Detect an explicit request for advice, not the subject or its answer. This
+// protects the advisor path when the semantic provider produces an invalid plan.
+export const adviceRequested=q=>/\b(?:recommend|suggest|help me (?:choose|pick)|what should i (?:learn|study)|work (?:as|in))\b|رشح|ترشح|تنصح|انصح|[اي]شتغل(?: في| ك)|اختار (?:اي|مسار|تراك)|انهي (?:تراك|مسار) (?:يناسب|مناسب)/u.test(words(q));
+export function basicProfile(question,pending){
+  const s=words(question);
+  if(/\b(?:if|someone|friend|brother|sister)\b|(?:^| )(?:لو|صاحبي|اخويا|اختي)(?: |$)/u.test(s))return {};
+  if(!pending&&!/\b(?:i|my|im)\b|(?:^| )(?:انا|اتخرجت|بدرس)(?: |$)/u.test(s))return {};
+  const a=applicantEligibility(question,{profileStatement:true});
+  if(a?.type==='studentYear')return {status:'student',academicYear:a.year};
+  if(a?.type==='student'||stage.student.test(s)&&pending)return {status:'student'};
+  if(stage.graduate.test(s)){
+    const year=Number(digits(s).match(/\b(?:19|20)\d{2}\b/u)?.[0]);
+    return {status:'graduate',...(year>=1950&&year<=new Date().getUTCFullYear()?{graduationYear:year}:{})};
+  }
+  return {};
+}
 export function profilePatch(raw,question,{pending=false}={}){
   if(!raw||typeof raw!=='object'||Array.isArray(raw))return {};
   const source=words(question), out={};

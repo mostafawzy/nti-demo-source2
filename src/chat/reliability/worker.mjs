@@ -9,10 +9,10 @@ import {callModel,literalTracks,parseState,plannerMessages,redact,selectEntities
 import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,official,registration,shortTrack} from './facts.mjs';
 import {emailsIn,generationMessages,rankCatalogEvidence,selectEvidence,serviceEvidence,validateClaims} from './evidence.mjs';
 
-import {askAdvisor,blendProfile,recommendation} from './advisor.mjs';
+import {adviceRequested,askAdvisor,basicProfile,blendProfile,recommendation} from './advisor.mjs';
 import {institutionalReply,localizedService} from './institutional.mjs';
 
-export const VERSION='reliability-v1.3';
+export const VERSION='reliability-v1.4';
 const HOST='rag-confidence-experiment.nti-demo-source2.pages.dev';
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const CONTACT='https://www.nti.sci.eg/contact_us.html';
@@ -34,7 +34,7 @@ const withoutNames=q=>{
 };
 const statusGuard=q=>/\b(?:when (?:does|do|will|can)|next intake|deadline|accepting applications|registration status|still open|open for enrollment|open now|currently (?:open|closed))\b|(?:مفتوحه?|مقفوله?|مغلقه?|ميعاد|موعد|هتفتح|هيفتح|هتتفتح)(?:\s|$)|(?:التسجيل|التقديم).*?(?:امتي|متى|دلوقتي|حاليا)|(?:امتي|متى).*?(?:التقديم|التسجيل)/iu.test(withoutNames(q));
 const simpleTrackStatus=q=>exactTracks(q).length&&/\b(?:open|closed|available)\b|مفتوح|مغلق|مقفول|متاح/u.test(withoutNames(q));
-const applicantGuard=q=>/\b(?:eligib\w*|qualify|previous scholarship|second scholarship|can i apply|who can apply|requirements)\b|شروط|ينفع اقدم|اقدر اقدم|منحه (?:تانيه|ثانيه)|منحه من قبل|خريج|طلبه|طلاب/u.test(normalization(q));
+const applicantGuard=q=>/\b(?:eligib\w*|qualify|previous scholarship|second scholarship|can i apply|who can apply|requirements|conscription|military service)\b|شروط|ينفع اقدم|اقدر اقدم|منحه (?:تانيه|ثانيه)|منحه من قبل|خريج|طلبه|طلاب|(?:^| )(?:جيش|تجنيد|الخدمه العسكريه)(?: |$)/u.test(normalization(q));
 const catalogGuard=q=>/\b(?:tracks?|courses?|programs?|catalog)\b|تراك(?:ات)?|مسار(?:ات)?|برامج|كورس(?:ات)?|الدورات/u.test(normalization(q));
 const compound=q=>/\b(?:and|or|versus|vs)\b|(?:^| )او(?: |$)/u.test(withoutNames(q))||(q.match(/[؟?]/gu)?.length??0)>1;
 const clarification=(ar,entities=[],tool='clarify',input='')=>({
@@ -208,7 +208,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     let plan=null;
     if(env.AI?.run)try{plan=validateUnderstanding(await run('understanding',plannerMessages(q,state),340),q,state);}
     catch{trace.understandingFailure='provider_error';}
-    profile=blendProfile(plan?.profile??{},profile);
+    const stated=basicProfile(q,state.pending==='advise');
+    profile=blendProfile({...stated,...(plan?.profile??{})},profile);
     trace.context={pending:state.pending,profileUsed:Object.keys(profile),topicChange:plan?.topicChange??null};
     trace.understanding=plan?'validated':trace.understandingFailure??'invalid_or_missing';
     path=plan?'semantic':'fallback';
@@ -221,10 +222,23 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       actions=[{tool:'get_eligibility',query:q,ids:[],followUp:actions.some(a=>a.followUp)}];
     }
     const result=[];
-    if(state.pending==='advise'&&plan&&(Object.keys(plan.profile).length||actions.some(a=>a.followUp&&a.topic))&&
-      actions.every(a=>['clarify','search_catalog','advise','get_eligibility'].includes(a.tool))&&
-      !statusGuard(q)&&!exactTracks(q).length){
-      actions=actions.map(a=>({...a,tool:'advise',followUp:true}));
+    // Salvage a recognizable catalog topic from the model's rewrite or the
+    // literal message; the catalog, not this parser, supplies all identities.
+    const advising=adviceRequested(q)&&!statusGuard(q)&&!actions.some(a=>['social','out_of_scope','get_registration_status'].includes(a.tool));
+    const advisingFollowUp=state.pending==='advise'&&!statusGuard(q)&&
+      (Object.keys(stated).length||Object.keys(plan?.profile??{}).length||actions.some(a=>a.followUp)||/^(?:ولا|و(?:ماذا عن|طب)|or|what about) /iu.test(q));
+    if(((advising&&actions.length===1)||advisingFollowUp)&&
+      actions.every(a=>['advise','clarify','search_catalog','search_knowledge','get_eligibility','get_track_details'].includes(a.tool))){
+      actions=actions.map(a=>{
+        const literal=catalogScope(q).text
+          .replace(/^(?:ولا|او|or|what about)\s+/iu,'')
+          .replace(/^(?:.*(?:رشحلي|رشح لي|ترشحلي|ترشح لي|recommend|suggest)(?: (?:لي|me|a|some))?)/iu,'')
+          .replace(/^(?:تراك|مسار|كورس|track|course)\s*/iu,'').trim();
+        const candidates=[literal,a.topic,a.query].filter(Boolean);
+        const matched=candidates.find(c=>catalogSubjectReply(c,resolve,{subject:c,overrideScope:true,language:lang})?.trackList);
+        const meaningful=matched||(a.tool==='advise'&&(a.topic||a.careerGoal)?a.topic:'');
+        return {...a,tool:'advise',followUp:!!advisingFollowUp,topic:meaningful||''};
+      });
     }
     let r, denseCalls=0;
     const allowedDense=3;

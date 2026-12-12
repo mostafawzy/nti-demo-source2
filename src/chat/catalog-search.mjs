@@ -50,7 +50,7 @@ export const catalogScope=question=>scope(question,norm(question));
 export const catalogProgramIds=question=>[...catalogScope(question).ids];
 
 function queryTerms(text){
-  let clean=text;
+  let clean=text.replace(/(?:^| )بايثون(?= |$)/gu,' python ');
   // The broad AI query covers its subfields, but a query for one subfield still matches its own name.
   clean=clean.replace(/\bartificial intelligence\b|(?:ال)?ذكاء (?:ال)?اصطناعي|ايه اي/gu,' ai ')
     .replace(/الامن السيبراني|امن سيبراني|امن الشبكات|سيكيوريتي|سيكورتي|سيكيورتي|\bcyber security\b/gu,' security ')

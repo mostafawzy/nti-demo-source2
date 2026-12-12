@@ -224,7 +224,7 @@ test('named service result can safely quote the real source even if generation i
 test('field recommendation plus applicant background does not exclude an entire field',async()=>{
  const {data}=await ask({question:'انا خريج اداب رشحلي تراك ai'},{plans:plan('get_eligibility',{topic:'artificial intelligence',query:'artificial intelligence'})});
  assert.ok(data.trackList.groups.length>1);
- assert.match(data.trackList.note,/أهليتك مش مؤكدة/);
+ assert.match(data.trackList.note,/مش تأكيد قبول/);
  assert.doesNotMatch(data.answer,/لا توجد مسارات|غير مؤهل/);
 });
 
@@ -315,4 +315,12 @@ test('short topic and explicit catalog query share the same grounded branch',asy
  const r=await ask({question:'ai in business'},{bindings:{}});
  assert.equal(r.data.trackList.groups.length,2);
  assert.ok(r.data.trackList.groups.every(g=>g.tracks.every(t=>/AI For Business/i.test(t.title))));
+});
+test('fallback advisor repairs vague model routing and handles a changed skill',async()=>{
+ const first=await ask({question:'ممكن ترشحلي مسار مناسب؟'}, {plans:plan('search_knowledge',{query:'NTI training'})});
+ assert.equal(first.data.state.pending,'advise');
+ assert.match(first.data.answer,/طالب.*مجال/u);
+ const second=await ask({question:'ولا بايثون',state:first.data.state}, {plans:null});
+ assert.ok(second.data.trackList?.groups.some(g=>g.tracks.some(t=>/Python/i.test(t.title))));
+ assert.equal(second.trace.calls.generation,0);
 });
