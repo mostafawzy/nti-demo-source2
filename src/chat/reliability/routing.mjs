@@ -3,7 +3,7 @@ import {protectedFact} from './evidence.mjs';
 import {catalogSubjectReply,catalogProgramIds,catalogScope,isCatalogBrowse} from '../catalog-search.mjs';
 import {entity,tracks as directory} from '../semantic/entities.mjs';
 import {discoveryMessages,discoveryPlan,plannerMessages,selectEntities,validateUnderstanding,literalTracks} from './understanding.mjs';
-import {isProgram,isTrack,shortTrack} from './facts.mjs';
+import {isProgram,isTrack,shortTrack,matchingPrograms} from './facts.mjs';
 
 const MAX_ACTIONS=3;
 const normalization=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f]/gu,'')
@@ -24,7 +24,7 @@ const comparisonIntent=q=>/\b(?:compare|vs|versus|difference between)\b|الفر
 const compound=(q,remainder)=>/\b(?:and|or|versus|vs)\b|(?:^| )او(?: |$)/u.test(remainder)||(q.match(/[؟?]/gu)?.length??0)>1;
 
 // Resolve application subjects through the same catalog used for discovery.
-export function applicationTracks(route,terms){
+export function catalogTracks(route,terms){
   if(route.named.length)return route.named;
   if(!terms)return [];
   const groups=catalogSubjectReply(terms,url=>url,{subject:terms,registrationNote:false})?.trackList?.groups??[];
@@ -77,9 +77,10 @@ function resolveContext(action,state){
   const discovery=['list_programs','list_program_tracks','search_catalog','get_eligibility'];
   if(!discovery.includes(tool))return action;
   const audience=action.audience||inherited;
-  if(!audience)return action;
   const funded=action.funded??(followUp&&state.funded===true);
-  return {...action,audience,funded,tool:'get_eligibility'};
+  if(!audience&&!funded)return action;
+  const topic=action.topic||(followUp?state.topic:'');
+  return {...action,audience:audience||undefined,funded,topic,tool:topic?'search_catalog':'get_eligibility'};
 }
 
 export function resolveActions(route,plan,{browseTrack,state,field,wantedKind,direct}){
@@ -96,6 +97,7 @@ export function resolveActions(route,plan,{browseTrack,state,field,wantedKind,di
     return [comparisonAction(route,single)];
   if(direct||status||applicant)return actions.slice(0,MAX_ACTIONS);
   return actions.slice(0,MAX_ACTIONS).map(action=>{
+    if(action.audience||action.funded)return action;
     const entityKind=(single&&wantedKind)||action.entityKind;
     if(!entityKind||!['search_catalog','search_knowledge','find_official_service','list_programs','clarify'].includes(action.tool))return action;
     if(!wantedKind&&['list_programs','clarify'].includes(action.tool))return action;
@@ -147,8 +149,10 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
         const specific=targets.filter(isTrack);
         if(specific.length)targets=specific;
       }
-      const scope=[...new Set(targets.map(e=>e.program??e))].filter(isProgram);
-      return {action,independent,offered,targets,scope};
+      const programs=[...new Set(targets.map(e=>e.program??e))].filter(isProgram);
+      const filtered=action.tool==='search_catalog'&&!!(action.audience||action.funded);
+      const scope=filtered?matchingPrograms(programs,action):programs;
+      return {action,independent,offered,targets,scope,filtered};
     });
     return {plan,steps};
 }

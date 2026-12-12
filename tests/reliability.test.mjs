@@ -927,3 +927,18 @@ test('compound catalog results preserve all popup links and notes in the rendere
  assert.match(mixed.trackList.note,/second scope/);
  assert.match(mixed.answer,/second scope/);
 });
+
+test('a subject, funding and audience constrain the same catalog search across turns',async()=>{
+ let state;
+ for(const [question,audience,topic] of [['منح Python للطلبة','students','Python'],['طب وللخريجين؟','graduates','']]){
+   const {data,trace,q}=await ask({question,state},{plans:{audience,topic,funded:true,followUp:!!state}});
+   assert.ok(data.trackList,JSON.stringify(data).slice(0,400));
+   assert.match(data.answer,/Upskilling/);
+   assert.equal(data.answer.includes('Summer Training'),audience==='students');
+   assert.match(data.trackList.note,/على مستوى البرنامج/);
+   assert.equal(data.state.topic,'Python');
+   assert.equal(q.length,0);
+   assert.deepEqual(trace.calls,{understanding:1,generation:0,verification:0});
+   state=data.state;
+ }
+});

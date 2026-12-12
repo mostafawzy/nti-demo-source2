@@ -79,13 +79,18 @@ export function audienceDescription(fact,ar){
     r.audience==='studentYears'&&r.years?.length?(ar?'طلبة الفرق ':'Students in years ')+r.years.join(ar?'، ':', '):'';
 }
 const funding=new Map(institutional.funding.filter(f=>f.type==='funded').map(f=>[f.id,f]));
-export function eligibility(entities,ar,{applicant=null,audience=null,funded=false}={}){
-  let rows=entities.map(e=>({e,f:policyFact(e)}));
-  if(!rows.length&&audience)rows=programList.map(e=>({e,f:policyFact(e)})).filter(({f})=>{
-    if(funded&&!funding.has(f.programId))return false;
-    const a=f.rule?.audience;
+export function matchingPrograms(programs,{audience,funded}){
+  return (programs.length?programs:programList).filter(p=>{
+    if(funded&&!funding.has(p.id))return false;
+    if(!audience)return true;
+    const a=rules[p.id]?.audience;
     return a==='graduatesOrFinalStudents'||audience==='students'&&a==='studentYears'||audience==='graduates'&&a==='graduates';
   });
+}
+
+export function eligibility(entities,ar,{applicant=null,audience=null,funded=false}={}){
+  const scope=!entities.length&&(audience||funded)?matchingPrograms([],{audience,funded}):entities;
+  const rows=scope.map(e=>({e,f:policyFact(e)}));
   if(!rows.length)return null;
   const unknown=ar?'الشروط دي مش مؤكدة في المصادر المتاحة.':'The available sources do not confirm these requirements.';
   const line=({e,f})=>{
