@@ -16,7 +16,7 @@ const json=(body,status=200)=>Response.json(body,{status,headers});
 const eligible=request=>new URL(request.url).hostname===HOST;
 const kvCache=new WeakMap();
 const hasBindings=env=>!!(env.AI?.run&&env.NTI_INDEX?.query&&env.NTI_CORPUS?.get);
-async function corpus(namespace){
+export async function corpus(namespace){
   if(!kvCache.has(namespace)){
     const promise=(async()=>{
       const raw=await namespace.get(CORPUS,'text');
@@ -46,7 +46,7 @@ async function corpus(namespace){
   }
   return kvCache.get(namespace);
 }
-async function embedQuery(ai,query){
+export async function embedQuery(ai,query){
   const raw=await ai.run(EMBEDDING,{text:[query]});
   const v=raw?.data?.[0]?.embedding??raw?.data?.[0];
   if(!Array.isArray(v)||v.length!==1024||!v.every(Number.isFinite))throw Error('invalid_embedding');
@@ -56,7 +56,7 @@ async function embedQuery(ai,query){
 }
 // The existing index indexes two fields. Other filters need local post-filtering;
 // candidates below the provider's 100-result ceiling may be missed.
-async function search(index,byId,vector,{top_k,min_score,filters}){
+export async function search(index,byId,vector,{top_k,min_score,filters}){
   const server=Object.fromEntries(Object.entries(filters).filter(([k])=>['initiative_id','track_code'].includes(k)));
   const post=Object.keys(filters).some(k=>!Object.hasOwn(server,k));
   const result=await index.query(vector,{topK:post?100:top_k,returnValues:false,returnMetadata:'none',
@@ -143,4 +143,5 @@ export async function baselineAsk(request,env,routes){
     return json({error:'Baseline response is temporarily unavailable.',message_id:id},503);
   }
 }
+
 

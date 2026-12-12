@@ -2,9 +2,12 @@ import site, {routes} from './site.mjs';
 import widget from './widget.mjs';
 import {baselineAsk, baselineStatus} from './chat/baseline/cloudflare.mjs';
 
+import {confidenceLab} from './chat/baseline/confidence-lab.mjs';
+
 export default {
   async fetch(request, env) {
     const {pathname} = new URL(request.url);
+    if (pathname === '/confidence-lab') return confidenceLab(request, env);
     if (pathname === '/private-preview-login') return new Response('Not found', {status:404});
     if (pathname === '/private-preview-seed') return new Response('Not found', {status:404});
     if (pathname === '/preview-status') return baselineStatus(request, env);
@@ -33,3 +36,4 @@ export default {
       .transform(response);
   }
 };
+
