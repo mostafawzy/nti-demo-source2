@@ -62,7 +62,8 @@ def main():
     listed = cf(vectorize)
     indexes = listed if isinstance(listed, list) else listed["indexes"]
     index = next((i for i in indexes if i["name"] == INDEX), None)
-    if index is None:
+    index_created = index is None
+    if index_created:
         index = cf(vectorize, "POST", {"name": INDEX, "config": {"dimensions": 1024, "metric": "cosine"}})
     if not all(index["config"].get(k) == v for k, v in {"dimensions": 1024, "metric": "cosine"}.items()):
         raise RuntimeError("Unexpected Vectorize index configuration")
@@ -76,14 +77,24 @@ def main():
             cf(path + "/metadata_index/create", "POST", {"propertyName": key, "indexType": "string"})
         elif indexes_for_key[0].get("indexType") != "string":
             raise RuntimeError(f"Unexpected metadata index type: {key}")
-    for start in range(0, len(vectors), 250):
-        cf(path + "/upsert?unparsable-behavior=error", "POST", b"".join(vectors[start:start + 250]), "application/x-ndjson")
-    for _ in range(12):
-        if cf(path + "/info").get("vectorCount") == 1123:
+    def count_vectors():
+        return cf(path + "/info").get("vectorCount")
+
+    count = count_vectors()
+    if count == len(vectors):
+        print("Vectorize already contains all 1,123 vectors; skipped re-upload.")
+    elif index_created:
+        for start in range(0, len(vectors), 250):
+            cf(path + "/upsert?unparsable-behavior=error", "POST", b"".join(vectors[start:start + 250]), "application/x-ndjson")
+    else:
+        print(f"Waiting on the existing Vectorize index (last count: {count!r}); not re-uploading.")
+    for _ in range(18):
+        count = count_vectors()
+        if count == len(vectors):
             break
         time.sleep(5)
     else:
-        raise RuntimeError("Vectorize count has not yet reached 1,123; KV was not changed")
+        raise RuntimeError(f"Expected 1,123 vectors, observed {count!r}; KV was not changed")
     cf(kv_path, "PUT", corpus, "application/octet-stream")
     if hashlib.sha256(cf(kv_path, raw=True)).digest() != hashlib.sha256(corpus).digest():
         raise RuntimeError("Remote KV checksum mismatch")
@@ -91,3 +102,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
