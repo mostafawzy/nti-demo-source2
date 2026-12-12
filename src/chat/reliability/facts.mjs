@@ -58,12 +58,25 @@ export function listCatalog(entities,ar,resolve,{filteredTracks=null}={}){
     sources:groups.flatMap(g=>g.tracks),selection:entities.length===1?entities[0].id:'',refused:false};
 }
 
-export function browse(choose,ar,resolve){
+export function browse(choose,ar,resolve,navigation=''){
+  if(isTrack(choose)&&navigation){
+    const category=catalogTurn('',choose.program.id+'/'+choose.categoryId,resolve).reply;
+    const back=category.choices?.find(c=>c.id===choose.program.id);
+    if(back?.title===navigation)return browse(choose.program,ar,resolve);
+  }
   if(isTrack(choose)){
-    const r=registration([choose],ar);
-    const old=catalogTurn('',choose.id,resolve).reply;
-    return {...r,answer:shortTrack(choose)+'\n'+r.answer,
-      choices:old.choices.map(c=>c.question==='What are the entry requirements?'?{...c,control:'track_requirements'}:c),sources:[{title:shortTrack(choose),url:resolve(choose.url)}]};
+    const snapshot=snapshots[choose.id]??'';
+    const sections=snapshot.split(/(?=^#{1,6}\s)/mu);
+    const overview=sections.find(s=>/^#+\s*(?:(?:course|track|program) )?(?:overview|scope|description)\b/iu.test(s));
+    const intro=overview?.split('\n').slice(1).find(x=>x.trim())?.replace(/^\s*[-*+]\s*/u,'').split(/(?<=\.)\s+/u)[0];
+    const topics=curriculumLines(choose).slice(0,5).map(x=>x.replace(/^[-*+]+\s*/u,''));
+    const duration=trackDuration(choose,ar,resolve);
+    const audience=publishedAudienceLines(choose);
+    const answer=[shortTrack(choose)+' · '+label(choose.program),intro,duration?.answer,
+      topics?.length&&[(ar?'من محتوى المسار':'Curriculum highlights'),...topics.map(x=>'- '+x)].join('\n'),
+      audience.length?[(ar?'الفئات المذكورة في شروط المسار':'Published entry criteria'),...audience.map(x=>'- '+x)].join('\n'):''
+    ].filter(Boolean).join('\n\n');
+    return {answer,selection:choose.id,refused:false,sources:[{title:ar?'للتقديم وتفاصيل أكتر':'Application and track details',url:resolve(choose.url)}]};
   }
   if(!choose)return listCatalog([],ar,resolve);
   return {...catalogTurn('',choose.id,resolve).reply,refused:false};
@@ -141,16 +154,19 @@ export function publishedAudienceLines(track){
     .filter(x=>x&&!/^graduates of\s*:?[\s]*$/iu.test(x)))];
 }
 
-export function trackCurriculumEvidence(track){
-  if(!isTrack(track))return [];
-  const url=official(track.url);
-  if(!url)return [];
+function curriculumLines(track){
   const parts=String(snapshots[track.id]??'').split(/(?=^#{1,6}\s)/mu);
   const curriculum=parts.filter(p=>/^#{1,6}\s*(?:course |track |module |technical )?(?:contents?|curriculum|syllabus|modules?|learning objectives)(?:[\s:\-]|$)/iu.test(p));
   const lines=curriculum.flatMap(x=>x.split('\n').map(s=>s.trim()).filter(s=>s&&!s.startsWith('#')));
   if(!lines.length)return [];
   const modules=lines.map(l=>l.replace(/^[-*+]\s*/u,'')).filter(l=>/^module\s+[0-9ivx]+\b/iu.test(l));
-  const payload=modules.length>=2?modules:lines;
+  return modules.length>=2?modules:lines;
+}
+export function trackCurriculumEvidence(track){
+  if(!isTrack(track))return [];
+  const url=official(track.url);
+  if(!url)return [];
+  const payload=curriculumLines(track);
   const chunks=[];
   for(let i=0;i<payload.length;i+=5)chunks.push({chunkId:track.id+':curriculum:'+i,id:'S'+(chunks.length+1),
     title:shortTrack(track),inline_title:shortTrack(track),url,programId:track.program.id,trackId:track.id,

@@ -788,7 +788,7 @@ test('application subjects resolve catalog alternatives and keep both typed and 
    const t=entity(choice.id);
    assert.equal(data.selection,t.id);
    assert.equal(trace.language,'ar');
-   assert.match(data.answer,/مش مؤكّد/);
+   assert.doesNotMatch(data.answer,/مش مؤكّد/);
    assert.ok(data.sources.some(s=>s.url===t.url));
    assert.ok(data.sources.some(s=>s.url===new URL(t.program.registration??t.program.overview??t.program.catalog,nti).href));
  }
@@ -898,17 +898,30 @@ test('incomplete provider plans recover safe defaults without accepting arbitrar
  assert.equal(validateUnderstanding(plans,'example',parseState(null)),null);
 });
 
-test('catalog discovery and application routes share verified application destinations',async()=>{
- const listed=await ask({question:'عايز اقدم odoo'},{plans:plan('search_catalog',{topic:'Odoo',entityKind:'training'})});
- assert.equal(listed.data.choices.length,2);
- for(const choice of listed.data.choices){
-   const t=entity(choice.id);
-   assert.ok(listed.data.trackList.groups.some(g=>g.tracks.some(row=>row.url===t.url)));
-   const clicked=await ask({question:choice.question,control:choice.control,selection:t.id,state:listed.data.state});
-   assert.equal(clicked.data.selection,t.id);
-   assert.equal(clicked.trace.calls.understanding,0);
-   assert.equal(clicked.data.sources[0].url,t.url);
-   assert.equal(clicked.data.sources.length,2);
+test('subject variants preserve all popup links without unsolicited actions',async()=>{
+ let state,urls;
+ for(const question of ['devops','تراك devops','تراكات devops','DevOps tracks']){
+   const {data,trace}=await ask({question,state});
+   const links=data.trackList.groups.flatMap(g=>g.tracks.map(t=>t.url)).sort();
+   assert.equal(links.length,3);
+   assert.deepEqual(links,urls??links);
+   assert.equal(data.choices,undefined);
+   assert.equal(trace.calls.understanding,0);
+   urls=links;state=data.state;
+ }
+});
+
+test('track selections show published details and a single popup without registration boilerplate',async()=>{
+ for(const t of tracks){
+   const {data}=await ask({control:'browse',selection:t.id});
+   assert.deepEqual(data.sources.map(s=>s.url),[t.url]);
+   assert.ok(!data.choices?.length);
+   assert.doesNotMatch(data.answer,/current registration|registration status is unverified/i);
+ }
+ for(const t of tracks.filter(t=>t.code==='S015'||t.title==='Odoo ERP Functional')){
+   const {data}=await ask({question:t.title+(t.code?' ('+t.code+')':'')});
+   assert.match(data.answer,/Curriculum highlights/);
+   assert.equal(data.sources[0].url,t.url);
  }
 });
 

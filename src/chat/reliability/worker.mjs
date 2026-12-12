@@ -73,18 +73,6 @@ function applicationDirectory(ar,resolve){
 }
 // Expose application information from the same verified catalog records as
 // the popup links. Never infer enrollment status from a listing.
-function catalogActions(groups,ar,resolve){
-  const rows=groups.flatMap(group=>group.tracks);
-  if(!rows.length||rows.length>8)return [];
-  const byUrl=new Map(tracks.map(t=>[resolve(t.url),t]));
-  const matches=rows.map(row=>byUrl.get(row.url)).filter(Boolean);
-  const programs=uniq(matches.map(t=>t.program.id));
-  return matches.map(t=>({
-    id:t.id,question:shortTrack(t),kind:'clarification',control:'application_steps',
-    title:textFor(ar,'خطوات التقديم · ','How to apply · ')+
-      (programs.length===matches.length?label(t.program):label(t.program)+' · '+shortTrack(t))
-  }));
-}
 function applicationReply(matches,ar,resolve){
   if(matches.length>8)return listCatalog(uniq(matches.map(t=>t.program)),ar,resolve,{filteredTracks:matches});
   if(matches.length>1){
@@ -93,9 +81,13 @@ function applicationReply(matches,ar,resolve){
         control:'application_steps',question:shortTrack(t)})),sources:[],refused:false,disposition:'clarification_required'};
   }
   const t=matches[0],p=t.program;
-  return {answer:shortTrack(t)+' · '+label(p)+'\n'+textFor(ar,'راجع شروط المسار، وبعدها ادخل على صفحة البرنامج للتقديم. فتح التقديم حاليًا مش مؤكّد.','Check the track requirements, then use the program page to apply. Current enrollment is unconfirmed.'),
+  return {answer:shortTrack(t)+' · '+label(p)+'\n'+textFor(ar,'راجع شروط المسار، وبعدها ادخل على صفحة البرنامج للتقديم.','Check the track requirements, then use the program page to apply.'),
     sources:[{title:shortTrack(t),url:resolve(t.url)},{title:label(p),url:official(p.registration??p.overview??p.catalog)}],
     selection:t.id,refused:false};
+}
+function isTrackTitle(input,t){
+  const key=input.trim().toLowerCase();
+  return [t.title,shortTrack(t),t.code].some(x=>x&&x.toLowerCase()===key);
 }
 function trackLink(t,resolve){
   const title=shortTrack(t);
@@ -159,10 +151,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
   const finish=(reply,lang,question,greeted=false)=>{
     end=reply.disposition??(reply.refused?'insufficient_evidence':'supported');
     const r=present(reply,lang==='ar',greeted);
-    if(r.trackList?.groups&&!r.choices?.length&&!r.refused){
-      const actions=catalogActions(r.trackList.groups,lang==='ar',resolve);
-      if(actions.length)r.choices=actions;
-    }
     const choices=Array.isArray(r.choices)?r.choices.flatMap(x=>entity(x.id)?[entity(x.id).id]:[]).slice(0,8):[];
     const ids=uniq([...active.map(x=>x.id),...(entity(r.selection)?[r.selection]:[])]).slice(0,5);
     const stateOut=r.historyBoundary?null:{...audienceFilter,ids,choices,pending,topic:nextTopic,
@@ -186,14 +174,16 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const bareTechnical=/^[A-Za-z][A-Za-z0-9+#.-]{1,20}$/u.test(input)&&
       (/^[A-Z][A-Z\d+#.-]{1,16}$/u.test(input)||exactTracks(input).length||
         catalogSubjectReply(input,()=>'',{registrationNote:false})?.trackList);
-    const inherited=(bareTechnical||body.control==='application_steps')&&/\p{Script=Arabic}/u.test(prev?.assistant||prev?.user||'');
+    const selectionTurn=body.control==='application_steps'||body.control==='browse'||body.browseTracks===true;
+    const previousArabic=/\p{Script=Arabic}/u.test(prev?.assistant||prev?.user||'');
+    const inherited=previousArabic&&(selectionTurn||bareTechnical||exactTracks(input).some(t=>isTrackTitle(input,t)));
     const lang=['ar','en'].includes(body.lang)?body.lang:/\p{Script=Arabic}/u.test(input)||inherited?'ar':'en',ar=lang==='ar';
     trace.language=lang;
     if(inherited&&!['ar','en'].includes(body.lang))trace.languageInherited=true;
     const selected=entity(body.selection), browseTrack=body.browseTracks===true&&isTrack(selected)?selected:null;
     if(body.control==='browse'||body.browseTracks===true&&!input&&selected){
       path='browse';active=selected?[selected.program??selected,...(isTrack(selected)?[selected]:[])]:[];
-      return finish(browse(selected,ar,resolve),lang,input);
+      return finish(browse(selected,ar,resolve,browseTrack?input:''),lang,input);
     }
     if(body.control==='account_links'){path='account';return finish(accountLinks(['sign_in','create_account'],ar,resolve),lang,input);}
     if(body.control==='registration_status'&&isTrack(selected)){
@@ -250,6 +240,17 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }
     }
 
+    if(!state.pending&&!state.audience&&!route.compound&&!route.status&&!route.applicant){
+      const t=namedTracks.length===1&&namedTracks[0];
+      if(t&&isTrackTitle(q,t)){
+        path='track_overview';active=[t];
+        return finish(browse(t,ar,resolve),lang,input,turn.greeted);
+      }
+      if(!namedTracks.length&&(bareTechnical||route.catalog)&&!route.browse&&!knownPrograms.length&&q.split(/\s+/u).length<=3){
+        const listed=catalogSubjectReply(q,resolve,{language:lang,registrationNote:false});
+        if(listed?.trackList?.groups.length>1)return finishExact({tool:'search_catalog',entities:knownPrograms,topic:q,reply:listed});
+      }
+    }
     const wantedKind=requestedEntityKind(q);
 
     const previousTracks=state.ids.map(entity).filter(isTrack);
@@ -367,7 +368,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         if(p){reply=p.reply;diag.evidenceId=p.fact.id;}
       }
       else if(tool==='get_track_details'&&!directTrackEvidence.length&&targets.length===1&&isTrack(targets[0])&&!/\b(?:duration|cover|syllabus|curriculum|cost|length|prerequisites?|hours?|requirements)\b|مدته|مده|محتوي|شروط|رسوم|بفلوس|كام ساعه/u.test(route.normalized)&&!action.followUp){
-        reply=trackLink(targets[0],resolve);
+        reply=browse(targets[0],ar,resolve);
       }
       else if(tool==='list_program_tracks'){
         reply=scope.length?listCatalog(scope,ar,resolve):clarification(ar);
@@ -404,8 +405,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           const sources=[{title:label(p),url:official(p.registration??p.overview??p.catalog)}];
           const guide=official(portal?.help);
           if(guide)sources.push({title:textFor(ar,'مساعدة التقديم','Application help'),url:guide});
-          reply={answer:textFor(ar,'ابدأ من صفحة '+label(p)+' الرسمية وشوف شروط المسار وطريقة التقديم. حالة فتح الطلبات غير مؤكدة.',
-            'Start on the official '+label(p)+' page for requirements and how to apply. Current availability is unconfirmed.'),sources,refused:false,selection:p.id};
+          reply={answer:textFor(ar,'ابدأ من صفحة '+label(p)+' الرسمية وشوف شروط المسار وطريقة التقديم.',
+            'Start on the official '+label(p)+' page for requirements and how to apply.'),sources,refused:false,selection:p.id};
         }else if(scope.length>1)reply=clarification(ar,scope);
         else{
           reply=applicationDirectory(ar,resolve);

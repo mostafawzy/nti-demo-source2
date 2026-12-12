@@ -1,5 +1,5 @@
 import {catalogProgramIds} from '../catalog-search.mjs';
-import {entity,programList,tracks as directoryTracks} from '../semantic/entities.mjs';
+import {entity,programList} from '../semantic/entities.mjs';
 import {namedCourseCandidates} from '../../catalog.mjs';
 import {applicantEligibility} from '../track-eligibility.mjs';
 import {isTrack,isProgram,label} from './facts.mjs';
@@ -20,23 +20,7 @@ export const redact=s=>String(s??'').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/gu,'[emai
 const bounded=(value,n)=>typeof value==='string'?redact(value).trim().slice(0,n):'';
 const unique=x=>[...new Set(x)];
 const codes=s=>unique(String(s).match(/\b[A-Z]\d{3,5}\b/gi)??[]).map(c=>c.toUpperCase());
-export const literalTracks=q=>{
-  const exact=namedCourseCandidates(q).map(x=>entity(x.id)).filter(isTrack);
-  if(exact.length)return exact;
-  // Resolve distinctive title prefixes only when users expressly mention a track.
-  if(!/\b(?:track|course)\b|تراك|مسار|كورس/iu.test(q))return [];
-  const normalize=s=>String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-  const text=' '+normalize(q)+' ';
-  const found=directoryTracks.filter(t=>{const prefix=normalize(t.title).split(' ')[0];
-    if(prefix.length<4)return false;
-    const loc=text.indexOf(' '+prefix+' ');
-    if(loc<0)return false;
-    const after=text.slice(loc+prefix.length+2).trim().split(' ')[0];
-    // A prefix followed by another technical word is not an exact track mention
-    // (e.g. the career phrase "Data Engineer" must not bind to "Data Analytics").
-    return !/^[a-z]/u.test(after)||['track','course','open','closed','available','registration','in','at','listed'].includes(after);});
-  return found.length<=4&&new Set(found.map(t=>normalize(t.title).split(' ')[0])).size===1?found:[];
-};
+export const literalTracks=q=>namedCourseCandidates(q).map(x=>entity(x.id)).filter(isTrack);
 // Physical Arabic 101 keyboard positions. This only proposes a spelling;
  // the caller must confirm it against an actual program or catalog topic.
 const keyboardKeys=new Map([

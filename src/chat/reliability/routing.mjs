@@ -36,6 +36,15 @@ export function catalogTracks(route,terms){
 export function analyzeQuestion(q){
   const {ids,text}=catalogScope(q);
   const programs=[...ids].map(entity).filter(isProgram),tracks=exactTracks(q);
+  // A title prefix can scope a status check, but never identifies a unique track.
+  if(!tracks.length&&catalogGuard(normalization(q))&&simpleTrackStatus(normalization(q))){
+    const terms=new Set(normalization(text).split(' '));
+    const candidates=directory.filter(t=>{
+      const prefix=normalization(t.title).split(' ')[0];
+      return prefix.length>=4&&terms.has(prefix);
+    });
+    if(new Set(candidates.map(t=>normalization(t.title).split(' ')[0])).size===1)tracks.push(...candidates);
+  }
   const named=tracks.filter(t=>!programs.length||programs.some(p=>p.id===t.program.id));
   const normalized=normalization(q);
   const catalogText=normalization(text);
