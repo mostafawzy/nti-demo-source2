@@ -6,11 +6,11 @@ import {accountLinks,publicAccountAction,splitGreeting,present} from '../baselin
 import {retriever} from '../baseline/cloudflare.mjs';
 import {callModel,literalTracks,parseState,plannerMessages,redact,selectEntities,validateUnderstanding} from './understanding.mjs';
 import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,official,registration,shortTrack,trackDuration,trackFacts} from './facts.mjs';
-import {emailsIn,generationMessages,rankCatalogEvidence,selectEvidence,packEvidence,validateClaims,verificationMessages,verifiedTranslations} from './evidence.mjs';
+import {emailsIn,generationMessages,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,validateClaims,verificationMessages,verifiedTranslations} from './evidence.mjs';
 
 import {institutionalReply,programDuration} from './institutional.mjs';
 
-export const VERSION='reliability-v1.6.1';
+export const VERSION='reliability-v1.6.2';
 const HOST='rag-confidence-experiment.nti-demo-source2.pages.dev';
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const CONTACT='https://www.nti.sci.eg/contact_us.html';
@@ -34,7 +34,7 @@ const statusGuard=q=>/\b(?:when (?:does|do|will|can)|next intake|deadline|accept
 const simpleTrackStatus=q=>exactTracks(q).length&&/\b(?:open|closed|available)\b|مفتوح|مغلق|مقفول|متاح/u.test(withoutNames(q));
 const applicantGuard=q=>/\b(?:eligib\w*|qualify|previous scholarship|second scholarship|can i apply|who can apply|requirements|conscription|military service)\b|شروط|ينفع اقدم|اقدر اقدم|منحه (?:تانيه|ثانيه)|منحه من قبل|خريج|طلبه|طلاب|(?:^| )(?:جيش|تجنيد|الخدمه العسكريه)(?: |$)/u.test(normalization(q));
 const catalogGuard=q=>/\b(?:tracks?|courses?|programs?|catalog)\b|تراك(?:ات)?|مسار(?:ات)?|برامج|كورس(?:ات)?|الدورات/u.test(normalization(q));
-const comparisonIntent=q=>/\b(?:compare|vs|versus|difference between)\b|الفرق بين|قارن|مقارنه بين/u.test(normalization(q));
+const comparisonIntent=q=>/\b(?:compare|vs|versus|difference between)\b|الفرق بين|قارن|(?:^| )مقارنه(?: |$)/u.test(normalization(q));
 const compound=q=>/\b(?:and|or|versus|vs)\b|(?:^| )او(?: |$)/u.test(withoutNames(q))||(q.match(/[؟?]/gu)?.length??0)>1;
 const durationTerms=/\b(?:duration|how long|how many hours)\b|مده|مدته|مدتها|مدتهم|كام ساعه|قد ايه التدريب/u;
 const prereqTerms=/\b(?:prerequisites?|required skills|prior knowledge|prior experience)\b|متطلبات فنيه|مهارات مطلوبه قبل|خلفيه مطلوبه/u;
@@ -381,7 +381,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             candidates:x.candidates,selected:traceRows(x.hits??[])});
           capture(rr,'primary');
           const conceptScope=hits=>comparison&&scope.length===1&&isProgram(scope[0])?hits.filter(h=>!h.track_code&&!h.track_name):hits;
-          let candidates=conceptScope(rr.hits??[]);
+          const overview=comparison&&scope.length===1&&isProgram(scope[0])?programOverviewHits(r.payloads,scope[0]):[];
+          let candidates=[...new Map([...overview,...conceptScope(rr.hits??[])].map(h=>[h.chunk_id,h])).values()];
           let scopedEvidence=selectEvidence(candidates,scope,undefined,{diversity:tool==='find_official_service'});
           if((!scopedEvidence.length||tool==='search_catalog'&&!rankCatalogEvidence(candidates,topic,scope).length)&&retrievalQuery!==q){
             const retry=await r.retrieve(q,{...opts,mode:'sparse'});
@@ -389,7 +390,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             candidates=[...candidates,...conceptScope(retry.hits??[])];
             scopedEvidence=selectEvidence(candidates,scope,undefined,{diversity:tool==='find_official_service'});
           }
-          return {candidates,scopedEvidence:scopedEvidence.slice(0,comparison?3:tool==='find_official_service'?5:6),failed:rr.result_status==='degraded_empty'};
+          return {candidates,scopedEvidence:scopedEvidence.slice(0,comparison?5:tool==='find_official_service'?5:6),failed:rr.result_status==='degraded_empty'};
         }));
         trace.stages.retrieval_ms=(trace.stages.retrieval_ms??0)+Math.round(performance.now()-retrievalStart);
         for(const foundScope of foundScopes){
@@ -431,14 +432,33 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             catch{diag.verificationFailure='provider_error';}
           }
           v.accepted.push(...verified);
-          const coverage=uniq(v.accepted.flatMap(c=>[c.source.trackId,c.source.programId]).filter(Boolean));
+          const covered=()=>uniq(v.accepted.flatMap(c=>[c.source.trackId,c.source.programId]).filter(Boolean));
+          const missingTargets=comparison?targets.filter(e=>!covered().includes(e.id)&&evidence.some(c=>c.trackId===e.id||c.programId===e.id)):[];
+          if(missingTargets.length&&trace.calls.generation<2&&performance.now()-started<9000){
+            const repairIds=new Set(missingTargets.map(e=>e.id));
+            const repairEvidence=evidence.filter(c=>repairIds.has(c.trackId??c.programId)).slice(0,6);
+            const repairQuestion=composedQuestion+'\nOnly fill the still-missing comparison rows, using cards for: '+missingTargets.map(label).join(', ')+'. State the program name and a relevant purpose or audience fact. Do not make up a parallel detail.';
+            const repairPrompt=generationMessages(repairQuestion,repairEvidence,lang,tool);
+            trace.composeBytes+=new TextEncoder().encode(JSON.stringify(repairPrompt)).length;
+            try{
+              const repair=validateClaims(await run('generation',repairPrompt,230),repairEvidence,{tool,lang});
+              v.accepted.push(...repair.accepted);
+              if(repair.pending?.length&&trace.calls.verification<2){
+                const extra=verifiedTranslations(await run('verification',verificationMessages(repairQuestion,repair.pending),65),repair.pending);
+                v.accepted.push(...extra);verified.push(...extra);
+              }
+              diag.coverageRepair={requested:[...repairIds],covered:covered().filter(id=>repairIds.has(id)),validation:repair.failures};
+            }catch{diag.coverageRepair={requested:[...repairIds],outcome:'provider_error'};}
+          }
+          const coverage=covered();
           diag.validation={accepted:v.accepted.length,verifiedParaphrases:verified.length,unverifiedParaphrases:(v.pending?.length??0)-verified.length,failures:v.failures,coveredEntities:coverage};
           if(v.accepted.length){
             const uncovered=comparison?targets.filter(e=>!coverage.includes(e.id)):[];
             const rest=v.partial||uncovered.length>0||(v.pending?.length??0)>verified.length;
-            const gap=uncovered.length?textFor(ar,'ما لقيتش تفاصيل كفاية عن '+uncovered.map(label).join('، ')+'.','I couldn’t verify comparable details for '+uncovered.map(label).join(', ')+'.'):'';
+            const gap=uncovered.length?textFor(ar,'المقارنة لسه ناقصة في '+uncovered.map(label).join('، ')+'.','The comparison is incomplete for '+uncovered.map(label).join(', ')+'.'):'';
             reply={answer:[...v.accepted.map(c=>c.text),gap].filter(Boolean).join('\n'),
-              contacts:uniq(v.accepted.flatMap(c=>emailsIn(c.text))),refused:false,sources:v.accepted.map(c=>({title:c.source.inline_title??c.source.title,url:resolve(c.source.url),inline_title:c.source.inline_title})),
+              contacts:uniq(v.accepted.flatMap(c=>emailsIn(c.text))),refused:false,sources:[...v.accepted.map(c=>({title:comparison&&c.source.programId&&isProgram(entity(c.source.programId))?label(entity(c.source.programId)):c.source.inline_title??c.source.title,url:resolve(c.source.url),inline_title:c.source.inline_title})),
+                ...uncovered.filter(isProgram).filter(p=>official(p.overview)).map(p=>({title:label(p),url:resolve(p.overview)}))],
               selection:targets.length===1?targets[0].id:'',disposition:rest?'partially_supported':'supported'};
             if(!targets.length){
               const ids=uniq(v.accepted.map(c=>c.source.trackId??c.source.programId).filter(Boolean));

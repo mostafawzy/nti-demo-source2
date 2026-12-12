@@ -420,3 +420,32 @@ test('new eligibility paraphrases do not bypass scoped verification via lexical 
  assert.equal(v.accepted.length,0);
  assert.equal(v.pending.length,1);
 });
+
+test('comparison repairs a missing side from its official, scoped overview, without inventing a result',async()=>{
+ const upside=entity('dey-upskilling-evening');
+ const payloads=[
+  {chunk_id:'hire-overview',title:'About the initiative',url:nti+hire.overview,initiative_id:hire.id,section_type:'info',
+   text:'HireReady combines technical training with practical experience at industry partner premises.'},
+  {chunk_id:'up-overview',title:'About the initiative',url:nti+upside.overview,initiative_id:upside.id,section_type:'overview',
+   text:'Upskilling offers flexible evening training for ICT professionals.'},
+  {chunk_id:'up-faq',title:'What is the duration of the training unit?',url:nti+upside.overview,initiative_id:upside.id,section_type:'faq',
+   text:'Training takes 12 hours per week.'},
+ ];
+ const rr={payloads,retrieve:async(q,opt)=>result(payloads.filter(r=>r.chunk_id==='up-faq'&&r.initiative_id===opt.filters.initiative_id))};
+ let calls=0;
+ const first=await ask({question:'Compare HireReady and Upskilling.'},{plans:plan('compare_tracks',{query:'training schedule',ids:[hire.id,upside.id]}),
+   rr,answer:m=>{
+    const payload=JSON.parse(m[1].content);calls++;
+    if(calls===1){
+      assert.ok(payload.sources.some(x=>x.programId===hire.id&&x.text.includes('industry partner')));
+      const card=payload.sources.find(x=>x.text.includes('12 hours'));
+      return {claims:[[card.id,'Upskilling training takes 12 hours per week.']]};
+    }
+    assert.ok(payload.sources.every(x=>x.programId===hire.id));
+    return {claims:[[payload.sources[0].id,'HireReady combines technical training with practical experience at industry partner premises.']]};
+   },verification:{supported:[1]}});
+ assert.equal(first.trace.calls.generation,2);
+ assert.ok(first.trace.actions[0].coverageRepair.covered.includes(hire.id));
+ assert.match(first.data.answer,/industry partner/);
+ assert.deepEqual(new Set(first.data.sources.map(x=>x.title)),new Set(['HireReady','Upskilling Programs']));
+});
