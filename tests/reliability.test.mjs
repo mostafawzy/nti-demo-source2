@@ -723,3 +723,20 @@ test('separate unrelated conversation, unsupported premises and temporary outage
  assert.equal(down.data.disposition,'temporary_system_failure');
  assert.deepEqual(down.data.sources,[]);
 });
+
+test('vendor answers include every verified title match with popup links',async()=>{
+ const records=JSON.parse(readFileSync(new URL('../src/chat/reliability/institutional-facts.json',import.meta.url)));
+ const {data}=await ask({question:'عايز كورسات Cisco أو Huawei'},{bindings:{}});
+ for(const group of data.trackList.groups){
+   const rule=records.vendors.find(v=>v.name===group.name);
+   const pattern=new RegExp(rule.trackTitle,'iu');
+   assert.deepEqual(group.tracks.map(t=>t.url).sort(),tracks.filter(t=>pattern.test(t.title)).map(t=>t.url).sort());
+ }
+});
+
+test('a long extract can pass locally but added detail needs review',()=>{
+ const text='The laboratory supports design and assembly. '.repeat(9).trim();
+ const rows=[{id:'E1',anchored:true,text}];
+ assert.equal(validateClaims({claims:[['E1',text]]},rows).accepted.length,1);
+ assert.equal(validateClaims({claims:[['E1',text+' It also supports inspection.']]},rows).pending.length,1);
+});

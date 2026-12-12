@@ -4,14 +4,18 @@ import {label,shortTrack} from './facts.mjs';
 
 const norm=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')
   .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-const mentions=(text,alias)=>(' '+norm(text)+' ').includes(' '+norm(alias)+' ');
+const vendorTracks=new Map(records.vendors.map(v=>{
+  const pattern=new RegExp(v.trackTitle,'iu');
+  return [v.id,tracks.filter(t=>pattern.test(t.title))];
+}));
 const local=(ar,a,e)=>ar?a:e;
 const detail=/\b(?:exam|certificate|certification|retake|materials?|equipment|transport|deposit|refund)\b|امتحان|شهاده|اعاده|مواد|معدات|مواصلات|تامين|استرداد/u;
 const hasFee=q=>/\b(?:fees?|tuition|costs?|paid|free|price|funded|how much)\b|بفلوس|رسوم|تكلفه|مجاني|مدفوع|مموله|بكام|كام جنيه/u.test(q);
 const cadence=q=>/\b(?:how often|cadence|frequency|every (?:how many|\d+|four) months?)\b|كل قد اي|كل كام شهر|دوريه|دوري|كل (?:4|٤|اربع) شهور/u.test(q);
 const concise=q=>q.split(' ').length<=15&&!/\b(?:location|address|duration|prerequisites?|requirements?|where|what (?:will|does))\b|مكان|عنوان|شروط|مده|بتعلم/u.test(q);
 export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,allowFunding=true,onlyFunding=false}={}){
-  const q=norm(question), ids=programs.map(x=>x.id);
+  const q=norm(question),ids=programs.map(x=>x.id);
+  const mentions=alias=>(' '+q+' ').includes(' '+norm(alias)+' ');
   if(!onlyFunding&&cadence(q)&&ids.length===1&&!hadTrack&&concise(q)){
     const row=records.cadence.find(x=>x.id===ids[0]);
     if(row?.cadenceStatus==='not_documented')return {tool:'get_registration_status',reply:{answer:local(ar,
@@ -20,7 +24,7 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
       refused:false,disposition:'status_unconfirmed',selection:row.id},factIds:[row.id+':duration']};
   }
   if(allowFunding&&(hasFee(q)||onlyFunding)&&!hadTrack&&(onlyFunding||concise(q))){
-    const named=records.funding.filter(f=>f.aliases?.some(a=>mentions(question,a)));
+    const named=records.funding.filter(f=>f.aliases?.some(mentions));
     const wanted=[...new Set([...ids,...named.map(x=>x.id)])];
     const generic=/\b(?:courses?|programs?|training|scholarships?|fees?|tuition)\b|كورسات|الكورس|برامج|البرامج|منح|التدريب|التدريبات|الرسوم/u.test(q)
       && !/\b(?:private|corporate|professional)\s+(?:summer\s+)?training\b|تدريب خاص|التدريب الخاص/u.test(q);
@@ -40,15 +44,15 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
       refused:false,selection:ids.length===1?ids[0]:'',disposition:unknown||detail.test(q)?'partially_supported':'supported'},factIds:rows.map(r=>r.id+':funding')};
   }
   if(onlyFunding)return null;
-  const vendors=records.vendors.filter(v=>v.aliases.some(a=>mentions(question,a)));
+  const vendors=records.vendors.filter(v=>v.aliases.some(mentions));
   const purchase=/\b(?:courses?|tracks?|training|available|offer|learn|study|recommend)\b|كورس|تراك|دوره|تدريب|اتعلم|متاح|ترشح/u.test(q);
   if(vendors.length&&purchase&&concise(q)&&!hasFee(q)&&!detail.test(q)&&
      !/\b(?:vs|compare|currently|registration|open now|when|which is better)\b|مفتوح|التسجيل|التقديم|افضل|الفرق|دلوقتي|امتي/u.test(q)){
     const scope=ids.filter(id=>{
       const mapping=records.vendors.find(v=>v.ownProgramId===id);
-      return !mapping||mapping.programAliases.some(a=>mentions(question,a));
+      return !mapping||mapping.programAliases.some(mentions);
     });
-    const rows=vendors.map(v=>[v,tracks.filter(t=>(!scope.length||scope.includes(t.program.id))&&new RegExp(v.trackTitle,'iu').test(t.title)).slice(0,5)]);
+    const rows=vendors.map(v=>[v,vendorTracks.get(v.id).filter(t=>!scope.length||scope.includes(t.program.id))]);
     const intro=local(ar,'دي خيارات التدريب المدرجة عند المعهد، حسب الجهة:','Here are NTI’s listed training options by vendor:');
     const note=local(ar,'الإدراج مش تأكيد إن التقديم مفتوح.','Listing does not confirm that applications are open.');
     const groups=rows.filter(([,found])=>found.length).map(([v,found])=>({name:v.name,tracks:found.map(t=>({title:label(t.program)+' · '+shortTrack(t),url:resolve(t.url)}))}));

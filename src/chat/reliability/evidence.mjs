@@ -88,18 +88,23 @@ export function relatedServiceHits(rows,question,topic){
  return matches.sort((a,b)=>b.score-a.score).slice(0,7).map(x=>x.h);
 }
 
+// The retriever owns one immutable payload array per verified corpus version.
+const servicePages=new WeakMap();
 export function broadServiceHits(rows){
+ if(servicePages.has(rows))return servicePages.get(rows);
  const groups=new Map();
  for(const h of rows??[]){
    if(!isServiceEvidence(h)||!official(h.url)||!h.text||h.text.length<100)continue;
-   const u=new URL(h.url);u.hash='';
+   const u=new URL(official(h.url));u.hash='';
    const key=u.href;
    const prior=groups.get(key)??[];
    const specificity=(h.text.match(/consult|fabricat|testing|measurement|calibrat|laborator|feasibility|prototype|تصنيع|اختبار|قياس|استشار/giu)??[]).length;
    const lead=/^NTI |^About |^Consultation/iu.test(h.title??'')&&h.text.length>180?1:0;
    prior.push({h,score:specificity+lead});groups.set(key,prior);
  }
- return [...groups.values()].flatMap(x=>x.sort((a,b)=>b.score-a.score).slice(0,2).map(r=>r.h));
+ const selected=[...groups.values()].flatMap(x=>x.sort((a,b)=>b.score-a.score).slice(0,2).map(r=>r.h));
+ if(rows)servicePages.set(rows,selected);
+ return selected;
 }
 
 const ANSWER_STATUS=['supported','partial','insufficient'];
@@ -263,23 +268,23 @@ export function validateClaims(raw,rows,{tool,lang}={}){
     const inverted=contradiction.test(c.text)!==contradiction.test(c.quote);
     if(inverted&&!explicit){failures.push('negation_mismatch');continue;}
     if(numeric(c.text).some(n=>!numeric(c.quote).includes(n))){failures.push('number_not_in_evidence');continue;}
-    const normalizedQuote=significant(c.quote), terms=significant(c.text);
-    const shared=[...terms].filter(t=>normalizedQuote.has(t));
     // Numbers, named codes, evidence span and policy scope are checked before
     // multilingual review. No failed paraphrase is displayed as a raw quote.
     const codes=c.text.match(/\b[A-Z][0-9]{3,5}\b/gu)??[];
     if(codes.some(code=>!quote.includes(code.toLowerCase()))){failures.push('code_not_in_evidence');continue;}
     const crossLanguage=/\p{Script=Arabic}/u.test(c.text)!==/\p{Script=Arabic}/u.test(c.quote);
-    const audienceParaphrase=s.factType==='eligibility'&&!quote.includes(claim);
-    if(audienceParaphrase||inverted||crossLanguage||!quote.includes(claim)&&(shared.length<2||shared.length<terms.size*0.6)){
-      if(tool==='find_location'&&!/(?:\bstreet\b|\broad\b|\bnext to\b|\bbuilding\b|\bst\.|شارع|طريق|بجوار|أمام|مبنى|خلف)/iu.test(c.quote)){
-        failures.push('no_address_in_quote');continue;
-      }
-      seen.add(claim);pending.push({id:pending.length+1,text:c.text,quote:c.quote,source:s,axis});
-      continue;
-    }
     if(tool==='find_location'&&!/(?:\bstreet\b|\broad\b|\bnext to\b|\bbuilding\b|\bst\.|شارع|طريق|بجوار|امام|أمام|مبنى|خلف)/iu.test(c.quote)){
       failures.push('no_address_in_quote');continue;
+    }
+    let needsReview=inverted||crossLanguage;
+    if(!needsReview&&!quote.includes(claim)){
+      const normalizedQuote=significant(c.quote),terms=significant(c.text);
+      const shared=[...terms].filter(t=>normalizedQuote.has(t)).length;
+      needsReview=s.factType==='eligibility'||c.text.length>320||shared<2||shared<terms.size*0.6;
+    }
+    if(needsReview){
+      seen.add(claim);pending.push({id:pending.length+1,text:c.text,quote:c.quote,source:s,axis});
+      continue;
     }
     seen.add(claim);accepted.push({text:c.text,source:s,extract:false,axis});
   }
@@ -310,7 +315,8 @@ export function verificationMessages(question,pending){
   {role:'user',content:JSON.stringify({question,claims:pending.map(c=>({id:c.id,claim:c.text,quote:c.quote,title:c.source.title,program:c.source.programId,track:c.source.trackId,dimension:c.axis}))})}];
 }
 export function verifiedTranslations(raw,pending){
-  if(!raw||Object.keys(raw).length!==1||!Array.isArray(raw.supported)||raw.supported.length>pending.length||
-    raw.supported.some(n=>!Number.isInteger(n)||!pending.some(c=>c.id===n)))return [];
-  return pending.filter(c=>raw.supported.includes(c.id));
+  if(!raw||Object.keys(raw).length!==1||!Array.isArray(raw.supported)||raw.supported.length>pending.length)return [];
+  const supported=new Set(raw.supported);
+  const accepted=pending.filter(c=>supported.has(c.id));
+  return accepted.length===raw.supported.length?accepted:[];
 }

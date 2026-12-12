@@ -84,7 +84,7 @@ export function eligibility(entities,ar,{applicant=null,audience=null}={}){
   if(!rows.length)return null;
   const unknown=ar?'الشروط دي مش مؤكدة في المصادر المتاحة.':'The available sources do not confirm these requirements.';
   const line=({e,f})=>{
-    const base=isTrack(e)?f.lines.slice(0,7).join('\n'):audienceDescription(f,ar);
+    const base=isTrack(e)?f.lines.join('\n'):audienceDescription(f,ar);
     const a=f.rule;
     const notMet=a&&((applicant?.type==='student'||applicant?.type==='studentYear')&&a.audience==='graduates'
       ||applicant?.type==='studentYear'&&a.audience==='studentYears'&&a.years?.length&&!a.years.includes(applicant.year)
@@ -139,7 +139,7 @@ export function trackCurriculumEvidence(track){
   const lines=curriculum.flatMap(x=>x.split('\n').map(s=>s.trim()).filter(s=>s&&!s.startsWith('#')));
   if(!lines.length)return [];
   const modules=lines.map(l=>l.replace(/^[-*+]\s*/u,'')).filter(l=>/^module\s+[0-9ivx]+\b/iu.test(l));
-  const payload=modules.length>=2?modules.slice(0,18):lines.slice(0,24);
+  const payload=modules.length>=2?modules:lines;
   const chunks=[];
   for(let i=0;i<payload.length;i+=5)chunks.push({chunkId:track.id+':curriculum:'+i,id:'S'+(chunks.length+1),
     title:shortTrack(track),inline_title:shortTrack(track),url,programId:track.program.id,trackId:track.id,
