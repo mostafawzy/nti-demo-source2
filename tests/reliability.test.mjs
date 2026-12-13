@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
-import {validateUnderstanding,parseState,keyboardCandidate,isCasualFarewell} from '../src/chat/reliability/understanding.mjs';
+import {validateUnderstanding,parseState,keyboardCandidate} from '../src/chat/reliability/understanding.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
-import {registrationFact,registration,trackFacts,isLocationQuestion,matchingPrograms} from '../src/chat/reliability/facts.mjs';
+import {registrationFact,registration,trackFacts,isLocationQuestion,matchingPrograms,listCatalog} from '../src/chat/reliability/facts.mjs';
 import {comparisonAction,resolveActions} from '../src/chat/reliability/routing.mjs';
 import {tracks,programList,entity} from '../src/chat/semantic/entities.mjs';
+import {applicantEligibility} from '../src/chat/track-eligibility.mjs';
 import {Retriever} from '../src/chat/baseline/retrieval.mjs';
 import {corpus} from '../src/chat/baseline/cloudflare.mjs';
 import worker from '../src/worker.mjs';
@@ -38,11 +39,14 @@ async function ask(body,{plans,answer,verification,rr,bindings=env,origin=nti}={
  return {data:await response.json(),trace:trace[0],q,prompts,status:response.status,version:response.headers.get('x-nti-pipeline')};
 }
 
-test('branch address questions are routed to indexed evidence, not a parallel directory',()=>{
+test('branch addresses are already present in the existing indexed corpus; no new chunks are needed',()=>{
  for(const question of ['عنوان فرع العاصمة','موقع العاصمة','عنوان العاصمة الإدارية','عنوان المعهد في قنا','Cairo University location'])
   assert.equal(isLocationQuestion(question),true,question);
  assert.equal(isLocationQuestion('عايز اقدم AI For Business'),false);
  assert.equal(isLocationQuestion('Where do I submit my Odoo paperwork?'),false);
+ const contact=kb.payloads.filter(row=>String(row.url??'').includes('/contact_us.html')).map(row=>row.text??'').join('\\n');
+ assert.match(contact,/New Capital[\\s\\S]*B04[\\s\\S]*knowledge City/i);
+ assert.match(contact,/NTI Qena[\\s\\S]*جامعة جنوب الوادي/);
 });
 
 test('deployed Worker entry hands off to the experimental reliability pipeline',async()=>{
@@ -85,7 +89,7 @@ test('one- or two-letter Arabic fragments ask for clarification instead of match
  assert.deepEqual(trace.calls,{understanding:0,generation:0,verification:0});
 });
 
-test('registration answers use recorded catalog status without claiming a live check',async()=>{
+test('registration answers never present catalog snapshots as current status',async()=>{
  const closed=tracks.find(t=>t.closed===true),open=tracks.find(t=>t.closed===false);
  const closedFact=registrationFact(closed),openFact=registrationFact(open);
  assert.equal(closedFact.observedStatus,'closed');
@@ -93,14 +97,14 @@ test('registration answers use recorded catalog status without claiming a live c
  assert.equal(closedFact.observationDate,null);
  assert.equal(closedFact.currentStatus,'unknown');
  const {data,trace}=await ask({question:'هل التسجيل مفتوح في تراك Odoo؟'});
- assert.equal(data.disposition,'status_from_catalog_snapshot');assert.ok(data.sources.length>=1);
+ assert.equal(data.disposition,'status_unconfirmed');assert.ok(data.sources.length>=1);
  assert.deepEqual(data.sources.map(s=>s.url).sort(),tracks.filter(t=>t.title.startsWith('Odoo')).map(t=>t.url).sort());
- assert.match(data.answer,/مغلق حسب الحالة المسجلة/);
- assert.match(data.answer,/مش تأكيد لحظي/);
+ assert.match(data.answer,/ما أقدرش أؤكد حالة التقديم الحالية/);
+ assert.doesNotMatch(data.answer,/التقديم مفتوح حسب الحالة/);
  assert.equal(trace.calls.generation,0);
  const hireStatus=registration([hire],true);
- assert.equal(hireStatus.disposition,'status_from_catalog_snapshot');
- assert.match(hireStatus.answer,/HireReady: التقديم مغلق حسب الحالة المسجلة/);
+ assert.equal(hireStatus.disposition,'status_unconfirmed');
+ assert.match(hireStatus.answer,/ما أقدرش أؤكد/);
 });
 test('returns complete catalog directly, independent of model and Top-K',async()=>{
  for(const question of ['hire ready tracks','برامج hire ready','List every track in HireReady','تراكات التدريب الصيفي']){
@@ -619,14 +623,14 @@ test('comparison formatting pairs the same axis and flags mismatched axes',()=>{
  assert.equal(comparisonLayout(parts.slice(1),p,false).comparable,false);
 });
 
-test('a short farewell or rest statement never goes to evidence search, but account questions still do',async()=>{
- for(const q of ['عاي انام','كان يوم طويل، هقوم أرتاح شوية','I am heading off']){
-   const result=await ask({question:q},{bindings:{}});
-   assert.equal(result.data.disposition,'social',q);
-   assert.equal(result.data.sources.length,0);
-   assert.equal(result.trace.calls.understanding,0);
+test('farewells are understood by the planner instead of a hardcoded phrase list',async()=>{
+ for(const q of ['عاي انام','كان يوم طويل، هقوم أرتاح شوية','I am heading off','باي باي']){
+  const result=await ask({question:q},{plans:plan('social',{conversation:'خد راحتك، ولو احتجت حاجة أنا معاك.'}),bindings:{}});
+  assert.equal(result.data.disposition,'social',q);
+  assert.equal(result.data.sources.length,0);
+  assert.equal(result.trace.calls.understanding,1);
+  assert.equal(result.q.length,0);
  }
- for(const q of ['هل هقفل حسابي في المعهد؟','عايز أرتاح قبل محاضرة التدريب','امتى هرتاح من التدريب'])assert.equal(isCasualFarewell(q),false);
 });
 
 test('colloquial difference request takes the comparison path despite a knowledge-only planner output',async()=>{
@@ -1186,11 +1190,22 @@ test('unverified branch addresses fail closed when no indexed chunk supports the
  assert.deepEqual(data.sources,[]);
 });
 
-test('Arabic transliterated farewells are social, not clarification requests',async()=>{
- assert.equal(isCasualFarewell('باي باي'),true);
- assert.equal(isCasualFarewell('مع السلامة'),true);
- assert.equal(isCasualFarewell('باي باي، عنوان فرع العاصمة'),false);
- const {data}=await ask({question:'باي باي'},{bindings:{}});
+test('assistant identity questions receive a natural model-authored reply',async()=>{
+ const {data}=await ask({question:'مين اللي عملك؟'},{plans:plan('social',{conversation:'أنا مساعد ذكاء اصطناعي طوّرته OpenAI.'}),bindings:{}});
  assert.equal(data.disposition,'social');
- assert.match(data.answer,/خد راحتك/);
+ assert.match(data.answer,/OpenAI/);
+ assert.deepEqual(data.sources,[]);
+});
+test('Creativa programme browsing includes its official governorate directory',()=>{
+ const result=listCatalog([creativa],true,url=>url);
+ assert.ok(result.sources.some(source=>source.url==='/dey/catcrloc.html'));
+ assert.match(result.answer,/عرض المسارات حسب المحافظة/);
+});
+test('graduate faculty statements are retained for track-specific evidence checks',()=>{
+ const arts=applicantEligibility('انا خريج اداب ممكن اقدم AI For Business');
+ assert.equal(arts.type,'graduate');
+ assert.equal(arts.faculty,'اداب');
+ const computing=applicantEligibility('انا خريج حاسبات ايه البرامج اللي ممكن اقدم عليها');
+ assert.equal(computing.type,'graduate');
+ assert.equal(computing.faculty,'حاسبات');
 });

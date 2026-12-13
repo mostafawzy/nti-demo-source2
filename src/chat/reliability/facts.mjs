@@ -40,42 +40,20 @@ export function registrationFact(e){
 export function registration(entities,ar){
   const scope=entities.length?entities:programList;
   const facts=scope.map(registrationFact);
-  const describe=(e,f)=>{
-    const name=label(e);
-    if(f.observedStatus==='closed')return ar
-      ?name+': التقديم مغلق حسب الحالة المسجلة في كتالوج المعهد.'
-      :name+': registration is recorded as closed in the NTI catalog.';
-    if(f.observedStatus==='open')return ar
-      ?name+': التقديم مفتوح حسب الحالة المسجلة في كتالوج المعهد.'
-      :name+': registration is recorded as open in the NTI catalog.';
-    if(f.observedStatus==='mixed'){
-      const closed=f.trackStatuses.filter(t=>t.status==='closed').map(t=>t.title);
-      const open=f.trackStatuses.filter(t=>t.status==='open').map(t=>t.title);
-      return ar
-        ?name+': حالة التقديم المسجلة تختلف حسب المسار. مغلق: '+closed.join('، ')+'؛ مفتوح: '+open.join('، ')+'.'
-        :name+': recorded registration status differs by track. Closed: '+closed.join(', ')+'; open: '+open.join(', ')+'.';
-    }
-    return ar
-      ?name+': حالة التقديم غير محددة في بيانات الكتالوج المتاحة.'
-      :name+': registration status is not specified in the available catalog data.';
-  };
-  const known=facts.some(f=>f.observedStatus!==null);
-  const caveat=ar
-    ?'دي الحالة المسجلة في نسخة الكتالوج، ومش تأكيد لحظي من بوابة التقديم.'
-    :'This is the status recorded in the catalog snapshot, not a live check of the application portal.';
-  const answer=known?[...facts.map((f,i)=>describe(scope[i],f)),caveat].join('\n\n'):
-    (ar?'ما لقيتش حالة تقديم مسجلة أقدر أعتمد عليها في الكتالوج.':'The catalog does not contain a registration status I can verify.');
+  const answer=ar
+    ?'ما أقدرش أؤكد حالة التقديم الحالية من نسخة الكتالوج؛ الحالة ممكن تتغير. راجع صفحة التقديم الرسمية للتأكد.'
+    :'I can’t confirm the current registration status from a catalog snapshot; it may have changed. Check the official application page for the current status.';
   return {answer,
     sources:facts.flatMap((f,i)=>f.url?[{title:label(scope[i]),url:f.url}]:[]),
     selection:entities.length===1?entities[0].id:'',refused:false,
-    disposition:known?'status_from_catalog_snapshot':'status_unconfirmed'};
+    disposition:'status_unconfirmed'};
 }
 
 export function listCatalog(entities,ar,resolve,{filteredTracks=null}={}){
   const programs=entities.length?entities:programList;
   if(!filteredTracks&&!entities.length){
-    const answer=ar?`${tracks.length} مسار · ${programs.length} برامج`:
-      `${tracks.length} tracks · ${programs.length} programs`;
+    const answer=ar?tracks.length+' مسار · '+programs.length+' برامج':
+      tracks.length+' tracks · '+programs.length+' programs';
     return {answer,
       choices:programs.map(p=>({title:label(p),id:p.id,kind:'clarification',control:'browse'})),sources:[],refused:false,selection:'browse'};
   }
@@ -83,9 +61,14 @@ export function listCatalog(entities,ar,resolve,{filteredTracks=null}={}){
   const groups=programs.map(p=>({name:label(p),tracks:listed.filter(t=>t.program.id===p.id).map(t=>({title:shortTrack(t),url:resolve(t.url)}))})).filter(g=>g.tracks.length);
   if(!groups.length)return null;
   const intro=filteredTracks?(ar?'دي المسارات المطابقة، حسب البرنامج:':'Matching tracks by program:'):(ar?'دي كل المسارات المدرجة للبرنامج:':'All listed tracks for the selected program:');
-  const note='';
-  return {answer:[intro,...groups.map(g=>g.name+'\n'+g.tracks.map(t=>'- '+t.title).join('\n')),note].filter(Boolean).join('\n\n'),trackList:{intro,groups,note},
-    sources:groups.flatMap(g=>g.tracks),selection:entities.length===1?entities[0].id:'',refused:false};
+  const locationPrograms=programs.filter(p=>p.locations);
+  const locationNote=locationPrograms.length
+    ?(ar?'لعرض المسارات حسب المحافظة، افتح دليل المحافظات.':'To view tracks by governorate, open the governorate directory.')
+    :'';
+  const locationSources=locationPrograms.map(p=>({title:label(p)+(ar?' · المسارات حسب المحافظة':' · Tracks by Governorate'),url:resolve(p.locations)}));
+  const note=locationNote;
+  return {answer:[intro,...groups.map(g=>g.name+'\\n'+g.tracks.map(t=>'- '+t.title).join('\\n')),note].filter(Boolean).join('\\n\\n'),trackList:{intro,groups,note},
+    sources:[...groups.flatMap(g=>g.tracks),...locationSources],selection:entities.length===1?entities[0].id:'',refused:false};
 }
 
 export function browse(choose,ar,resolve,navigation=''){

@@ -25,7 +25,8 @@
       "ar": "تدريب للتأهيل للشغل الحر",
       "en": "Training to prepare participants for freelancing",
       "evidence": "The initiative prepares the Egyptian youth for the freelancing market."
-    }
+    },
+    "locations": "/dey/catcrloc.html"
   },
   "dey-career-launch": {
     "overview": "/dey/CareerLaunch.html",

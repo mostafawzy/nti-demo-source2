@@ -431,7 +431,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         rewritten:action.query!==q,rewrittenLength:action.query.length,topicLength:action.topic?.length??0};
       trace.actions.push(diag);
       nextTopic=action.topic||(action.followUp?state.topic:nextTopic);
-      let reply=null;
+      let reply=null,facultyReview=false;
       try{
       const tool=action.tool;
       const kind=action.entityKind;
@@ -475,12 +475,13 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         const applicant=applicantEligibility(q)??(action.followUp?state.applicant:null);
         const {audience,funded}=action;
         if(audience)audienceFilter={audience,funded};
-        reply=eligibility(targets,ar,{applicant,audience,funded});
+        facultyReview=applicant?.type==='graduate'&&!!applicant.faculty&&targets.some(isTrack);
+        reply=facultyReview?null:eligibility(targets,ar,{applicant,audience,funded});
         const preciseApplicant=applicant||audience;
         const questionIsAboutNonAudienceConstraint=requirementDimension(route.normalized);
         if(questionIsAboutNonAudienceConstraint&&!preciseApplicant){
           reply=targets.length?null:clarification(ar);
-        }else if(!reply)reply=clarification(ar);
+        }else if(!reply&&!facultyReview)reply=clarification(ar);
       }else if(tool==='get_application_steps'){
         const matches=targets.some(isTrack)?targets.filter(isTrack):
           catalogTracks(route,action.topic||action.query).filter(t=>!scope.length||scope.some(p=>p.id===t.program.id));
@@ -530,7 +531,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         let fallback;
         const fallbackComparison=()=>fallback===undefined
           ?(fallback=publishedComparison(targets,p=>programOverviewHits(r?.payloads,p),ar,resolve)):fallback;
-        const retrievalQuery=action.query||q;
+        const retrievalQuery=facultyReview?q:action.query||q;
         const topic=action.topic||retrievalQuery;
         const budget=budgets(q,{targets,tool,parts:steps.length});
         const {hits:retrievedHits,evidence:retrieved,failed}=directTrackEvidence.length
@@ -559,8 +560,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         }
         if(!reply&&(tool!=='search_catalog'||relatedOnly)&&evidence.length){
           const answerTool=relatedOnly?'related_service':field==='curriculum'&&directTrackEvidence.length?'track_curriculum':tool;
-          if(tool==='get_eligibility')evidence=evidence.filter(e=>targets.length===1&&
-            (isTrack(targets[0])?e.trackId===targets[0].id:e.programId===targets[0].id)&&
+          if(tool==='get_eligibility')evidence=evidence.filter(e=>
+            targets.some(target=>isTrack(target)?e.trackId===target.id:e.programId===target.id)&&
             /faq|requirement|eligib|terms|prerequis|audience/iu.test(e.factType));
           const packStarted=performance.now();
           evidence=packEvidence(evidence,{query:retrievalQuery,budget,tool:answerTool,targets:relatedOnly?[]:targets});

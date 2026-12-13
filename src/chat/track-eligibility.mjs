@@ -25,6 +25,13 @@ export function applicantEligibility(question,{profileStatement=false}={}){
   if(Number.isInteger(year)&&year>=1&&year<=5&&(profileStatement||eligibility.test(q)||(listing.test(q)&&!relatedDetails)))return {type:'studentYear',year};
   const grad=q.match(/\b(?:graduated|been a graduate for)\s+(\d{1,2})\s+years?(?:\s+ago)?\b|(?:خريج|متخرج|اتخرجت|تخرجت)\s+(?:من|بقالي|منذ)?\s*(\d{1,2})\s*(?:سنه|سنين|عام|اعوام)/u);
   if(grad&&(profileStatement||eligibility.test(q)||listing.test(q)))return {type:'graduateYears',years:Number(grad[1]??grad[2])};
+  if(/(?:^|\s)(?:انا\s+)?(?:خريج|متخرج|اتخرجت|تخرجت)(?:\s|$)|\b(?:i am|i'm) (?:a )?graduate\b|\bgraduated from\b/iu.test(q)){
+    const stop='ممكن|ينفع|اقدر|هل|ايه|what|which|can|may|could|apply|programs?|tracks?';
+    const arabicFaculty=q.match(new RegExp('(?:خريج|متخرج|اتخرجت|تخرجت)\\s+(?:من\\s+)?(.+?)(?=\\s+(?:'+stop+')\\b|$)','u'));
+    const englishFaculty=q.match(/(?:graduate of|graduated from)\s+(.+?)(?=\s+(?:what|which|can|may|could|apply|programs?|tracks?)\b|$)/iu);
+    const faculty=(arabicFaculty?.[1]??englishFaculty?.[1]??'').trim();
+    return {type:'graduate',...(faculty?{faculty}:{})};
+  }
   if((profileStatement||eligibility.test(q))&&/\b(?:i(?:'m| am) (?:still )?(?:an? )?(?:university )?student|(?:can|may) (?:university )?students)\b|(?:لسه |انا )?(?:طالب|طالبه)(?![\p{L}])|طلبه الجامعه/u.test(q))return {type:'student'};
   if(ageIntent.test(q)&&(eligibility.test(q)||listing.test(q)||/\bage limit\b|شرط|اقل|اكبر|كام|قد ايه|محدد/u.test(q)))return {type:'age'};
   return null;
