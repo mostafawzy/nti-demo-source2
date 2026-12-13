@@ -76,7 +76,7 @@ export function assembleResponse({
   };
   const operation=trace.actions.map(action=>operationMap[action.tool]).filter(Boolean).at(-1)??null;
   const activeTracks=ids.filter(id=>findEntity(id)?.program);
-  const activePrograms=unique([...programIds,...ids.filter(id=>findEntity(id)&&!findEntity(id).program)]);
+  const activePrograms=ids.filter(id=>findEntity(id)&&!findEntity(id).program);
   const filters={
     ...(audienceFilter?.audience?{audience:audienceFilter.audience}:{}),
     ...(typeof audienceFilter?.funded==='boolean'?{funded:audienceFilter.funded}:{})
