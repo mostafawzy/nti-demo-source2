@@ -19,7 +19,12 @@ export function requestRetrieval(trace){
     }
     const dense=!sparse&&denseCalls<3;
     if(dense)denseCalls++;
-    const result=Promise.resolve(r.retrieve(query,dense?opts:{...opts,mode:'sparse'}));
+    let timer;
+    const result=Promise.race([
+      Promise.resolve().then(()=>r.retrieve(query,dense?opts:{...opts,mode:'sparse'})),
+      new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(
+        new Error('Retrieval stage timed out'),{code:'RETRIEVAL_STAGE_TIMEOUT'})),9000);})
+    ]).finally(()=>clearTimeout(timer));
     results.set(key,result);
     result.catch(()=>results.delete(key));
     return result;
@@ -38,7 +43,18 @@ export function requestRetrieval(trace){
       capture(rr,'primary');
       const conceptScope=hits=>comparison&&scope.length===1&&isProgram(scope[0])?hits.filter(h=>!h.track_code&&!h.track_name):hits;
       const overview=comparison&&scope.length===1&&isProgram(scope[0])?programOverviewHits(r.payloads,scope[0]):[];
-      let candidates=[...new Map([...overview,...conceptScope(rr.hits??[])].map(h=>[h.chunk_id,h])).values()];
+      // Address questions often use wording that differs from the official
+      // page title ("Contact Us"). Add a sparse, source-oriented recall pass;
+      // returned facts still pass the same evidence packing and claim checks.
+      let locationHits=[];
+      if(tool==='find_location'){
+        const directoryQuery=[q,'NTI contact us official premises offices branches Creativa hubs address location',
+          'عنوان المعهد المقر الفروع المراكز عناوين التواصل'].join(' ');
+        const directoryResult=await search(r,directoryQuery,{...opts,top_k:24},true);
+        capture(directoryResult,'location_directory_sparse');
+        locationHits=directoryResult.hits??[];
+      }
+      let candidates=[...new Map([...overview,...conceptScope(rr.hits??[]),...locationHits].map(h=>[h.chunk_id??h.id,h])).values()];
       let scopedEvidence=selectEvidence(candidates,scope,budget.contextBytes,{limits:budget,diversity:tool==='find_official_service'});
       if((!scopedEvidence.length||tool==='search_catalog'&&!rankCatalogEvidence(candidates,topic,scope).length)&&retrievalQuery!==q){
         const retry=await search(r,q,opts,true);
