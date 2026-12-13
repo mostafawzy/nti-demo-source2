@@ -2,7 +2,13 @@ import json
 import unittest
 from pathlib import Path
 
-from scripts.build_contact_chunks import ContactChunks
+import importlib.util
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("build_contact_chunks", ROOT / "scripts/build-contact-chunks.py")
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+ContactChunks = MODULE.ContactChunks
 
 
 class ContactChunkExtractionTests(unittest.TestCase):
