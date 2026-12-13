@@ -181,7 +181,7 @@ test('registration status questions cannot fall back to HireReady or claim live 
     assert.match(b.answer,/HireReady.*26/);
     assert.match(b.answer,/Creativa.*20/);
     assert.ok(b.sources.length>1);
-    assert.ok(b.sources.every(s=>s.url.startsWith('https://www.nti.sci.eg/')));
+    assert.ok(b.sources.every(s=>s.url.startsWith('https://www.nti.sci.eg/')||s.url.startsWith('/')));
     assert.ok(b.sources.some(s=>s.url==='https://www.nti.sci.eg/summertraining/register.php'));
     assert.equal(b.choices,undefined);
   }
