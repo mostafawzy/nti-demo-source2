@@ -192,7 +192,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const {programs:knownPrograms,named:namedTracks}=route;
     // Audience-only discovery is deterministic: never let planner sampling
     // turn a clear student-program request into a clarification.
-    const studentProgramsRequest=/\b(?:programs?|courses?|tracks?)\\s+(?:for|available to)\\s+students?\b|\bstudents?\\s+(?:programs?|courses?|tracks?)\b|البرامج?\\s+(?:الخاصه\\s+)?بالطلبه|برامج?\\s+الطلبه|مسارات?\\s+الطلبه|برامج?\\s+للطلاب|برامج?\\s+للطلبه/u.test(route.normalized);
+    const studentProgramsRequest=isStudentProgramsRequest(q);
     if(studentProgramsRequest&&!route.compound&&!route.status&&!route.applicant){
       const eligible=matchingPrograms(programList,{audience:'students',funded:false});
       const details=eligibility(eligible,ar,{audience:'students'});
