@@ -7,7 +7,7 @@ import {validateUnderstanding,parseState,keyboardCandidate} from '../src/chat/re
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
 import {registrationFact,registration,trackFacts,isLocationQuestion,matchingPrograms,listCatalog} from '../src/chat/reliability/facts.mjs';
 import {comparisonAction,resolveActions} from '../src/chat/reliability/routing.mjs';
-import {tracks,programList,entity} from '../src/chat/semantic/entities.mjs';
+import {tracks,programList,entity,portalList} from '../src/chat/semantic/entities.mjs';
 import {applicantEligibility} from '../src/chat/track-eligibility.mjs';
 import {Retriever} from '../src/chat/baseline/retrieval.mjs';
 import {corpus} from '../src/chat/baseline/cloudflare.mjs';
@@ -938,6 +938,8 @@ test('application subjects resolve catalog alternatives and keep both typed and 
    assert.doesNotMatch(data.answer,/مش مؤكّد/);
    assert.ok(data.sources.some(s=>s.url===t.url));
    assert.ok(data.sources.some(s=>s.url===new URL(t.program.registration??t.program.overview??t.program.catalog,nti).href));
+   const guide=portalList[t.program.portal]?.help;
+   if(guide)assert.ok(data.sources.some(s=>new URL(s.url).pathname===new URL(guide,nti).pathname));
  }
  const typed=await ask({question:'HireReady',state});
  assert.equal(typed.data.selection,tracks.find(t=>t.code==='I019').id);
