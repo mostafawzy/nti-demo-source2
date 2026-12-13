@@ -11,6 +11,8 @@ const vendorTracks=new Map(records.vendors.map(v=>{
 const local=(ar,a,e)=>ar?a:e;
 const detail=/\b(?:exam|certificate|certification|retake|materials?|equipment|transport|deposit|refund)\b|امتحان|شهاده|اعاده|مواد|معدات|مواصلات|تامين|استرداد/u;
 const hasFee=q=>/\b(?:fees?|tuition|costs?|paid|free|price|funded|how much)\b|بفلوس|رسوم|تكلفه|مجاني|مدفوع|مموله|بكام|كام جنيه/u.test(q);
+const laptopSubject=q=>/\b(?:laptops?|computers?)\b|لابتوب|لاب توب|كمبيوتر/u.test(q);
+const financingIntent=q=>/\b(?:financ\w*|loan|grant|scholarship|fund\w*|purchase|buy|support|assistance|installments?)\b|تمويل|قرض|منح|منحه|شراء|دعم|مساعده|تقسيط/u.test(q);
 const cadence=q=>/\b(?:how often|cadence|frequency|every (?:how many|\d+|four) months?)\b|كل قد اي|كل كام شهر|دوريه|دوري|كل (?:4|٤|اربع) شهور/u.test(q);
 const concise=q=>q.split(' ').length<=15&&!/\b(?:location|address|duration|prerequisites?|requirements?|where|what (?:will|does))\b|مكان|عنوان|شروط|مده|بتعلم/u.test(q);
 export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,allowFunding=true,onlyFunding=false}={}){
@@ -22,6 +24,38 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
       row.trainingDurationMonths+' شهور هي مدة التدريب المنشورة في '+row.name+'، مش جدول لفتح التقديم. مفيش دورية ثابتة موثّقة.',
       row.trainingDurationMonths+' months is '+row.name+'’s published training duration, not an opening schedule. No fixed cadence was verified.'),sources:[{title:row.name,url:resolve(row.url)}],
       refused:false,disposition:'status_unconfirmed',selection:row.id},factIds:[row.id+':duration']};
+  }
+
+  const financingRows=records.financing??[];
+  const progigRequested=['progig','pro gig','بروجيج','برو جيج'].some(mentions);
+  if(allowFunding&&(progigRequested||laptopSubject(q)&&financingIntent(q))&&(!hadTrack||progigRequested)){
+    const row=financingRows.find(f=>f.id==='progig-laptop-financing')??financingRows.find(f=>f.aliases?.some(mentions));
+    if(row){
+      const lang=ar?'ar':'en',money=Number(row.maxAmount).toLocaleString('en-US');
+      const guarantees=row.guarantees?.[lang]??[];
+      const docs=row.documents?.[lang]??{};
+      const answer=ar?[
+        'ProGIG هي مبادرة تمويل لشراء لابتوب بالتعاون بين NTI وبنك ناصر الاجتماعي. ده تمويل بعائد، مش منحة مجانية.',
+        'المستفيدون: '+row.beneficiaries.ar+'.',
+        'الحد الأقصى: '+money+' جنيه. العائد السنوي: '+row.annualRatePercent+'%. مدة التمويل: سنتان. خصم المصروفات الإدارية: '+row.adminFeeDiscountPercent+'%.',
+        'التمويل مخصص لأجهزة اللابتوب فقط، وبحد أقصى جهاز واحد للمستفيد.',
+        'الضمانات المنشورة: '+guarantees.join('؛ ')+'.',
+        'مستندات العميل: '+(docs.customer??[]).join('؛ ')+'.',
+        'مستندات الضامن: '+(docs.guarantor??[]).join('؛ ')+'.',
+        'راجع صفحة المبادرة للتفاصيل والتسجيل؛ المعلومات دي لا تؤكد إن باب التقديم مفتوح حاليًا.'
+      ].join('\\n\\n'):[
+        'ProGIG is a laptop-purchase financing initiative offered through cooperation between NTI and Nasser Social Bank. It is interest-bearing financing, not a free scholarship.',
+        'Eligible beneficiaries: '+row.beneficiaries.en+'.',
+        'Maximum financing: EGP '+money+'. Annual rate: '+row.annualRatePercent+'%. Term: '+row.durationMonths+' months. Administrative-fee discount: '+row.adminFeeDiscountPercent+'%.',
+        'Financing is for laptops only, with a maximum of '+row.maxDevicesPerBeneficiary+' device per beneficiary.',
+        'Published guarantees: '+guarantees.join('; ')+'.',
+        'Customer documents: '+(docs.customer??[]).join('; ')+'.',
+        'Guarantor documents: '+(docs.guarantor??[]).join('; ')+'.',
+        'Check the initiative page for details and registration; this does not confirm that applications are currently open.'
+      ].join('\\n\\n');
+      return {tool:'get_funding',reply:{answer,sources:[{title:row.name,url:resolve(row.url)}],
+        refused:false,selection:'',disposition:'supported'},factIds:[row.id+':financing']};
+    }
   }
   if(allowFunding&&(hasFee(q)||onlyFunding)&&!hadTrack&&(onlyFunding||concise(q))){
     const named=records.funding.filter(f=>f.aliases?.some(mentions));
