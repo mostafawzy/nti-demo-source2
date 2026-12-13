@@ -186,7 +186,7 @@ export function locationReply(question,ar,resolve){
   const normalized=normalizeLocationText(question);
   const terms=normalized.split(/\s+/u).filter(x=>x.length>1&&!locationStopWords.has(x));
   const rows=locationKnowledge.locations??[];
-  const nearest=/\\b(?:nearest|closest|near me)\\b|اقرب|الاقرب/u.test(normalized);
+  const nearest=/\b(?:nearest|closest|near me)\b|اقرب|الاقرب/u.test(normalized);
   const outsideCairo=/خارج القاهره|برا القاهره|outside cairo/u.test(normalized);
   if(outsideCairo&&!terms.some(term=>!['القاهره','cairo'].includes(term)))return {answer:ar?'تقصد أنهي محافظة؟ أقدر أجيب لك عنوان مركز Creativa الموجود فيها.':'Which governorate do you mean? I can find the Creativa hub address there.',sources:[],refused:false,disposition:'clarification_required'};
   if(nearest)return {answer:ar?'أكيد أساعدك. إنت في أنهي محافظة أو منطقة؟ عشان أحدد لك أقرب مقر رئيسي أو مركز Creativa من غير ما أخمّن.':'I can help. Which governorate or area are you in? I’ll identify the nearest main NTI premises or Creativa hub without guessing.',sources:[],refused:false,disposition:'clarification_required'};
