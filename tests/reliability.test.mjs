@@ -354,12 +354,12 @@ test('unseen Arabic and code-switching HireReady lists preserve all ordered trac
   const {data,trace}=await ask({question:q},{bindings:{}});
   const expected=tracks.filter(t=>t.program.id===hire.id);
   assert.equal(data.trackList.groups[0].tracks.length,expected.length,q);
-  assert.equal(data.state.choices.length,expected.length,q);
+  assert.equal(data.state.pending_state.options.length,expected.length,q);
   assert.equal(trace.calls.understanding,0);
   if(q.includes('المسارات')){
    const selected=await ask({question:'التاني',state:data.state},{bindings:{}});
    assert.equal(selected.trace.actions[0]?.tool,'select_ordinal');
-   assert.equal(selected.data.selection,data.state.choices[1]);
+   assert.equal(selected.data.selection,data.state.pending_state.options[1]);
   }
  }
 });
