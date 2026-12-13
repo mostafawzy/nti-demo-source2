@@ -140,6 +140,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const responseMode=r.response_mode??(
       r.historyBoundary||path==='social'?'conversation':
       end==='clarification_required'||path==='clarify'?'clarification':
+      end==='general_explanation'?'general':
       r.completeness?.complete?'complete':
       path==='track_field'?'summary':
       path==='semantic'?'grounded':'direct'
