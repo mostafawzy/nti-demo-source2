@@ -176,7 +176,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       r.historyBoundary||path==='social'?'conversation':
       end==='clarification_required'||path==='clarify'?'clarification':
       r.completeness?.complete?'complete':
-      path==='track_field'&&field==='curriculum'?'summary':
+      path==='track_field'?'summary':
       path==='semantic'?'grounded':'direct'
     );
     return json({...r,response_mode:responseMode,disposition:end,state:stateOut,
