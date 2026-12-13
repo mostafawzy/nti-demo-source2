@@ -3,7 +3,7 @@ import {entity,programList} from '../semantic/entities.mjs';
 import {discoveryMessages,discoveryPlan,plannerMessages,selectEntities,validateUnderstanding} from './understanding.mjs';
 import {isProgram,isTrack,shortTrack,matchingPrograms} from './facts.mjs';
 import {applicantEligibility} from '../track-eligibility.mjs';
-import {comparisonAction,resolveActions} from './routing.mjs';
+import {applicationTopic,comparisonAction,resolveActions} from './routing.mjs';
 
 export async function compilePlan({route,state,browseTrack,field,wantedKind,trace,run,direct,target,previousTracks,missingTechnical,personal}){
     const {q,programs:knownPrograms,named:namedTracks}=route;
