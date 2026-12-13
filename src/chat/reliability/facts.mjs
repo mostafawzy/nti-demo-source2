@@ -4,6 +4,7 @@ import snapshots from '../generated-track-snapshots.json' with {type:'json'};
 import {programList,tracks,ORIGIN} from '../semantic/entities.mjs';
 import rules from '../generated-program-eligibility.json' with {type:'json'};
 import requirements from '../generated-track-requirements.json' with {type:'json'};
+import eligibilityReview from './eligibility-review.json' with {type:'json'};
 import {catalogTurn} from '../../catalog.mjs';
 
 export const label=e=>e.title??e.name.split(' – ').at(-1);
@@ -24,6 +25,22 @@ export const policyFact=e=>{
   return {factType:'published_program_audience',entityType:'program',programId:e.id,trackId:null,
     url:official(rule?.url??e.overview),rule,observationDate:null,validThrough:null,verification:'published_snapshot'};
 };
+// Track-level faculty/discipline matching is conservative: only reviewed,
+// source-backed records may produce a positive or negative classification.
+export function assessTrackEligibility(track){
+  if(!isTrack(track))return {status:'not_specified',review_state:'unavailable',requirements:[]};
+  const fact=policyFact(track),record=eligibilityReview.tracks?.[track.id];
+  const validStatus=['matches_published_rule','excluded_by_published_rule'].includes(record?.status);
+  const evidence=Array.isArray(record?.evidence)?record.evidence:[];
+  const source=official(record?.source_url);
+  const currentEvidence=evidence.length>0&&evidence.every(item=>typeof item==='string'&&item.trim()&&fact.lines.some(line=>line.includes(item)));
+  const reviewed=record?.review_state==='reviewed'&&validStatus&&source===fact.url&&currentEvidence&&
+    Array.isArray(record.faculties)&&Array.isArray(record.disciplines);
+  return {status:reviewed?record.status:'not_specified',review_state:reviewed?'reviewed':'unreviewed',
+    requirements:fact.lines,faculties:reviewed?record.faculties:[],disciplines:reviewed?record.disciplines:[],
+    source_url:fact.url,evidence:reviewed?evidence:[]};
+}
+
 export function registrationFact(e){
   // Read the catalog's recorded closed flag, but never present a snapshot as live status.
   const scopedTracks=isTrack(e)?[e]:tracks.filter(t=>t.program.id===e.id);
@@ -126,8 +143,14 @@ export function eligibility(entities,ar,{applicant=null,audience=null,funded=fal
   const rows=scope.map(e=>({e,f:policyFact(e)}));
   if(!rows.length)return null;
   const unknown=ar?'الشروط دي مش مؤكدة في المصادر المتاحة.':'The available sources do not confirm these requirements.';
+  const assessments=rows.filter(({e})=>isTrack(e)).map(({e})=>({entity_id:e.id,...assessTrackEligibility(e)}));
   const line=({e,f})=>{
     const base=isTrack(e)?f.lines.join('\n'):audienceDescription(f,ar);
+    const assessment=isTrack(e)?assessTrackEligibility(e):null;
+    const reviewNote=assessment?.status==='not_specified'
+      ?(ar?'مطابقة الكلية أو التخصص لهذا المسار غير محددة؛ الشروط المنشورة معروضة كما وردت دون استنتاج قبول أو استبعاد.':'Faculty or discipline match for this track is not specified; published criteria are shown as written without inferring acceptance or exclusion.')
+      :assessment?.status==='matches_published_rule'?(ar?'مطابق للشروط المنشورة التي تمت مراجعتها.':'Matches the reviewed published rule.')
+      :assessment?.status==='excluded_by_published_rule'?(ar?'غير مطابق للشروط المنشورة التي تمت مراجعتها.':'Does not match the reviewed published rule.'):'';
     const a=f.rule;
     const notMet=a&&((applicant?.type==='student'||applicant?.type==='studentYear')&&a.audience==='graduates'
       ||applicant?.type==='studentYear'&&a.audience==='studentYears'&&a.years?.length&&!a.years.includes(applicant.year)
@@ -138,10 +161,11 @@ export function eligibility(entities,ar,{applicant=null,audience=null,funded=fal
     const mismatchNote=graduateOnlyMismatch
       ?(ar?' (مخصص للخريجين، وليس للطلبة الحاليين)':' (for graduates, not current students)')
       :studentOnlyMismatch?(ar?' (مش مخصص للخريجين)':' (for students, not graduates)'):'';
-    return label(e)+': '+(grant?grant[ar?'ar':'en']+' · ':'')+(base||unknown)+mismatchNote+(notMet?(ar?'؛ الشرط المنشور ده مش متحقق في الحالة اللي ذكرتها.':'; this published criterion is not met in the situation you described.'):'');
+    return label(e)+': '+(grant?grant[ar?'ar':'en']+' · ':'')+(base||unknown)+mismatchNote+(reviewNote?'\n'+reviewNote:'')+(notMet?(ar?'؛ الشرط المنشور ده مش متحقق في الحالة اللي ذكرتها.':'; this published criterion is not met in the situation you described.'):'');
   };
   return {answer:[...rows.map(line),ar?'الشروط المعروضة مش تأكيد قبول أو فتح التقديم.':'These published requirements do not confirm admission or open registration.'].join('\n\n'),
-    sources:rows.filter(({f})=>f.url).map(({e,f})=>({title:label(e),url:f.url})),selection:entities.length===1?entities[0].id:'',refused:false};
+    sources:rows.filter(({f})=>f.url).map(({e,f})=>({title:label(e),url:f.url})),
+    ...(assessments.length?{eligibility_assessments:assessments}:{}),selection:entities.length===1?entities[0].id:'',refused:false};
 }
 const normalizeLocationText=s=>String(s??'').normalize('NFKC').toLowerCase()
   .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
