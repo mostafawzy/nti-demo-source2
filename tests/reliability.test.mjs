@@ -102,23 +102,28 @@ test('returns complete catalog directly, independent of model and Top-K',async()
    assert.equal(trace.calls.understanding,0);
  }
 });
-test('bare official program aliases return only their own tracks without model calls',async()=>{
+test('program aliases stay scoped while Odoo searches across programs without model calls',async()=>{
   const summer=await ask({question:'التدريب الصيفي'},{bindings:{}});
   assert.deepEqual(summer.data.trackList.groups.flatMap(g=>g.tracks.map(t=>t.url)).sort(),
     tracks.filter(t=>t.program.id==='nti-summer-training').map(t=>t.url).sort());
+
+  const expectedOdoo=tracks.filter(t=>/odoo/i.test(t.title)).map(t=>t.url).sort();
   const plainOdoo=await ask({question:'odoo'},{bindings:{}});
-  assert.deepEqual(plainOdoo.data.trackList.groups.flatMap(g=>g.tracks.map(t=>t.url)).sort(),
-    tracks.filter(t=>t.program.id==='nti-erp-courses').map(t=>t.url).sort());
+  assert.deepEqual(plainOdoo.data.trackList.groups.flatMap(g=>g.tracks.map(t=>t.url)).sort(),expectedOdoo);
+  assert.deepEqual(plainOdoo.data.trackList.groups.map(g=>g.name).sort(),['HireReady','NTI ERP Courses'].sort());
   assert.equal(plainOdoo.trace.calls.understanding,0);
+
+  const scopedErp=await ask({question:'ERP courses'},{bindings:{}});
+  assert.deepEqual(scopedErp.data.trackList.groups.flatMap(g=>g.tracks.map(t=>t.url)).sort(),
+    tracks.filter(t=>t.program.id==='nti-erp-courses').map(t=>t.url).sort());
+
   const state={ids:['nti-summer-training'],turns:[{user:'التدريب الصيفي',assistant:'دي المسارات المدرجة للبرنامج.'}]};
   const odoo=await ask({question:'odoo',state},{bindings:{}});
-  assert.deepEqual(odoo.data.trackList.groups.flatMap(g=>g.tracks.map(t=>t.url)).sort(),
-    tracks.filter(t=>t.program.id==='nti-erp-courses').map(t=>t.url).sort());
+  assert.deepEqual(odoo.data.trackList.groups.flatMap(g=>g.tracks.map(t=>t.url)).sort(),expectedOdoo);
   assert.equal(odoo.trace.language,'ar');
-  assert.deepEqual(odoo.data.state.ids,['nti-erp-courses']);
   assert.equal(odoo.data.state.turns.length,1);
   assert.equal(odoo.data.state.turns[0].user,'odoo');
-  for(const trace of [summer.trace,odoo.trace]){
+  for(const trace of [summer.trace,plainOdoo.trace,scopedErp.trace,odoo.trace]){
     assert.equal(trace.calls.understanding,0);
     assert.equal(trace.calls.generation,0);
   }
