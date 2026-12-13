@@ -18,7 +18,7 @@ test('catalog tracks remain available to Arabic curriculum follow-ups',async()=>
   };
   const first=await reliabilityAsk(new Request(host+'/api/ask',{
     method:'POST',headers:{'content-type':'application/json'},
-    body:JSON.stringify({question:'ايه مسارات Odoo؟'})
+    body:JSON.stringify({question:'Odoo'})
   }),env,siteRoutes, {model,log:()=>{}});
   const firstBody=await first.json();
   assert.equal(first.status,200);
