@@ -1339,8 +1339,8 @@ test('structured location lookup bypasses truncated retrieval and graduate facul
 });
 
 test('general educational questions receive a direct answer without NTI retrieval',async()=>{
- const answer='A vector database stores embeddings and supports similarity search over indexed records.';
- const {data,trace,q}=await ask({question:'What is a vector database?'},{
+ const answer='Photosynthesis is the process plants use to convert light energy into chemical energy.';
+ const {data,trace,q}=await ask({question:'What is photosynthesis?'},{
    plans:{topicChange:true,actions:[{tool:'explain_concept',ids:[],query:'',conversation:answer}]},
    bindings:{}
  });
