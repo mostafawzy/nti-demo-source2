@@ -62,7 +62,7 @@
   launcher.onclick = () => toggle(true);
   byId('close').onclick = () => toggle(false);
   panel.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); toggle(false); } });
-  feedbackSubmit?.addEventListener('click', async () => { if(feedbackSubmit.disabled)return; feedbackSubmit.disabled=true; feedbackStatus.hidden=false; feedbackStatus.textContent='جاري إرسال ملاحظاتك…'; try { const response=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rating:Number(feedbackRating.value),category:feedbackKind.value,comment:feedbackComment.value.slice(0,1000)})}); if(!response.ok)throw Error('feedback'); feedbackSubmitted=true; feedbackStatus.textContent='شكرًا لمشاركتك رأيك. ملاحظاتك هتساعدنا نحسّن الخدمة والموقع.'; feedbackComment.disabled=true; feedbackRating.disabled=true; feedbackKind.disabled=true; feedbackSubmit.hidden=true; } catch { feedbackStatus.textContent='ما قدرناش نبعت ملاحظاتك دلوقتي. حاول مرة تانية.'; feedbackSubmit.disabled=false; } });
+
   if (new URLSearchParams(location.search).get('ask') === 'open') toggle(true);
 
   function format(container, text, sources = [], verifiedContacts = []) {
