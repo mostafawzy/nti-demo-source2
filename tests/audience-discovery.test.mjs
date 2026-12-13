@@ -21,6 +21,10 @@ test('student scholarship discovery is a filtered programme directory, not a cla
   assert.equal(result.plan.actions[0].funded,true);
   assert.equal(result.plan.actions[0].scope,'all');
   assert.ok(result.steps[0].scope.length>0);
+  const ids=result.steps[0].scope.map(program=>program.id);
+  assert.equal(new Set(ids).size,ids.length);
+  assert.ok(!ids.includes('postgraduate-diploma'));
+  assert.ok(!ids.includes('wazeefa-tech'));
 });
 test('graduate programme discovery lists programmes without assuming scholarships',async()=>{
   const {result,trace}=await compile('برامج للخريجين');
