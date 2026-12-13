@@ -1145,5 +1145,5 @@ test('address questions resolve official location facts before model planning',a
 
 test('location lookup does not guess when a question names multiple distinct places',async()=>{
  const {lookupLocation}=await import('../src/chat/reliability/facts.mjs');
- assert.equal(lookupLocation('عنوان المعهد في قنا والقاهرة',true,()=>''),null);
+ assert.equal(lookupLocation('عنوان المعهد في قنا وأسوان',true,()=>''),null);
 });
