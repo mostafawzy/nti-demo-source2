@@ -172,6 +172,11 @@ const normalizeLocationText=s=>String(s??'').normalize('NFKC').toLowerCase()
   .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
   .replace(/[\u064b-\u065f]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
+export const isStudentProgramsRequest=question=>{
+  const text=normalizeLocationText(question);
+  return /\\b(?:programs?|courses?|tracks?)\\s+(?:for|available to)\\s+students?\\b|\\bstudents?\\s+(?:programs?|courses?|tracks?)\\b|البرامج?\\s+(?:الخاصه\\s+)?بالطلبه|برامج?\\s+الطلبه|مسارات?\\s+الطلبه|برامج?\\s+للطلاب|برامج?\\s+للطلبه/u.test(text);
+};
+
 export const isLocationQuestion=question=>{
   const text=normalizeLocationText(question);
   if(/\b(?:addresses?|locations?|sites?|branches?|campuses|offices|headquarters)\b|عناوين|عنوان|مواقع|موقع|اماكن|مكان|مقر|فروع|فرع|مكاتب|مكتب/u.test(text))return true;
