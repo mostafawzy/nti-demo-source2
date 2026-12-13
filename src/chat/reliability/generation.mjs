@@ -5,6 +5,9 @@ export function modelRunner(env,model,trace){
   return async (kind,messages,maxTokens,schema)=>{
     trace.calls[kind]++;
     const inputBytes=bytes.encode(JSON.stringify(messages)).length;
+    trace.modelInputs??=[];
+    const safeText=value=>String(value??'').replace(/[^\\s@]+@[^\\s@]+\\.[^\\s@]+/gu,'[email]').replace(/[\\p{Nd}][\\p{Nd}\\s()-]{8,25}[\\p{Nd}]/gu,'[number]').slice(0,10000);
+    if(trace.modelInputs.length<8)trace.modelInputs.push({stage:kind,messages:messages.slice(0,3).map(message=>({role:message.role,content:safeText(typeof message.content==='string'?message.content:JSON.stringify(message.content))}))});
     if(kind==='generation')trace.composeBytes=(trace.composeBytes??0)+inputBytes;
     const t=performance.now();
     let timer;

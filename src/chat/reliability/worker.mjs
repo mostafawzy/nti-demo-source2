@@ -25,7 +25,7 @@ export const VERSION='reliability-performance-v3';
 export const HOST='fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const UNKNOWN={ar:'المصادر المتاحة مش كفاية عشان أأكد الإجابة.',en:'The available NTI sources don’t verify that answer.'};
-const SOCIAL={ar:'أهلاً بيك! أقدر أساعدك في برامج المعهد والمسارات وشروط التقديم.',en:'Hello! I can help you explore NTI programs, tracks and how to apply.'};
+const SOCIAL={ar:'أهلاً بيك! أنا NTI Assistant، أقدر أساعدك في معلومات المعهد وبرامجه ومساراته وشروط التقديم.',en:'Hello! I’m NTI Assistant, here to help with NTI information, programmes, tracks and applications.'};
 const OUT={ar:'أنا NTI Assistant، أقدر أساعدك في معلومات المعهد وبرامجه وخدماته. للموضوع ده الأفضل ترجع لمصدر متخصص.',en:'I’m NTI Assistant, focused on NTI information, programmes and services. A specialist source would be better for that topic.'};
 
 const uniq=s=>[...new Set(s)];
@@ -421,6 +421,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }
     }
     resetHistory=plan?.topicChange??resetHistory;
+    trace.plan=plan?{topicChange:plan.topicChange,actions:plan.actions.map(action=>({...action,conversation:action.conversation?redact(action.conversation).slice(0,800):''}))}:null;
     trace.context={pending:state.pending,topicChange:plan?.topicChange??null};
     trace.understanding=plan?'validated':trace.understandingFailure??'invalid_or_missing';
     path=directTrackEvidence.length?'track_field':plan?'semantic':'fallback';
