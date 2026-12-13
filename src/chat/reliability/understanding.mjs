@@ -191,7 +191,7 @@ export function discoveryMessages(input,state){
 }
 
 export function discoveryPlan(raw,input){
-  if(!raw||typeof raw.funded!=='boolean'||typeof raw.followUp!=='boolean||
+  if(!raw||typeof raw.funded!=='boolean'||typeof raw.followUp!=='boolean'||
     raw.topic!=null&&(typeof raw.topic!=='string'||raw.topic.length>90)||
     Object.keys(raw).some(k=>!['audience','funded','followUp','topic'].includes(k)))return null;
   const text=normalizeDiscoveryText(input);
