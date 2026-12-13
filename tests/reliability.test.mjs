@@ -482,6 +482,12 @@ test('claim validation collapses paraphrase duplicates but preserves distinct nu
  assert.equal(checked.accepted.length,3);
  assert.ok(checked.accepted.some(claim=>/20 GHz/.test(claim.text)));
  assert.ok(checked.accepted.some(claim=>/30 GHz/.test(claim.text)));
+ const comparedRows=[
+  {id:'C1',text:shared,anchored:true,factType:'info',trackId:'track-a',programId:'program-a',url:nti+'/dey/courses4m.php'},
+  {id:'C2',text:shared,anchored:true,factType:'info',trackId:'track-b',programId:'program-b',url:nti+'/dey/courses6m.php'}
+ ];
+ const comparison=validateClaims({claims:[['C1',shared,'purpose'],['C2',shared,'purpose']]},comparedRows,{tool:'compare_tracks',lang:'en'});
+ assert.equal(comparison.accepted.length,2);
 });
 
 test('published English audience is complete, separate from prerequisites, and takes no LLM calls',async()=>{
