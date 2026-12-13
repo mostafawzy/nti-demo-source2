@@ -290,6 +290,11 @@
     render();
     scrollToTurn();
     let failureMessage = '';
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      request.abort();
+    }, 55000);
     try {
       const response = await fetch('/api/ask', {
         method: 'POST',
@@ -315,10 +320,13 @@
       replySelection = '';
       turn.choices = undefined;
       turn.trackList = undefined;
-      turn.answer = request.signal.aborted
-        ? (turn.answer ? turn.answer + '\nReply stopped.' : 'Reply stopped.')
-        : failureMessage || 'Ask NTI could not complete the reply. Please try again.';
+      turn.answer = timedOut
+        ? 'The request took too long. Please try again.'
+        : request.signal.aborted
+          ? (turn.answer ? turn.answer + '\nReply stopped.' : 'Reply stopped.')
+          : failureMessage || 'Ask NTI could not complete the reply. Please try again.';
     } finally {
+      clearTimeout(timeoutId);
       if (active === request) {
         selection = replySelection;
         active = undefined;
