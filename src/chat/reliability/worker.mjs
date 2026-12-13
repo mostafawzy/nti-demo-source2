@@ -253,9 +253,10 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         path='track_overview';active=[t];
         return finish(browse(t,ar,resolve),lang,input,turn.greeted);
       }
-      if(!namedTracks.length&&(bareTechnical||route.catalog)&&!route.browse&&!knownPrograms.length&&q.split(/\s+/u).length<=3){
+      const shortTopic=q.split(/\s+/u).length<=3&&!/[؟?]/u.test(q)&&!route.status&&!route.applicant&&!route.compound;
+      if(shortTopic&&!route.browse&&!knownPrograms.length){
         const listed=catalogSubjectReply(q,resolve,{language:lang,registrationNote:false});
-        if(listed?.trackList?.groups.length>1)return finishExact({tool:'search_catalog',entities:knownPrograms,topic:q,reply:listed});
+        if(listed?.trackList?.groups.length)return finishExact({tool:'search_catalog',entities:knownPrograms,topic:q,reply:listed});
       }
     }
     // Resolve short service/action queries against the existing official corpus.
