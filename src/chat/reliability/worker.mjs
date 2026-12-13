@@ -475,7 +475,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         const applicant=applicantEligibility(q)??(action.followUp?state.applicant:null);
         const {audience,funded}=action;
         if(audience)audienceFilter={audience,funded};
-        facultyReview=applicant?.type==='graduate'&&!!applicant.faculty&&targets.some(isTrack);
+        facultyReview=applicant?.type==='graduate'&&!!applicant.faculty;
         reply=facultyReview?null:eligibility(targets,ar,{applicant,audience,funded});
         const preciseApplicant=applicant||audience;
         const questionIsAboutNonAudienceConstraint=requirementDimension(route.normalized);
@@ -561,7 +561,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         if(!reply&&(tool!=='search_catalog'||relatedOnly)&&evidence.length){
           const answerTool=relatedOnly?'related_service':field==='curriculum'&&directTrackEvidence.length?'track_curriculum':tool;
           if(tool==='get_eligibility')evidence=evidence.filter(e=>
-            targets.some(target=>isTrack(target)?e.trackId===target.id:e.programId===target.id)&&
+            (targets.length
+              ?targets.some(target=>isTrack(target)?e.trackId===target.id:e.programId===target.id)
+              :scope.some(program=>isProgram(program)&&e.programId===program.id))&&
             /faq|requirement|eligib|terms|prerequis|audience/iu.test(e.factType));
           const packStarted=performance.now();
           evidence=packEvidence(evidence,{query:retrievalQuery,budget,tool:answerTool,targets:relatedOnly?[]:targets});
