@@ -1186,12 +1186,14 @@ test('a subject, funding and audience constrain the same catalog search across t
 
 
 test('location retrieval and graduate faculty discovery receive a broad, evidence-scoped search',async()=>{
- let locationOptions;
+ const locationOptions=[];
  const location=await ask({question:'مقر المعهد في العاصمة الجديدة'},{
-   rr:{payloads:[],retrieve:async(query,options)=>{locationOptions=options;return result([]);}}
+   rr:{payloads:[],retrieve:async(query,options)=>{locationOptions.push(options);return result([]);}}
  });
  assert.equal(location.trace.actions[0]?.tool,'find_location');
- assert.equal(locationOptions.top_k,14);
+ assert.equal(locationOptions[0].top_k,14);
+ assert.equal(locationOptions[1].top_k,24);
+ assert.equal(locationOptions[1].mode,'sparse');
 
  let facultyOptions;
  const faculty=await ask({question:'أنا خريج آداب، إيه المسارات المناسبة ليا؟'},{
