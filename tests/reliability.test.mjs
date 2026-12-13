@@ -926,7 +926,8 @@ test('catalog follow-ups retain the selected program and mixed intents avoid dup
 test('application subjects resolve catalog alternatives and keep both typed and button follow-ups',async()=>{
  const first=await ask({question:'عايز اقدم odoo'},{plans:plan('get_application_steps',{topic:'Odoo'})});
  assert.equal(first.data.choices.length,2);
- assert.deepEqual(first.trace.calls,{understanding:1,generation:0,verification:0});
+ // Application intent is resolved locally against the verified catalog; no planner call is needed.
+ assert.deepEqual(first.trace.calls,{understanding:0,generation:0,verification:0});
  const state=first.data.state;
  const again=await ask({question:'odoo',state});
  assert.deepEqual(again.data.choices,first.data.choices);
