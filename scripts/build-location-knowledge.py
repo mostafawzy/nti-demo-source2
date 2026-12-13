@@ -65,7 +65,7 @@ def main():
         "expected": manifest["expected"],
         "locations": records
     }
-    OUTPUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    OUTPUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Built {len(records)} structured location records from {manifest['source_url']} ({counts})")
 
 if __name__ == "__main__":
