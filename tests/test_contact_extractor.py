@@ -1,9 +1,23 @@
+import json
 import unittest
+from pathlib import Path
 
 from scripts.build_contact_chunks import ContactChunks
 
 
 class ContactChunkExtractionTests(unittest.TestCase):
+    def test_runtime_location_records_match_the_published_html_snapshot(self):
+        root = Path(__file__).resolve().parents[1]
+        parser = ContactChunks()
+        parser.feed((root / "dist/contact_us.html").read_text(encoding="utf-8"))
+        data = json.loads((root / "src/chat/reliability/locations.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(parser.rows), 17)
+        self.assertEqual(
+            parser.rows,
+            [(row["name"], row["address_raw"]) for row in data["locations"]],
+        )
+        self.assertEqual(data["expected"], {"nti_premises": 3, "creativa_hub": 14})
+
     def test_creativa_hubs_use_their_span_labels_not_shared_fieldset_legend(self):
         cards = "".join(
             f'<div><i class="fa-location-dot"></i><span>NTI Hub {index}</span> Published address {index}</div>'
