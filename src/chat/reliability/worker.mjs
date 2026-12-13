@@ -601,9 +601,16 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       result.push(reply);
     }
     return finish(result.length?combineReplies(result):missing(ar),lang,input,turn.greeted);
-  }catch{
+  }catch(error){
     end='temporary_system_failure';
-    return json({error:'Ask NTI is temporarily unavailable.',disposition:end},503);
+    trace.failure={
+      name:typeof error?.name==='string'?error.name:'Error',
+      code:typeof error?.code==='string'?error.code.slice(0,80):undefined,
+      path,
+      lastAction:trace.actions.at(-1)?.tool??null
+    };
+    return json({error:'Ask NTI is temporarily unavailable.',disposition:end,
+      request_id:id,diagnostic:{stage:path,lastAction:trace.failure.lastAction}},503);
   }finally{
     try{log({...trace,path,outcome:end,totalMs:Math.round(performance.now()-started)});}catch{}
   }
