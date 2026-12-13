@@ -1397,6 +1397,24 @@ test('graduate faculty statements are retained for track-specific evidence check
 });
 
 
+test('State v2 accepts validated active entities, result filters and pending options',()=>{
+ const state=parseState({v:2,active:{programs:[hire.id],tracks:[devops.id]},
+  result_set:{operation:'search_catalog',filters:{audience:'graduates',funded:true},data_version:'catalog-v1',count:4},
+  pending_state:{action:'get_application_steps',missing:['track'],options:[devops.id]},
+  profile:{faculty:'untrusted client value'},topic:'Odoo',
+  turns:[{user:'I graduated from university',assistant:'You are a graduate.'}]});
+ assert.ok(state.ids.includes(hire.id));
+ assert.ok(state.ids.includes(devops.id));
+ assert.deepEqual(state.choices,[devops.id]);
+ assert.equal(state.pending,'get_application_steps');
+ assert.equal(state.audience,'graduates');
+ assert.equal(state.funded,true);
+ assert.equal(state.result_set.operation,'search_catalog');
+ assert.equal(state.result_set.count,4);
+ assert.deepEqual(state.profile,{});
+ assert.equal(state.topic,'Odoo');
+});
+
 test('Arabic farewells are handled as social turns',()=>{
  for(const q of ['مع السلامة','سلام','في أمان الله','إلى اللقاء','باي','goodbye','see you later']){
   const reply=socialReply(q);
