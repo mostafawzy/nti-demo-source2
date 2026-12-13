@@ -42,6 +42,7 @@ test('branch address questions are routed to indexed evidence, not a parallel di
  for(const question of ['عنوان فرع العاصمة','موقع العاصمة','عنوان العاصمة الإدارية','عنوان المعهد في قنا','Cairo University location'])
   assert.equal(isLocationQuestion(question),true,question);
  assert.equal(isLocationQuestion('عايز اقدم AI For Business'),false);
+ assert.equal(isLocationQuestion('Where do I submit my Odoo paperwork?'),false);
 });
 
 test('deployed Worker entry hands off to the experimental reliability pipeline',async()=>{
