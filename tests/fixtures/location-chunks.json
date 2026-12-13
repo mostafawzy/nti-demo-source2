@@ -1,0 +1,41 @@
+[
+  {
+    "id": "contact-location-new-capital",
+    "chunk_id": "contact-us:new-capital",
+    "title": "NTI Contact Us — New Capital",
+    "text": "Branch: New Capital\nPublished address: B04 knowledge City.",
+    "url": "https://www.nti.sci.eg/contact_us.html",
+    "language": "en",
+    "record_type": "location",
+    "section_type": "address",
+    "metadata": {
+      "location_evidence": true
+    }
+  },
+  {
+    "id": "contact-location-qena",
+    "chunk_id": "contact-us:qena",
+    "title": "NTI Contact Us — NTI Qena",
+    "text": "Branch: NTI Qena\nPublished address: مركز إبداع مصر الرقمية - جامعة جنوب الوادي - بوابة الطلاب رقم 7 - بجوار مدرجات كلية التربية و مبنى التعليم المفتوح - قنا.",
+    "url": "https://www.nti.sci.eg/contact_us.html",
+    "language": "ar",
+    "record_type": "location",
+    "section_type": "address",
+    "metadata": {
+      "location_evidence": true
+    }
+  },
+  {
+    "id": "contact-location-monufia",
+    "chunk_id": "contact-us:monufia",
+    "title": "NTI Contact Us — NTI Monufia",
+    "text": "Branch: NTI Monufia\nPublished address: مراكز إبداع مصر الرقمية شارع استاد الجامعه بجوار المستشفى العسكري خلف حمام السباحه الأولمبي - شبين الكوم – المنوفية.",
+    "url": "https://www.nti.sci.eg/contact_us.html",
+    "language": "ar",
+    "record_type": "location",
+    "section_type": "address",
+    "metadata": {
+      "location_evidence": true
+    }
+  }
+]
