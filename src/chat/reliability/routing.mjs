@@ -91,7 +91,7 @@ export function comparisonAction({programs,q},action){
 // Conversational text has no evidence. Never use it to answer an institutional request.
 const institutional=/\b(?:nti|institute|our|we|us|tuition|enrol\w*|offers?|certificates?|courses?|tracks?|scholarships?)\b|المعهد|عندنا|بنقدم|التقديم|المنح|الشهادات|التسجيل|تراك|كورس|منحة/iu;
 const unsafe=/[<>@{}]|https?:|www\.|\]\s*\(|(?:javascript|data|mailto):|\b[A-Z]\d{3,5}\b/iu;
-function guardConversation(action,route,state,browseTrack){
+export function guardConversation(action,route,state,browseTrack){
   if(!['explain_concept','social','out_of_scope','clarify'].includes(action.tool))return action;
   const answer=action.conversation??'';
   const unsafeAnswer=unsafe.test(answer)||/\d{7,}|(?:\w+\.)+(?:com|eg|org|net)\b/iu.test(answer)||protectedFact.test(answer)||institutional.test(answer)||catalogProgramIds(answer).length;
