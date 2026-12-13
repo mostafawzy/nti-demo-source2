@@ -147,10 +147,12 @@ test('a service action matching an official facility routes to its source, not g
     entityType:'facility',metadata:{program_type:'facility'}};
   const rr={payloads:[facility],retrieve:async()=>result([facility])};
   for(const question of ['عايز أعمل PCB','I want to make a PCB']){
+    const arabic=/[\u0600-\u06ff]/u.test(question);
     const {data,trace}=await ask({question},{rr,
-      answer:{claims:[['E1','PCB fabrication includes prototype design and assembly.']]}});
+      answer:{claims:[['E1',arabic?'المرفق الرسمي بيوضح إن خدمة PCB تشمل تصميم النموذج الأولي والتجميع.':'PCB fabrication includes prototype design and assembly.']]},
+      verification:{supported:[1]}});
     assert.equal(trace.actions[0].tool,'find_official_service');
-    assert.match(data.answer,/prototype design/);
+    assert.match(data.answer,arabic?/تصميم النموذج الأولي/:/prototype design/);
     assert.ok(data.sources.some(s=>s.url.includes('/pcbfab/')));
   }
 });
