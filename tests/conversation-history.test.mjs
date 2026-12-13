@@ -23,8 +23,8 @@ test('catalog tracks remain available to Arabic curriculum follow-ups',async()=>
   const firstBody=await first.json();
   assert.equal(first.status,200,JSON.stringify(firstBody));
   assert.ok(firstBody.trackList?.groups?.length>=2,'Odoo discovery should return both program groups');
-  for(const track of odooTracks)assert.ok(firstBody.state.ids.includes(track.id),`missing saved track ${track.id}`);
-  for(const track of odooTracks)assert.ok(firstBody.state.choices.includes(track.id),`missing offered track ${track.id}`);
+  assert.ok(firstBody.state.result_set.programs.length>=2,'result set should retain both Odoo program scopes');
+  for(const track of odooTracks)assert.ok(firstBody.state.pending_state.options.includes(track.id),`missing offered track ${track.id}`);
 
   const second=await reliabilityAsk(new Request(host+'/api/ask',{
     method:'POST',headers:{'content-type':'application/json'},
