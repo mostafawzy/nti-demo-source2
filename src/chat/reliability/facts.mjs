@@ -127,10 +127,14 @@ export function matchingPrograms(programs,{audience,funded}){
   return (programs.length?programs:programList).filter(p=>{
     if(funded&&!funding.has(p.id))return false;
     if(!audience)return true;
-    // Audience discovery is comprehensive: keep programmes with and without
-    // a structured audience rule, and render missing policy evidence as unknown.
-    // Do not silently hide graduate-only programmes from student comparisons.
-    return true;
+    // Audience discovery is a filtered directory, not a comparison of every
+    // funded programme. Include only programmes with a published compatible
+    // audience rule; unknown or conflicting audiences must not be presented
+    // as matches.
+    const rule=rules[p.id];
+    if(audience==='graduates')return ['graduates','graduatesOrFinalStudents'].includes(rule?.audience);
+    if(audience==='students')return ['studentYears','graduatesOrFinalStudents'].includes(rule?.audience);
+    return false;
   });
 }
 
