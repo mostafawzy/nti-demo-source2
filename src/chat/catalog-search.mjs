@@ -12,7 +12,7 @@ const programNames={
   'nti-huawei-eta':['NTI–Huawei ETA','Huawei','ETA','هواوي'],
   'nti-summer-training':['Summer Training','التدريب الصيفي'],
   'dey-career-launch':['Career Launch','CIT Career Launch'],
-  'nti-erp-courses':['ERP','Odoo']
+  'nti-erp-courses':['ERP']
 };
 // Vocabulary only: neither catalog memberships nor results are kept here.
 // Unlisted terms (e.g. optics, Flutter, or accounting) match catalog words as-is.
