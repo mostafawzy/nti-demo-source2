@@ -99,11 +99,9 @@ function applicationDirectory(ar,resolve){
 function applicationReply(matches,ar,resolve){
   if(matches.length>8)return listCatalog(uniq(matches.map(t=>t.program)),ar,resolve,{filteredTracks:matches});
   if(matches.length>1){
-    // Show all matched tracks grouped by their actual source programme. finish()
-    // persists the listed track IDs as choices, so typed and button follow-ups
-    // use the same verified catalogue set.
-    return {...listCatalog(uniq(matches.map(t=>t.program)),ar,resolve,{filteredTracks:matches}),
-      refused:false,disposition:'clarification_required'};
+    return {answer:textFor(ar,'اختار المسار اللي عايز تقدم عليه عشان تشوف صفحة التقديم الخاصة بالبرنامج.','Choose a track to see its program application page.'),
+      choices:matches.map(t=>({id:t.id,title:label(t.program)+' · '+shortTrack(t),kind:'clarification',
+        control:'application_steps',question:shortTrack(t)})),sources:[],refused:false,disposition:'clarification_required'};
   }
   const t=matches[0],p=t.program,portal=portalList[p.portal];
   const sources=[{title:shortTrack(t),url:resolve(t.url)},{title:label(p),url:resolve(p.registration??p.overview??p.catalog)}];
@@ -294,7 +292,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     // Resolve short service/action queries against the existing official corpus.
     // This prevents a known NTI facility from being answered as generic DIY advice.
-    const serviceAction=/\b(?:(?:i want|i need|i'd like|looking)\s+to\s+|need to\s+)(?:make|build|design|fabricate|manufacture|prototype)\b|(?:عايز|عاوزه|عايزه|عاوز|محتاج|محتاجه)\s+(?:اعمل|أعمل|اصمم|أصمم|اصنع|أصنع|انفذ|أنفذ|اطبع|أطبع)/iu.test(q);
+    const accountAction=/\b(?:sign\s*up|create\s+(?:an?\s+)?account|register\s+account)\b|(?:حساب|اكونت|إنشاء حساب|انشاء حساب)/iu.test(q);
+    const serviceAction=!accountAction&&(/\b(?:(?:i want|i need|i'd like|looking)\s+to\s+|need to\s+)(?:make|build|design|fabricate|manufacture|prototype)\b|(?:عايز|عاوزه|عايزه|عاوز|محتاج|محتاجه)\s+(?:اعمل|أعمل|اصمم|أصمم|اصنع|أصنع|انفذ|أنفذ|اطبع|أطبع)/iu.test(q));
     const shortServiceQuery=q.split(/\s+/u).length<=3&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.applicant&&!route.applicationIntent&&!route.catalog&&!route.browse;
     let r, serviceMatches=[];
     if((serviceAction||shortServiceQuery)&&!route.compound){
