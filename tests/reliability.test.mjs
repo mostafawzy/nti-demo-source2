@@ -786,7 +786,7 @@ test('bare technical acronym preserves Arabic conversation language but explicit
 });
 
 test('retrieval refuses to start work after the overall request deadline',async()=>{
- const trace={};
+ const trace={stages:{}};
  let calls=0;
  const retrieve=requestRetrieval(trace,performance.now()-1);
  const out=await retrieve({retrieve:async()=>{calls++;return result([]);}},
