@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {socialReply} from '../src/chat/api.mjs';
+import {analyzeQuestion} from '../src/chat/reliability/routing.mjs';
+
+test('clear Arabic and English farewells are recognized as conversation endings', () => {
+  for (const question of ['باي', 'مع السلامة', 'سلام يا عم', 'Bye', 'goodbye', 'see you later']) {
+    const reply = socialReply(question);
+    assert.ok(reply, question);
+    assert.equal(reply.kind, 'farewell', question);
+    assert.equal(reply.endConversation, true, question);
+  }
+});
+
+test('greetings and identity questions are not marked as farewells', () => {
+  for (const question of ['هاي', 'مساء الخير', 'اسمك ايه', 'what is your name']) {
+    const reply = socialReply(question);
+    assert.ok(reply, question);
+    assert.notEqual(reply.kind, 'farewell', question);
+    assert.equal(reply.endConversation, false, question);
+  }
+});
+
+test('three-program Arabic comparison remains a comparison with all named programmes', () => {
+  const route = analyzeQuestion('إيه الفرق بين HireReady و Upskilling و Creativa؟');
+  assert.equal(route.programs.length, 3);
+  assert.equal(route.compare, true);
+  assert.equal(route.bareComparison, true);
+});
