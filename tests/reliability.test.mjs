@@ -1415,6 +1415,17 @@ test('State v2 accepts validated active entities, result filters and pending opt
  assert.equal(state.topic,'Odoo');
 });
 
+
+test('State v2 never broadens missing offered choices to every track in a program',()=>{
+ const legacy=parseState({programIds:[hire.id],choices:[]});
+ assert.ok(legacy.choices.length>0);
+ const current=parseState({v:2,active:{programs:[],tracks:[]},
+  result_set:{operation:'search',filters:{audience:'graduates',funded:true},programs:[hire.id],query:'AI For Business',count:1},
+  pending_state:{action:null,missing:[],options:[]},turns:[]});
+ assert.deepEqual(current.choices,[]);
+ assert.deepEqual(current.pending_state.options,[]);
+});
+
 test('request traces include bounded state and source versions without raw question text',async()=>{
  const question='private trace fixture phrase';
  const {trace,data,status}=await ask({question,state:{v:2,active:{programs:[],tracks:[]},
