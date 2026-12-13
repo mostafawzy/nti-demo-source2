@@ -175,7 +175,19 @@ export function validateUnderstanding(raw,input,state,route){
     const ids=unique(inferred.filter(e=>proven.has(e.id)||followUp&&a.scope!=='all'&&state.ids.includes(e.id)).map(e=>e.id));
     const permittedQuery=bounded(a.query,220);
     const rewritten=permittedQuery&&mustKeep.every(code=>codes(permittedQuery).includes(code))?permittedQuery:redact(input);
-    const action={...a,conversation:a.tool==='explain_concept'?a.conversation?.trim():['social','out_of_scope','clarify'].includes(a.tool)?safeConversationText(a.conversation):'',ids,followUp,query:rewritten,topic:bounded(a.topic,90),careerGoal:bounded(a.careerGoal,80)};
+    // The planner contract historically put some social replies in `query`.
+    // For social actions, migrate that text into the user-facing conversation
+    // field and keep the original user input as the non-operative query value.
+    // This preserves natural model phrasing without treating it as retrieval text.
+    const socialConversation=a.tool==='social'
+      ?safeConversationText(a.conversation)||safeConversationText(a.query)
+      :'';
+    const action={...a,
+      conversation:a.tool==='explain_concept'?a.conversation?.trim():
+        a.tool==='social'?socialConversation:
+        ['out_of_scope','clarify'].includes(a.tool)?safeConversationText(a.conversation):'',
+      ids,followUp,query:a.tool==='social'?bounded(input,220):rewritten,
+      topic:bounded(a.topic,90),careerGoal:bounded(a.careerGoal,80)};
     const key=JSON.stringify(action,Object.keys(action).sort());
     if(!seen.has(key))all.push(action);
     seen.add(key);
