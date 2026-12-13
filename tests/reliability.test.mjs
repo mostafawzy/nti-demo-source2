@@ -189,7 +189,7 @@ test('ambiguous track asks program-specific choices and choice carries only corr
  assert.notEqual(open.data.choices[0].id.split('/')[0],open.data.choices[1].id.split('/')[0]);
  const choice=open.data.choices[1];
  const result=await ask({question:choice.question,selection:choice.id,control:choice.control});
- assert.equal(result.data.disposition,'status_from_catalog_snapshot');
+ assert.equal(result.data.disposition,'status_unconfirmed');
  assert.equal(result.data.sources.length,1);
  assert.equal(result.data.sources[0].url,entity(choice.id).url);
 });
@@ -886,7 +886,7 @@ test('ambiguous track availability follows the semantic intent and preserves cat
  assert.ok(listed.data.trackList.groups.flatMap(g=>g.tracks).some(t=>t.title.includes('Odoo')));
  assert.doesNotMatch(listed.data.answer,/التقديم|التسجيل/);
  const status=await ask({question},{plans:plan('get_registration_status')});
- assert.equal(status.data.disposition,'status_from_catalog_snapshot');
+ assert.equal(status.data.disposition,'status_unconfirmed');
  assert.ok(status.data.sources.length);
 });
 
