@@ -113,8 +113,10 @@ function specificSparseTerms(index,query){
   const maxFrequency=Math.max(2,Math.floor(index.byId.size*.18));
   const rare=[...new Set(tokens(query))].filter(t=>t.length>=3
     && index.posting.has(t)&&index.posting.get(t).length<=maxFrequency);
-  // A single rare token is not enough to distinguish a topic from an accidental mention.
-  return rare.length>=2?rare:[];
+  // A single-token query may use one rare term. Multi-term queries need
+  // at least two rare terms so one accidental overlap cannot rescue a loose match.
+  const queryTerms=new Set(tokens(query));
+  return queryTerms.size===1?rare.length?rare:[]:rare.length>=2?rare:[];
 }
 export function hasSpecificSparseMatch(index,query,doc){
   const specific=specificSparseTerms(index,query);
