@@ -59,7 +59,7 @@
     {
       "id": "location:giza",
       "type": "location",
-      "factType": "address",
+      "factType": "map_location",
       "programId": "dey-creativa",
       "name": "NTI Giza (Cairo University)",
       "aliases": [
@@ -76,7 +76,7 @@
       "sourceUrl": "https://www.nti.sci.eg/dey/creativa.html",
       "observedOn": "2026-12-12",
       "validThrough": null,
-      "verification": "official_address_observed"
+      "verification": "official_map_location_observed"
     },
     {
       "id": "location:monufia",
