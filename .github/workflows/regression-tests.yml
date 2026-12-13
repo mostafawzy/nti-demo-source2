@@ -23,5 +23,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate local track evidence from published site snapshots
+        run: python scripts/build-track-requirements.py
       - name: Run unit and regression tests
         run: node --test tests/*.test.mjs tests/historical-regression.mjs
