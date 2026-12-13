@@ -274,8 +274,11 @@ export function validateClaims(raw,rows,{tool,lang}={}){
     if((tool==='related_service'||tool==='find_official_service')&&isServiceEvidence(s)&&miscastsService(c.text)){
       failures.push('service_misclassified_as_training');continue;
     }
-    const policy=['get_eligibility','compare_tracks'].includes(tool)||['prerequisites','eligibility'].includes(s.factType);
-    if(unsafeMarkup.test(c.text)||freshness.test(c.text)||!policy&&protectedFact.test(c.text)){
+    // A protected keyword is not itself a protected claim: institutional
+    // addresses and page titles may legitimately contain words such as
+    // "applications", "open" or "scholarship". Keep the semantic freshness
+    // guard, and validate eligibility through its scoped evidence below.
+    if(unsafeMarkup.test(c.text)||freshness.test(c.text)){
       failures.push('protected_or_invalid_claim');continue;
     }
     if(tool==='get_eligibility'&&s.factType==='faq'&&!compact(s.text.split(/^A:\s*/mu).slice(1).join(' ')).includes(quote)){
