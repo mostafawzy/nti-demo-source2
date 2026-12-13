@@ -118,6 +118,9 @@ test('main demo opts in with a production-only flag while other hosts stay isola
   const askOn=(domain,q='PCB')=>new Request(domain+'/api/ask',{method:'POST',headers:{'content-type':'application/json',origin:domain},body:JSON.stringify({question:q})});
   assert.equal(usesTeamRag(askOn(host),conf),false);
   const enabled={...conf,NTI_TEAM_RAG_MAIN:'enabled'};
+  const deploymentHost='https://rag-performance-refactor.nti-demo-source2.pages.dev';
+  const deploymentConfig={...enabled,NTI_TEAM_RAG_MAIN_HOST:'rag-performance-refactor.nti-demo-source2.pages.dev'};
+  assert.equal(usesTeamRag(askOn(deploymentHost),deploymentConfig),true);
   assert.equal(usesTeamRag(askOn(host),enabled),true);
   assert.equal(usesTeamRag(askOn('https://another.nti-sci-eg.pages.dev'),enabled),false);
   const main=await askTeamRag(askOn(host),enabled,{});

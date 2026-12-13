@@ -2,7 +2,7 @@ import {sourceLink} from '../api.mjs';
 import {trackCitation} from '../navigation.mjs';
 import {generateEvidenceAnswer} from '../grounded-answer.mjs';
 import cfg from './nti-query-config.json' with {type:'json'};
-import {allowed,makeCorpus,prep,sparseSearch,sparseFallbackEvidence,preferScopedFaq,fuse} from './cloud-retrieval.mjs';
+import {allowed,makeCorpus,prep,sparseSearch,sparseFallbackEvidence,hasSpecificSparseMatch,preferScopedFaq,fuse} from './cloud-retrieval.mjs';
 
 const key='nti-main-v1:corpus';
 let cache;
@@ -57,7 +57,11 @@ export async function retrieveCloudEvidence(question,env,routes,scope){
   let docs, generalEvidence=[];
   try {
     const dense=await denseSearch(env,p,index);
-    const ranked=fuse(index,dense,sparse,10).filter(r=>r.denseScore!==null&&r.denseScore>=0.35).map(r=>r.doc);
+    const sparseIds=new Set(sparse.map(hit=>hit.id));
+    const ranked=fuse(index,dense,sparse,10).filter(r=>
+      (r.denseScore!==null&&r.denseScore>=0.35) ||
+      (sparseIds.has(r.doc.id)&&hasSpecificSparseMatch(index,p.sparse,r.doc))
+    ).map(r=>r.doc);
     docs=preferScopedFaq(p, ranked).slice(0,5);
     if(docs.length&&docs.length<ranked.length&&docs.some(d=>d.record_type==='faq_pair'))generalEvidence=ranked.slice(0,5);
   } catch {

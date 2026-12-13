@@ -74,7 +74,7 @@ async function readJson(request, maxBytes = 4096) {
 
 function mainHost(env) {
   const candidate = env.NTI_TEAM_RAG_MAIN_HOST;
-  return typeof candidate === "string" && /^[a-z0-9-]+\.pages\.dev$/.test(candidate) ? candidate : PRODUCTION_HOST;
+  return typeof candidate === "string" && /^(?:[a-z0-9-]+\.)+pages\.dev$/.test(candidate) ? candidate : PRODUCTION_HOST;
 }
 
 export function isMainTeamRag(request, env) {

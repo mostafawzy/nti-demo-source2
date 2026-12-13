@@ -106,18 +106,29 @@ export function fuse(index,dense,sparse,topK=5){
  return out;
 }
 
-// If vector search is unavailable, require at least two uncommon overlapping terms.
-// Never use a BM25-only result just because it had the highest score.
-export function sparseFallbackEvidence(index,query,hits){
+// A sparse hit is useful when it overlaps at least one query term that is
+// uncommon in this corpus. This keeps acronym/single-keyword searches useful
+// without allowing generic words to become evidence on their own.
+function specificSparseTerms(index,query){
   const maxFrequency=Math.max(2,Math.floor(index.byId.size*.18));
-  const specific=[...new Set(tokens(query))].filter(t=>t.length>=3
+  return [...new Set(tokens(query))].filter(t=>t.length>=3
     && index.posting.has(t)&&index.posting.get(t).length<=maxFrequency);
+}
+export function hasSpecificSparseMatch(index,query,doc){
+  const specific=specificSparseTerms(index,query);
+  if(!specific.length)return false;
+  const terms=new Set(doc.tf.map(x=>x[0]));
+  return specific.some(term=>terms.has(term));
+}
+export function sparseFallbackEvidence(index,query,hits){
+  const specific=specificSparseTerms(index,query);
+  if(!specific.length)return [];
   const seen=new Set(), docs=[];
   for(const {id} of hits){
     const d=index.byId.get(id);
     if(!d||seen.has(d.record_id||id)||!d.text?.trim())continue;
     const terms=new Set(d.tf.map(x=>x[0]));
-    if(specific.reduce((n,t)=>n+Number(terms.has(t)),0)<2)continue;
+    if(!specific.some(term=>terms.has(term)))continue;
     seen.add(d.record_id||id);docs.push(d);
     if(docs.length>=4)break;
   }

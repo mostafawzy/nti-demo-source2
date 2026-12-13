@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {prep,tokens,allowed,makeCorpus,sparseSearch,fuse} from '../src/chat/providers/cloud-retrieval.mjs';
+import {prep,tokens,allowed,makeCorpus,sparseSearch,fuse,sparseFallbackEvidence,hasSpecificSparseMatch} from '../src/chat/providers/cloud-retrieval.mjs';
 const config=JSON.parse(readFileSync(new URL('../src/chat/providers/nti-query-config.json',import.meta.url)));
 test('preserve the track code and refrain from hard language filtering',()=>{
   const q=prep('ايه محتوى Agentic AI I017؟',config);
@@ -26,4 +26,28 @@ test('BM25 and RRF respect record diversity and identical-text removal',()=>{
   assert.equal(sparse[0].id,'a');
   const result=fuse(i,[...sparse],sparse);
   assert.deepEqual(result.map(r=>r.doc.id),['a','b','e']);
+});
+
+test('a single uncommon query term can support sparse fallback evidence',()=>{
+  const rows=[
+    {id:'pcb',chunk_id:'pcb',record_id:'pcb',text:'PCB fabrication facility',len:3,tf:[['pcb',1],['fabrication',1],['facility',1]]},
+    {id:'a',chunk_id:'a',record_id:'a',text:'General course information',len:3,tf:[['course',1],['general',1]]},
+    {id:'b',chunk_id:'b',record_id:'b',text:'Another course record',len:3,tf:[['course',1],['another',1]]},
+    {id:'c',chunk_id:'c',record_id:'c',text:'More course information',len:3,tf:[['course',1],['more',1]]},
+    {id:'d',chunk_id:'d',record_id:'d',text:'Course overview',len:2,tf:[['course',1],['overview',1]]}
+  ];
+  const index=makeCorpus(rows);
+  const hits=sparseSearch(index,'PCB',{});
+  assert.equal(hasSpecificSparseMatch(index,'PCB',index.byId.get('pcb')),true);
+  assert.deepEqual(sparseFallbackEvidence(index,'PCB',hits).map(doc=>doc.id),['pcb']);
+});
+test('common query terms alone are not accepted as sparse fallback evidence',()=>{
+  const rows=Array.from({length:5},(_,i)=>({
+    id:String(i),chunk_id:String(i),record_id:String(i),text:'Course information '+i,
+    len:2,tf:[['course',1],['information',1]]
+  }));
+  const index=makeCorpus(rows);
+  const hits=sparseSearch(index,'course',{});
+  assert.equal(hasSpecificSparseMatch(index,'course',index.byId.get('0')),false);
+  assert.deepEqual(sparseFallbackEvidence(index,'course',hits),[]);
 });
