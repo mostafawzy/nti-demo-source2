@@ -14,7 +14,8 @@
       "source_url": "https://www.nti.sci.eg/contact_us.html",
       "aliases": [
         "مدينة نصر"
-      ]
+      ],
+      "city": "Cairo"
     },
     {
       "id": "nti-premises-smart-village",
@@ -24,7 +25,8 @@
       "source_url": "https://www.nti.sci.eg/contact_us.html",
       "aliases": [
         "القرية الذكية"
-      ]
+      ],
+      "city": "Giza"
     },
     {
       "id": "nti-premises-new-capital",
@@ -35,105 +37,120 @@
       "aliases": [
         "العاصمة الجديدة",
         "العاصمة الادارية"
-      ]
+      ],
+      "city": "New Capital"
     },
     {
       "id": "creativa-nti-giza",
       "kind": "creativa_hub",
       "name": "NTI Giza",
       "address_raw": "مركز إبداع مصر الرقمية - ش أحمد زويل أمام كوبرى ثروت - بين السريات - الجيزة",
-      "source_url": "https://www.nti.sci.eg/contact_us.html"
+      "source_url": "https://www.nti.sci.eg/contact_us.html",
+      "city": "Giza"
     },
     {
       "id": "creativa-nti-monufia",
       "kind": "creativa_hub",
       "name": "NTI Monufia",
       "address_raw": "مراكز إبداع مصر الرقمية شارع استاد الجامعه بجوار المستشفى العسكري خلف حمام السباحه الأولمبي - شبين الكوم – المنوفية",
-      "source_url": "https://www.nti.sci.eg/contact_us.html"
+      "source_url": "https://www.nti.sci.eg/contact_us.html",
+      "city": "Shebin El Kom"
     },
     {
       "id": "creativa-nti-mansoura",
       "kind": "creativa_hub",
       "name": "NTI Mansoura",
       "address_raw": "مركز إبداع مصر الرقمية - جامعة المنصورة - بوابة توشكي - داخل مدينة الأمل - أمام كلية الفنون الجميلة - المنصورة",
-      "source_url": "https://www.nti.sci.eg/contact_us.html"
+      "source_url": "https://www.nti.sci.eg/contact_us.html",
+      "city": "Mansoura"
     },
     {
       "id": "creativa-nti-alexandria",
       "kind": "creativa_hub",
       "name": "NTI Alexandria",
       "address_raw": "مركز إبداع مصر الرقمية - 1 محمود سلامة - كوم الدكة غرب - العطارين - ميدان الشهداء - مبنى مركز حركة بريد الإسكندرية - الإسكندرية",
-      "source_url": "https://www.nti.sci.eg/contact_us.html"
+      "source_url": "https://www.nti.sci.eg/contact_us.html",
+      "city": "Alexandria"
     },
     {
       "id": "creativa-nti-bani-sweif",
       "kind": "creativa_hub",
       "name": "NTI Bani sweif",
       "address_raw": "مراكز إبداع مصر الرقمية - القرية التكنولوجية بجوار بوابات الكارتة - بنى سويف الجديدة",
-      "source_url": "https://www.nti.sci.eg/contact_us.html"
+      "source_url": "https://www.nti.sci.eg/contact_us.html",
+      "city": "New Beni Suef"
     },
     {
       "id": "creativa-nti-minya",
       "kind": "creativa_hub",
       "name": "NTI Minya",
       "address_raw": "مراكز إبداع مصر الرقمية - الطريق الزراعي القاهرة أسوان ـــ بداخل جامعة المنيا خلف كلية التربية النوعية – المنيا",
-      "source_url": "https://www.nti.sci.eg/contact_us.html"
+      "source_url": "https://www.nti.sci.eg/contact_us.html",
+      "city": "Minya"
     },
     {
       "id": "creativa-nti-qena",
       "kind": "creativa_hub",
       "name": "NTI Qena",
       "address_raw": "مركز إبداع مصر الرقمية - جامعة جنوب الوادي - بوابة الطلاب رقم 7 - بجوار مدرجات كلية التربية و مبنى التعليم المفتوح - قنا",
-      "source_url": "https://www.nti.sci.eg/contact_us.html"
+      "source_url": "https://www.nti.sci.eg/contact_us.html",
+      "city": "Qena"
     },
     {
       "id": "creativa-nti-sohag",
       "kind": "creativa_hub",
       "name": "NTI Sohag",
       "address_raw": "مراكز إبداع مصر الرقمية - جامعة سوهاج - الكوامل – أمام كلية الهندسة - سوهاج",
-      "source_url": "https://www.nti.sci.eg/contact_us.html"
+      "source_url": "https://www.nti.sci.eg/contact_us.html",
+      "city": "Sohag"
     },
     {
       "id": "creativa-nti-aswan",
       "kind": "creativa_hub",
       "name": "NTI Aswan",
       "address_raw": "مركز إبداع مصر الرقمية - جامعة أسوان مدينة صحاري - أول بوابة شمال بعد بوابة الجامعة الرئيسية مدخل الطلاب - أسوان",
-      "source_url": "https://www.nti.sci.eg/contact_us.html"
+      "source_url": "https://www.nti.sci.eg/contact_us.html",
+      "city": "Aswan"
     },
     {
       "id": "creativa-nti-new-valley",
       "kind": "creativa_hub",
       "name": "NTI New Valley",
       "address_raw": "مركز إبداع مصر الرقمية - ديوان عام محافظة الوادى الجديد - الوادى الجديد/ مدينة الخارجة",
-      "source_url": "https://www.nti.sci.eg/contact_us.html"
+      "source_url": "https://www.nti.sci.eg/contact_us.html",
+      "city": "Kharga"
     },
     {
       "id": "creativa-nti-banha",
       "kind": "creativa_hub",
       "name": "NTI Banha",
       "address_raw": "مركز إبداع مصر الرقمية - بجانب طريق القاهرة الإسكندرية الزراعى - خلف كلية الحاسبات والذكاء الاصطناعى بجامعة بنها - بنها الجديدة - القليوبية",
-      "source_url": "https://www.nti.sci.eg/contact_us.html"
+      "source_url": "https://www.nti.sci.eg/contact_us.html",
+      "city": "Banha"
     },
     {
       "id": "creativa-nti-port-said",
       "kind": "creativa_hub",
       "name": "NTI Port Said",
       "address_raw": "مركز ابداع مصر الرقمية - تقاطع شارع الحرية وشارع 10 - بجوار كليه الهندسة جامعة بورسعيد - بورفؤاد",
-      "source_url": "https://www.nti.sci.eg/contact_us.html"
+      "source_url": "https://www.nti.sci.eg/contact_us.html",
+      "city": "Port Said"
     },
     {
       "id": "creativa-nti-fayoum",
       "kind": "creativa_hub",
       "name": "NTI Fayoum",
       "address_raw": "مركز ابداع مصر الرقمية - بداخل جامعة الفيوم - بجوار مبنى كلية التربية - حى الجامعة - الفيوم",
-      "source_url": "https://www.nti.sci.eg/contact_us.html"
+      "source_url": "https://www.nti.sci.eg/contact_us.html",
+      "city": "Fayoum"
     },
     {
       "id": "creativa-nti-asyut",
       "kind": "creativa_hub",
       "name": "NTI Asyut",
       "address_raw": "مركز ابداع مصر الرقمية كرياتيفا المعهد القومي للاتصالات بجامعة أسيوط التكنولوجية - القرية الذكية - طريق أسيوط القاهرة الصحراوي الشرقى - مدينة أسيوط الجديدة - محافظة أسيوط",
-      "source_url": "https://www.nti.sci.eg/contact_us.html"
+      "source_url": "https://www.nti.sci.eg/contact_us.html",
+      "city": "New Assiut"
     }
   ]
 }
