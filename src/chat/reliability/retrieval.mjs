@@ -8,7 +8,7 @@ const traceRows=hits=>hits.map(({chunk_id,score,dense_score,sparse_score,dense_r
 
 
 // Never share queries, failures or user data across requests.
-export function requestRetrieval(trace){
+export function requestRetrieval(trace,deadline=Infinity){
   const embeddings=new Map(),results=new Map();
   let denseCalls=0;
   function search(r,query,opts,sparse=false){
@@ -19,11 +19,14 @@ export function requestRetrieval(trace){
     }
     const dense=!sparse&&denseCalls<3;
     if(dense)denseCalls++;
+    const remaining=deadline-performance.now();
+    if(remaining<=0)return Promise.reject(Object.assign(new Error('Request deadline exceeded'),{code:'REQUEST_DEADLINE_EXCEEDED'}));
     let timer;
+    const timeout=Math.max(1,Math.min(9000,remaining));
     const result=Promise.race([
       Promise.resolve().then(()=>r.retrieve(query,dense?opts:{...opts,mode:'sparse'})),
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(
-        new Error('Retrieval stage timed out'),{code:'RETRIEVAL_STAGE_TIMEOUT'})),9000);})
+        new Error('Retrieval stage timed out'),{code:timeout<9000?'REQUEST_DEADLINE_EXCEEDED':'RETRIEVAL_STAGE_TIMEOUT'})),timeout);})
     ]).finally(()=>clearTimeout(timer));
     results.set(key,result);
     result.catch(()=>results.delete(key));
