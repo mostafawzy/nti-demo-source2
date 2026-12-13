@@ -1148,6 +1148,22 @@ test('address questions resolve official location facts before model planning',a
  }
 });
 
+test('generic capital address requests ask which NTI branch instead of guessing',async()=>{
+ const {lookupLocation}=await import('../src/chat/reliability/facts.mjs');
+ const ambiguous=lookupLocation('عنوان امعهد في العاصمة',true,()=>'/unused');
+ assert.equal(ambiguous.fact.id,'location:ambiguous-capital');
+ assert.equal(ambiguous.reply.disposition,'needs_clarification');
+ assert.match(ambiguous.reply.answer,/القرية الذكية/);
+ assert.match(ambiguous.reply.answer,/العاصمة الجديدة/);
+ assert.deepEqual(ambiguous.reply.sources,[]);
+ const newCapital=lookupLocation('عنوان المعهد في العاصمة الجديدة',true,()=>'/source');
+ assert.equal(newCapital.fact.id,'location:new-capital');
+ const administrative=lookupLocation('عنوان المعهد في العاصمة الإدارية',true,()=>'/source');
+ assert.equal(administrative.fact.id,'location:new-capital');
+ const smartVillage=lookupLocation('عنوان المعهد في القرية الذكية',true,()=>'/source');
+ assert.equal(smartVillage.fact.id,'location:smart-village');
+});
+
 test('location lookup does not guess when a question names multiple distinct places',async()=>{
  const {lookupLocation}=await import('../src/chat/reliability/facts.mjs');
  assert.equal(lookupLocation('عنوان المعهد في قنا وأسوان',true,()=>''),null);
