@@ -172,7 +172,15 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const programIds=listedPrograms.length?listedPrograms:(resetHistory?[]:state?.programIds??[]);
     const stateOut=r.historyBoundary?null:{...audienceFilter,ids,choices,programIds,pending,topic:nextTopic,
       turns:conversationTurns([...(resetHistory?[]:state?.turns??[]),{user:question,assistant:r.answer}])};
-    return json({...r,disposition:end,state:stateOut,sources:safeSources(r.sources??[],url.origin,routes)});
+    const responseMode=r.response_mode??(
+      r.historyBoundary||path==='social'?'conversation':
+      end==='clarification_required'||path==='clarify'?'clarification':
+      r.completeness?.complete?'complete':
+      path==='track_field'&&field==='curriculum'?'summary':
+      path==='semantic'?'grounded':'direct'
+    );
+    return json({...r,response_mode:responseMode,disposition:end,state:stateOut,
+      sources:safeSources(r.sources??[],url.origin,routes)});
   };
   try{
     // Pages branch-preview hostnames can differ from the configured canonical
