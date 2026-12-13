@@ -2,7 +2,7 @@ import {combineReplies} from './responses.mjs';
 import {composer,modelRunner} from './generation.mjs';
 import {budgets} from './budgets.mjs';
 import {requestRetrieval} from './retrieval.mjs';
-import {catalogTracks,analyzeQuestion,exactPrograms,exactTracks} from './routing.mjs';
+import {catalogTracks,analyzeQuestion,exactPrograms,exactTracks,personalApplicationStatus} from './routing.mjs';
 import {compilePlan} from './orchestrator.mjs';
 import {sourceLink,socialReply} from '../api.mjs';
 import {entity,programList,portalList,tracks} from '../semantic/entities.mjs';
@@ -232,6 +232,17 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     const route=analyzeQuestion(q);
     const {programs:knownPrograms,named:namedTracks}=route;
+    if(personalApplicationStatus(q)){
+      path='personal_application_status';resetHistory=true;active=[];pending=null;nextTopic='';
+      const signIn=accountLinks(['sign_in'],ar,resolve);
+      const help=resolve('/dey/help.html');
+      trace.actions.push({tool:'get_personal_application_status',outcome:'not_accessible'});
+      return finish({answer:textFor(ar,
+        'ماقدرش أوصل لسجلات التقديم الشخصية أو أعرف حالة طلبك من الشات بوت. راجع حسابك على بوابة المعهد أو تواصل مع الدعم من صفحة المساعدة الرسمية.',
+        'I can’t access personal application records or check your individual application status here. Sign in to the NTI portal or contact support through the official help page.'),
+        sources:[...(signIn?.sources??[]),...(help?[{title:textFor(ar,'مساعدة التقديم الرسمية','Official application help'),url:help}]:[])],
+        refused:false,disposition:'not_accessible'},lang,input,turn.greeted);
+    }
     if(!state.pending&&!state.audience&&!state.turns.length&&!route.compound&&!route.status&&!route.applicant&&
        !knownPrograms.length&&!namedTracks.length&&isCatalogBrowse(q)){
       path='list_programs';
