@@ -283,7 +283,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         serviceMatches=relatedServiceHits(r.payloads??[],q,q);
       }catch{}
     }
-    const explicitServiceIntent=serviceAction||/\\b(?:nti|national telecommunication institute)\\b.{0,50}\\b(?:service|facility|lab|laboratory|fabrication|manufacturing)\\b|\\b(?:service|facility|lab|laboratory)\\b.{0,50}\\b(?:nti|pcb)\\b|خدمات|خدمه|خدمة|معمل|مصنع|تصنيع.{0,30}(?:المعهد|nti|pcb)|(?:المعهد|nti).{0,40}(?:بيقدم|بتقدم|يوفر|خدمات|معمل|تصنيع)/iu.test(q);\n    const forceService=explicitServiceIntent;
+    const explicitServiceIntent=serviceAction||/\b(?:nti|national telecommunication institute)\b.{0,50}\b(?:service|facility|lab|laboratory|fabrication|manufacturing)\b|\b(?:service|facility|lab|laboratory)\b.{0,50}\b(?:nti|pcb)\b|خدمات|خدمه|خدمة|معمل|مصنع|تصنيع.{0,30}(?:المعهد|nti|pcb)|(?:المعهد|nti).{0,40}(?:بيقدم|بتقدم|يوفر|خدمات|معمل|تصنيع)/iu.test(q);\n    const forceService=explicitServiceIntent;
     const wantedKind=forceService?'services':requestedEntityKind(q);
     // A bare, uniquely named program is a catalog request, not a general definition.
     // Existing pending application/registration flows take precedence.
