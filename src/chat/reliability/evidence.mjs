@@ -263,7 +263,8 @@ export function validateClaims(raw,rows,{tool,lang}={}){
     const claim=compact(c.text),quote=compact(c.quote);
     if(lang==='ar'&&!/\p{Script=Arabic}/u.test(c.text)){failures.push('wrong_language');continue;}
     if(lang==='en'&&!/\p{Script=Latin}/u.test(c.text)){failures.push('wrong_language');continue;}
-    if(seen.some(prior=>nearDuplicate(prior,claim)))continue;
+    if(seen.some(prior=>nearDuplicate(prior.text,claim)&&
+      (tool!=='compare_tracks'||prior.trackId===s.trackId&&prior.programId===s.programId&&prior.axis===axis)))continue;
     if(!compact(s.text).includes(quote)){failures.push('quote_not_in_source');continue;}
     if((tool==='related_service'||tool==='find_official_service')&&isServiceEvidence(s)&&miscastsService(c.text)){
       failures.push('service_misclassified_as_training');continue;
@@ -294,10 +295,10 @@ export function validateClaims(raw,rows,{tool,lang}={}){
       needsReview=s.factType==='eligibility'||c.text.length>320||shared<2||shared<terms.size*0.6;
     }
     if(needsReview){
-      seen.push(claim);pending.push({id:pending.length+1,text:c.text,quote:c.quote,source:s,axis});
+      seen.push({text:claim,trackId:s.trackId,programId:s.programId,axis});pending.push({id:pending.length+1,text:c.text,quote:c.quote,source:s,axis});
       continue;
     }
-    seen.push(claim);accepted.push({text:c.text,source:s,extract:false,axis});
+    seen.push({text:claim,trackId:s.trackId,programId:s.programId,axis});accepted.push({text:c.text,source:s,extract:false,axis});
   }
   return {accepted,pending,failures,partial:raw.status==='partial'||failures.length!==0};
 }
