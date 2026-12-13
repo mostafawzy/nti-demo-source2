@@ -19,6 +19,10 @@ const withoutNames=(catalogText,tracks)=>{
 const statusGuard=remainder=>/\b(?:when (?:does|do|will|can)|next intake|deadline|accepting applications|registration status|still open|open for enrollment|open now|currently (?:open|closed))\b|(?:مفتوحه?|مقفوله?|مغلقه?|ميعاد|موعد|هتفتح|هيفتح|هتتفتح)(?:\s|$)|(?:التسجيل|التقديم).*?(?:امتي|متى|دلوقتي|حاليا)|(?:امتي|متى).*?(?:التقديم|التسجيل)/iu.test(remainder);
 const simpleTrackStatus=remainder=>/\b(?:open|closed)\b|مفتوح|مغلق|مقفول/u.test(remainder);
 const applicantGuard=q=>/\b(?:eligib\w*|qualify|previous scholarship|second scholarship|can i apply|who can apply|requirements|conscription|military service)\b|شروط|ينفع اقدم|اقدر اقدم|منحه (?:تانيه|ثانيه)|منحه من قبل|خريج|طلبه|طلاب|(?:^| )(?:جيش|تجنيد|الخدمه العسكريه)(?: |$)/u.test(q);
+const applicationIntentGuard=q=>/\\b(?:i want to apply|i would like to apply|how (?:do|can) i apply|apply (?:for|to)|enroll (?:in|for)|register (?:for|in))\\b|(?:^| )(?:عايز|عايزه|عاوزه|عاوز|محتاج|اريد) اقدم(?: |$)|(?:^| )ازاي اقدم(?: |$)|(?:^| )التقديم على(?: |$)/u.test(q);
+const applicationTopic=q=>normalization(q).replace(/^(?:i want to apply(?: for| to)?|i would like to apply(?: for| to)?|how (?:do|can) i apply(?: for| to)?|apply(?: for| to)?|enroll(?: in| for)?|register(?: for| in)?|عايزه? اقدم(?: على| في| ل)?|عاوزه? اقدم(?: على| في| ل)?|عاوز اقدم(?: على| في| ل)?|محتاج اقدم(?: على| في| ل)?|اريد اقدم(?: على| في| ل)?|ازاي اقدم(?: على| في| ل)?|التقديم على|التقديم في)\\s*/u,'').trim();
+const deviceFinancingGuard=q=>(/\\b(?:laptops?|computers?)\\b|لابتوب|لاب توب|كمبيوتر/u.test(q)&&/\\b(?:financ\\w*|loan|grant|scholarship|fund\\w*|purchase|buy|support|assistance|installments?)\\b|تمويل|قرض|منح|منحه|شراء|دعم|مساعده|تقسيط/u.test(q))||/\\bprogig\\b|pro gig|بروجيج|برو جيج/u.test(q);
+
 const catalogGuard=q=>/\b(?:tracks?|courses?|programs?|catalog)\b|تراك(?:ات)?|مسار(?:ات)?|برامج|كورس(?:ات)?|الدورات/u.test(q);
 const comparisonIntent=q=>/\b(?:compare|vs|versus|difference between)\b|الفرق بين|يفرق بين|اختلاف بين|قارن|(?:^| )مقارنه(?: |$)/u.test(q);
 const compound=(q,remainder)=>/\b(?:and|or|versus|vs)\b|(?:^| )او(?: |$)/u.test(remainder)||(q.match(/[؟?]/gu)?.length??0)>1;
@@ -50,10 +54,11 @@ export function analyzeQuestion(q){
   const catalogText=normalization(text);
   const remainder=withoutNames(catalogText,tracks);
   const status=statusGuard(remainder),applicant=applicantGuard(normalized);
+  const applicationIntent=applicationIntentGuard(normalized),deviceFinancing=deviceFinancingGuard(normalized);
   const compare=programs.length>1&&programs.length<=MAX_ACTIONS&&comparisonIntent(normalized)&&!status;
   const bareComparison=compare&&!tracks.length&&!applicant&&
     /^(?:compare(?: and)?|vs|versus|(?:what is the )?difference between and|(?:ايه |ما )?الفرق بين(?: و)?|قارن بين(?: و)?)$/u.test(remainder);
-  return {q,normalized,browse:isCatalogBrowse(text),programs,tracks,named,remainder,status,applicant,compare,bareComparison,
+  return {q,normalized,browse:isCatalogBrowse(text),programs,tracks,named,remainder,status,applicant,applicationIntent,deviceFinancing,compare,bareComparison,
     trackStatus:!!tracks.length&&simpleTrackStatus(remainder),catalog:catalogGuard(normalized),compound:compound(q,remainder)};
 }
 
@@ -100,6 +105,10 @@ export function resolveActions(route,plan,{browseTrack,state,field,wantedKind,di
   const scoped=tool=>[{tool,query:q,ids:plan?[]:ids,followUp:actions.some(a=>a.followUp)}];
   if((status||trackStatus)&&(!plan||!compound)&&!actions.some(a=>a.tool==='get_registration_status'))
     return scoped('get_registration_status');
+  if(route.deviceFinancing&&!status&&!compound)
+    return [{tool:'get_funding',query:q,ids:plan?[]:ids,followUp:false}];
+  if(route.applicationIntent&&!applicant&&!status&&!compound)
+    return [{tool:'get_application_steps',query:q,topic:applicationTopic(q),ids:plan?[]:ids,followUp:false}];
   if(!plan&&applicant&&!compound&&field!=='prerequisites')
     return scoped('get_eligibility');
   if(compare&&(single||route.bareComparison)&&actions.every(a=>['compare_tracks','search_knowledge','search_catalog','get_eligibility','get_track_details'].includes(a.tool)))
@@ -121,6 +130,14 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
     let plan=direct?{topicChange:!previousTracks.some(t=>t.id===target?.id),actions:[
       {tool:field==='curriculum'||field==='prerequisites'&&!missingTechnical?'get_track_details':'get_eligibility',ids:[target.id],
         query:missingTechnical?'Who may apply for '+shortTrack(target)+'? Summarize the published applicant audience only.':q,followUp:!namedTracks.length}]}:null;
+    if(!plan&&route.deviceFinancing){
+      plan={topicChange:true,actions:[{tool:'get_funding',ids:[],query:q}]};
+      trace.localPlan='device_financing';
+    }
+    if(!plan&&route.applicationIntent&&!route.applicant&&!route.status&&!route.compound){
+      plan={topicChange:true,actions:[{tool:'get_application_steps',ids:[],query:q,topic:applicationTopic(q)}]};
+      trace.localPlan='application_intent';
+    }
     if(!plan&&!browseTrack&&!state.pending&&route.bareComparison){
       trace.localPlan='program_comparison';
       plan={topicChange:true,actions:[comparisonAction(route)]};
