@@ -395,6 +395,12 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         return finish(location.reply,lang,input,turn.greeted);
       }
     }
+    // Resolve verified institutional funding facts before invoking the planner.
+    // This keeps short, answerable questions out of the multi-stage RAG path.
+    if(!forceService&&!browseTrack&&!directTrackEvidence.length&&!route.status&&!route.applicant){
+      const institutional=institutionalReply(q,knownPrograms,ar,resolve,{hadTrack:route.tracks.length>0,allowFunding:true});
+      if(institutional?.tool==='get_funding')return finishExact({...institutional,entities:knownPrograms});
+    }
     let plan,steps;
     if(forceService){
       const action={tool:'find_official_service',ids:[],query:q,topic:q,entityKind:'services',followUp:false};
