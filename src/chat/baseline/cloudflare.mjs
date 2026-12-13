@@ -35,16 +35,23 @@ export async function corpus(namespace){
       const overlay=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
       const rows=JSON.parse(raw);
       const byId=new Map();
+      let pinnedCount=0;
       for(const row of rows){
-        if(!Object.hasOwn(overlay,row.chunk_id)||byId.has(row.id))throw Error('corpus_id_mismatch');
-        const original={...row,...overlay[row.chunk_id]};
+        if(byId.has(row.id))throw Error('corpus_id_mismatch');
+        const pinned=Object.hasOwn(overlay,row.chunk_id);
+        if(pinned)pinnedCount++;
+        else if(!(row.metadata?.location_evidence===true&&row.record_type==='location'&&
+          row.section_type==='address'&&row.source_url===CONTACT_URL))
+          throw Error('corpus_unmapped_chunk');
+        const original=pinned?{...row,...overlay[row.chunk_id]}:row;
         const payload=Object.fromEntries(PAYLOAD_FIELDS.map(k=>[k,original[k]??null]));
         payload.text=row.text;
         payload.kind=['faq','faq_pair'].includes(payload.record_type)?'faq':'page';
         payload.url=payload.recommendation_url||payload.source_page_url||payload.source_url;
         byId.set(row.id,payload);
       }
-      if(byId.size!==1123||Object.keys(overlay).length!==1123)throw Error('corpus_count_mismatch');
+      if(byId.size<1123||pinnedCount!==1123||Object.keys(overlay).length!==1123)
+        throw Error('corpus_count_mismatch');
       // Qdrant scroll traverses UUID order; BM25 uses the upstream payload projection, not legacy TF postings.
       return {byId,payloads:[...byId].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([,v])=>v)};
     })();
