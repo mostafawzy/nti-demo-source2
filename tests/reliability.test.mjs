@@ -402,6 +402,17 @@ test('real indexed contact directory is retrievable for branch and hub location 
  }
 });
 
+test('personal application status is not confused with public registration status',async()=>{
+ for(const question of ['عايز أعرف حالة طلبي','What is my application status?']){
+  const {data,trace,q}=await ask({question},{bindings:{}});
+  assert.equal(data.disposition,'not_accessible');
+  assert.match(data.answer,/ماقدرش أوصل لسجلات التقديم الشخصية|can’t access personal application records/);
+  assert.ok(data.sources.some(source=>source.url.includes('/dey/help.html')));
+  assert.equal(trace.calls.understanding,0);
+  assert.equal(trace.calls.generation,0);
+  assert.equal(q.length,0);
+ }
+});
 test('unscoped explicit application request gives official program paths, without admission claims',async()=>{
  const {data,trace}=await ask({question:'عايزه اقدم ف ال nti'},{bindings:{}});
  assert.equal(data.sources.length,programList.length);
