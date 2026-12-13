@@ -103,10 +103,12 @@ function applicationReply(matches,ar,resolve){
       choices:matches.map(t=>({id:t.id,title:label(t.program)+' · '+shortTrack(t),kind:'clarification',
         control:'application_steps',question:shortTrack(t)})),sources:[],refused:false,disposition:'clarification_required'};
   }
-  const t=matches[0],p=t.program;
-  return {answer:shortTrack(t)+' · '+label(p)+'\n'+textFor(ar,'راجع شروط المسار، وبعدها ادخل على صفحة البرنامج للتقديم.','Check the track requirements, then use the program page to apply.'),
-    sources:[{title:shortTrack(t),url:resolve(t.url)},{title:label(p),url:resolve(p.registration??p.overview??p.catalog)}],
-    selection:t.id,refused:false};
+  const t=matches[0],p=t.program,portal=portalList[p.portal];
+  const sources=[{title:shortTrack(t),url:resolve(t.url)},{title:label(p),url:resolve(p.registration??p.overview??p.catalog)}];
+  const guide=official(portal?.help);
+  if(guide)sources.push({title:textFor(ar,'دليل التقديم الإلكتروني','Online application guide'),url:resolve(guide)});
+  return {answer:shortTrack(t)+' · '+label(p)+'\\n'+textFor(ar,'راجع شروط المسار، وبعدها افتح صفحة البرنامج للتقديم. ولو احتجت شرح خطوات البوابة، افتح دليل التقديم الإلكتروني.','Check the track requirements, then open the program page to apply. Use the online application guide if you need help with the portal steps.'),
+    sources,selection:t.id,refused:false};
 }
 function isTrackTitle(input,t){
   const key=input.trim().toLowerCase();
