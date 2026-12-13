@@ -45,6 +45,14 @@ export function catalogTracks(route,terms){
 }
 
 // Resolve names once after keyboard recovery. Only a bare comparison can bypass planning.
+const durationTerms=/\b(?:duration|how long|how many hours)\b|مده|مدته|مدتها|مدتهم|كام ساعه|قد ايه التدريب/u;
+const prereqTerms=/\b(?:prerequisites?|required skills|prior knowledge|prior experience)\b|متطلبات فنيه|مهارات مطلوبه قبل|خلفيه مطلوبه/u;
+const requirementTerms=/\b(?:prerequisites?|requirements?|entry criteria)\b|شروط|متطلبات/u;
+const curriculumTerms=/\b(?:what (?:does|will) (?:this|the) (?:track|course|module) (?:cover|include)|course content|track content|curriculum|syllabus)\b|محتو[ىي]|المحتو[ىي]|المواد|بيتشرح|بيغطي|بيشرح|بندرس|بيتدرس/u;
+export const trackField=q=>curriculumTerms.test(q)?'curriculum':durationTerms.test(q)?'duration':prereqTerms.test(q)?'prerequisites':requirementTerms.test(q)?'requirements':null;
+export const shortFollowUp=(q,field)=>!!field&&q.trim().split(/\s+/u).length<=7;
+export const requirementDimension=q=>/\b(?:military|age|nationality|previous|before|work experience|faculty|degree|documents)\b|جيش|عسكريه|السن|العمر|جنسيه|قبل|ثانيه|تانيه|كليه|مستندات/u.test(q);
+
 export function analyzeQuestion(q){
   const {ids,text}=catalogScope(q);
   const programs=[...ids].map(entity).filter(isProgram),tracks=exactTracks(q);
