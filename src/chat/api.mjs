@@ -126,16 +126,22 @@ export async function ask(request, {retrieve, generate, routes}) {
 export function socialReply(question) {
   const text = question.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/[^\p{L}\s]+/gu, ' ').replace(/\s+/g, ' ').trim();
   const arabic = /[\p{Script=Arabic}]/u.test(text);
-  const howAreYou = /^(?:(?:hi|hello|hey|اهلا|مرحبا|السلام عليكم) )?(?:how are (?:you|u)|how are you doing|how s it going|ازيك|عامل ايه|عامله ايه|اخبارك ايه|كيف حالك)$/u.test(text);
-  const greeting = /^(?:hi|hello|hey|good morning|good evening|hey there|السلام عليكم|اهلا|مرحبا|صباح الخير|مساء الخير)$/u.test(text);
+  const howAreYou = /^(?:(?:hi|hello|hey|اهلا|مرحبا|السلام عليكم|هاي) )?(?:how are (?:you|u)|how are you doing|how s it going|ازيك|عامل ايه|عامله ايه|اخبارك ايه|كيف حالك)$/u.test(text);
+  const greeting = /^(?:hi|hello|hey|good morning|good evening|hey there|السلام عليكم|اهلا|مرحبا|هاي|صباح الخير|مساء الخير)$/u.test(text);
+  const farewell = /^(?:باي|bye)$/u.test(text);
+  const identity = /^(?:اسمك|اسمك ايه|انت مين|مين انت|what is your name|what s your name|who are you)$/u.test(text);
   const thanks = /^(?:thanks|thank you|شكرا|متشكر|تسلم)$/u.test(text);
-  if (!greeting && !howAreYou && !thanks) return null;
+  if (!greeting && !howAreYou && !thanks && !farewell && !identity) return null;
 
-  const answer = howAreYou
-    ? (arabic ? 'أنا تمام، شكراً لسؤالك! أنا هنا أساعدك في برامج NTI والمسارات والتقديم. تحب تعرف إيه؟' : 'I’m doing well, thanks for asking! I’m here to help with NTI programs, tracks, and applications. What would you like to know?')
-    : thanks
-      ? (arabic ? 'العفو! لو عندك سؤال تاني، اتفضل.' : 'You’re welcome! Feel free to ask another question.')
-      : (arabic ? 'أهلاً! أنا هنا أساعدك في برامج NTI والمسارات وشروط التقديم. تحب تعرف إيه؟' : 'Hi! I’m here to help with NTI programs, tracks, and entry requirements. What would you like to know?');
+  const answer = identity
+    ? (arabic ? 'أنا Ask NTI، مساعد ذكي بيساعدك في معلومات المعهد وبرامجه ومساراته وشروط التقديم.' : 'I’m Ask NTI, an AI assistant that helps with NTI information, programs, tracks, and application requirements.')
+    : farewell
+      ? (arabic ? 'مع السلامة! بالتوفيق، ولو احتجت مساعدة في برامج المعهد أنا موجود.' : 'Goodbye! Best of luck, and I’m here if you need help with NTI programs.')
+      : howAreYou
+        ? (arabic ? 'أنا تمام، شكراً لسؤالك! أنا هنا أساعدك في برامج NTI والمسارات والتقديم. تحب تعرف إيه؟' : 'I’m doing well, thanks for asking! I’m here to help with NTI programs, tracks, and applications. What would you like to know?')
+        : thanks
+          ? (arabic ? 'العفو! لو عندك سؤال تاني، اتفضل.' : 'You’re welcome! Feel free to ask another question.')
+          : (arabic ? 'أهلاً! أنا هنا أساعدك في برامج NTI والمسارات وشروط التقديم. تحب تعرف إيه؟' : 'Hi! I’m here to help with NTI programs, tracks, and entry requirements. What would you like to know?');
   return {answer, choices: [{title: 'Browse programs', id: 'browse'}]};
 }
 
