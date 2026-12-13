@@ -9,12 +9,13 @@ import {confidenceLab} from './chat/baseline/confidence-lab.mjs';
 export default {
   async fetch(request, env) {
     const {pathname,hostname} = new URL(request.url);
-    if (pathname === '/api/ask' && hostname !== HOST && hostname !== 'www.nti.sci.eg') return new Response('Not found', {status:404});
+    const mainHost=String(env.NTI_TEAM_RAG_MAIN_HOST||HOST).trim().toLowerCase();
+    if (pathname === '/api/ask' && hostname !== mainHost && hostname !== 'www.nti.sci.eg') return new Response('Not found', {status:404});
     if (pathname === '/confidence-lab') return confidenceLab(request, env);
     if (pathname === '/private-preview-login') return new Response('Not found', {status:404});
     if (pathname === '/private-preview-seed') return new Response('Not found', {status:404});
     if (pathname === '/preview-status') {
-      const response = await baselineStatus(request, env, {hostname:HOST});
+      const response = await baselineStatus(request, env, {hostname:mainHost});
       return Response.json({...await response.json(), activePipeline:VERSION,deployedCommit:buildRevision.commit}, {status:response.status,headers:response.headers});
     }
     if (pathname === '/nti-favicon.png') {
