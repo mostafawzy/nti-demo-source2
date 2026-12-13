@@ -38,7 +38,7 @@ const locationDocs=(locationChunksPath?jsonl(locationChunksPath):[]).map(c=>{
     throw Error('Invalid source-linked location chunk');
   const ts=tokens([c.title,c.text].join(' ')),freq=new Map();
   for(const t of ts)freq.set(t,(freq.get(t)||0)+1);
-  return {id:c.point_id,chunk_id:c.chunk_id,title:c.title,text:c.text,url:url.href,
+  return {id:c.point_id,chunk_id:c.chunk_id,title:c.title,text:c.text,url:url.href,source_url:url.href,
     language:c.language??'en',record_type:'location',section_type:'address',
     metadata:{location_evidence:true},len:ts.length,tf:[...freq]};
 });
