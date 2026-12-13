@@ -1029,7 +1029,7 @@ test('ProGIG laptop financing is distinct from free training scholarships',async
  assert.match(details.data.answer,/الضمانات المنشورة|Published guarantees/);
  const scholarships=await ask({question:'المنح المخصصة للطلبة'},{plans:plan('get_eligibility',{audience:'students',funded:true})});
  assert.doesNotMatch(scholarships.data.answer,/ProGIG/);
- assert.equal(scholarships.data.sources.length,4);
+ assert.equal(scholarships.data.sources.length,matchingPrograms([],{audience:'students',funded:true}).length);
 });
 
 test('equivalent plans execute independently of wording and language',async()=>{
