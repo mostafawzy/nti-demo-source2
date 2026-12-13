@@ -11,7 +11,6 @@ const vendorTracks=new Map(records.vendors.map(v=>{
 const local=(ar,a,e)=>ar?a:e;
 const detail=/\b(?:exam|certificate|certification|retake|materials?|equipment|transport|deposit|refund)\b|امتحان|شهاده|اعاده|مواد|معدات|مواصلات|تامين|استرداد/u;
 const hasFee=q=>/\b(?:fees?|tuition|costs?|paid|free|price|funded|how much)\b|بفلوس|رسوم|تكلفه|مجاني|مدفوع|مموله|بكام|كام جنيه/u.test(q);
-const laptopSubject=q=>/\b(?:laptops?|computers?)\b|لابتوب|لاب توب|كمبيوتر|(?:^| )(?:ال)?لاب(?: |$)/u.test(q);
 const financingIntent=q=>/\b(?:financ\w*|loan|grant|scholarship|fund\w*|purchase|buy|support|assistance|installments?)\b|تمويل|قرض|منح|منحه|شراء|دعم|مساعده|تقسيط/u.test(q);
 const cadence=q=>/\b(?:how often|cadence|frequency|every (?:how many|\d+|four) months?)\b|كل قد اي|كل كام شهر|دوريه|دوري|كل (?:4|٤|اربع) شهور/u.test(q);
 const concise=q=>q.split(' ').length<=15&&!/\b(?:location|address|duration|prerequisites?|requirements?|where|what (?:will|does))\b|مكان|عنوان|شروط|مده|بتعلم/u.test(q);
@@ -27,9 +26,10 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
   }
 
   const financingRows=records.financing??[];
+  const financingRow=financingRows.find(f=>f.aliases?.some(mentions));
   const progigRequested=['progig','pro gig','بروجيج','برو جيج'].some(mentions);
-  if(allowFunding&&(progigRequested||laptopSubject(q)&&financingIntent(q))&&(!hadTrack||progigRequested)){
-    const row=financingRows.find(f=>f.id==='progig-laptop-financing')??financingRows.find(f=>f.aliases?.some(mentions));
+  if(allowFunding&&(progigRequested||financingRow&&financingIntent(q))&&(!hadTrack||progigRequested)){
+    const row=financingRow??financingRows.find(f=>f.id==='progig-laptop-financing');
     if(row){
       const lang=ar?'ar':'en',money=Number(row.maxAmount).toLocaleString('en-US');
       const guarantees=row.guarantees?.[lang]??[];
