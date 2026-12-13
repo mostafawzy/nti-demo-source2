@@ -57,9 +57,19 @@ const trackIdsFromList=reply=>{
   const urls=(reply?.trackList?.groups??[]).flatMap(g=>g.tracks??[]).map(t=>key(t.url)).filter(Boolean);
   return uniq(tracks.filter(t=>urls.includes(key(t.url))).map(t=>t.id));
 };
-const safeSources=rows=>{
+const safeSources=(rows,origin)=>{
   const seen=new Set();
-  return rows.filter(s=>{if(!official(s?.url))return false;const key=sourceKey(s);if(seen.has(key))return false;seen.add(key);return true;});
+  return rows.filter(s=>{
+    let verified=official(s?.url);
+    if(!verified){
+      try{
+        const u=new URL(s?.url,origin);
+        verified=u.origin===origin&&!!official(u.pathname+u.search+u.hash);
+      }catch{}
+    }
+    if(!verified)return false;
+    const key=sourceKey(s);if(seen.has(key))return false;seen.add(key);return true;
+  });
 };
 async function readBody(request){
   const reader=request.body?.getReader();const decoder=new TextDecoder();let text='',size=0;
@@ -160,7 +170,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const ids=uniq([...active.map(x=>x.id),...(entity(r.selection)?[r.selection]:[]),...listedTracks]).slice(0,5);
     const stateOut=r.historyBoundary?null:{...audienceFilter,ids,choices,pending,topic:nextTopic,
       turns:conversationTurns([...(resetHistory?[]:state?.turns??[]),{user:question,assistant:r.answer}])};
-    return json({...r,disposition:end,state:stateOut,sources:safeSources(r.sources??[])});
+    return json({...r,disposition:end,state:stateOut,sources:safeSources(r.sources??[],url.origin)});
   };
   try{
     // Pages branch-preview hostnames can differ from the configured canonical
