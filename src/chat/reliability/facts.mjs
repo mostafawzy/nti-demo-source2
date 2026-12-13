@@ -159,30 +159,30 @@ const locationStopWords=new Set(['nti','institute','national','telecommunication
   'عنوان','عناوين','موقع','مواقع','مكان','اماكن','مقر','فروع','فرع','مكاتب','مكتب','المعهد','في','من','عن','كل','جميع']);
 export function locationReply(question,ar,resolve){
   const normalized=normalizeLocationText(question);
-  const terms=normalized.split(/\\s+/u).filter(x=>x.length>1&&!locationStopWords.has(x));
+  const terms=normalized.split(/\s+/u).filter(x=>x.length>1&&!locationStopWords.has(x));
   const rows=locationKnowledge.locations??[];
   let matched=terms.length?rows.filter(row=>{
     const haystack=normalizeLocationText([row.name,row.address_raw,...(row.aliases??[])].join(' '));
     return terms.every(term=>haystack.includes(term));
   }):[];
-  const allRequested=/\\b(?:all|every|list|addresses|locations|branches|sites)\\b|كل|جميع|عناوين|فروع|مواقع|مقار/u.test(normalized);
+  const allRequested=/\b(?:all|every|list|addresses|locations|branches|sites)\b|كل|جميع|عناوين|فروع|مواقع|مقار/u.test(normalized);
   if(!matched.length){
     if(allRequested)matched=rows;
     else if(/creativa|hub|مراكز ابداع|مركز ابداع/u.test(normalized))
       matched=rows.filter(row=>row.kind==='creativa_hub');
-    else if(/\\b(?:nti|institute|headquarters|premises)\\b|المعهد/u.test(normalized))
+    else if(/\b(?:nti|institute|headquarters|premises)\b|المعهد/u.test(normalized))
       matched=rows.filter(row=>row.kind==='nti_premises');
     else return null;
   }
   const premises=matched.filter(row=>row.kind==='nti_premises');
   const hubs=matched.filter(row=>row.kind==='creativa_hub');
-  const render=row=>row.name+'\\n'+(ar?'العنوان المنشور: ':'Published address: ')+row.address_raw;
+  const render=row=>row.name+'\n'+(ar?'العنوان المنشور: ':'Published address: ')+row.address_raw;
   const sections=[];
-  if(premises.length)sections.push((ar?'مقار المعهد الرئيسية':'NTI premises')+' ('+premises.length+')\\n'+premises.map(render).join('\\n\\n'));
-  if(hubs.length)sections.push((ar?'مراكز إبداع مصر الرقمية (Creativa)':'Creativa Digital Egypt Innovation Hubs')+' ('+hubs.length+')\\n'+hubs.map(render).join('\\n\\n'));
+  if(premises.length)sections.push((ar?'مقار المعهد الرئيسية':'NTI premises')+' ('+premises.length+')\n'+premises.map(render).join('\n\n'));
+  if(hubs.length)sections.push((ar?'مراكز إبداع مصر الرقمية (Creativa)':'Creativa Digital Egypt Innovation Hubs')+' ('+hubs.length+')\n'+hubs.map(render).join('\n\n'));
   const source=locationKnowledge.source_url;
   if(allRequested)sections.unshift(ar?'دي كل العناوين المنشورة في صفحة المعهد: 17 موقعًا (3 مقار رئيسية و14 مركز Creativa).':'All 17 locations published on the Contact Us page (3 NTI premises and 14 Creativa hubs).');
-  return {answer:sections.join('\\n\\n'),sources:[{title:ar?'صفحة عناوين المعهد الرسمية':'Official NTI Contact Us page',url:resolve(source)}],
+  return {answer:sections.join('\n\n'),sources:[{title:ar?'صفحة عناوين المعهد الرسمية':'Official NTI Contact Us page',url:resolve(source)}],
     refused:false,disposition:'supported',completeness:{expected:rows.length,returned:matched.length,complete:matched.length===rows.length},
     data_version:locationKnowledge.data_version};
 }
