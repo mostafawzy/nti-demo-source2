@@ -13,7 +13,7 @@ const additions=rows.map(row=>{
     throw Error('Invalid Contact Us location chunk');
   const ts=tokens([row.title,row.text].join(' ')),freq=new Map();
   for(const token of ts)freq.set(token,(freq.get(token)||0)+1);
-  return {id:row.point_id,chunk_id:row.chunk_id,title:row.title,text:row.text,url:url.href,
+  return {id:row.point_id,chunk_id:row.chunk_id,title:row.title,text:row.text,url:url.href,source_url:url.href,
     language:row.language??'en',record_type:'location',section_type:'address',
     metadata:{location_evidence:true},len:ts.length,tf:[...freq]};
 });
