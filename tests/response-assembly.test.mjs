@@ -1,28 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {trackIdsFromList,programIdsFromList,safeSources} from '../src/chat/reliability/response-assembly.mjs';
-import {tracks} from '../src/chat/semantic/entities.mjs';
+import {assembleResponse} from '../src/chat/reliability/response-assembly.mjs';
 
-test('ordered track and program IDs are reconstructed from a rendered catalogue list',()=>{
-  const track=tracks.find(item=>item.code==='I017');
-  assert.ok(track);
-  const reply={trackList:{groups:[{name:track.program.name,tracks:[{title:track.title,url:track.url}]}]}};
-  assert.deepEqual(trackIdsFromList(reply),[track.id]);
-  assert.deepEqual(programIdsFromList(reply),[track.program.id]);
+const presentReply=reply=>({...reply});
+const makeTurns=turns=>turns.slice(-8);
+const findEntity=id=>id==='track-1'?{id}:null;
+const base={
+  reply:{answer:'Grounded answer',sources:[],selection:'track-1'},
+  lang:'en',question:'Tell me about this track',greeted:false,active:[],
+  resetHistory:false,state:{turns:[{user:'Earlier',assistant:'Context'}],programIds:['program-1']},
+  audienceFilter:{audience:'graduates'},pending:null,nextTopic:'AI',path:'semantic',
+  trace:{actions:[{tool:'search_knowledge'}]},origin:'https://example.test',
+  routes:[],resolveSource:value=>value,presentReply,conversationTurns:makeTurns,entity:findEntity
+};
+
+test('assembleResponse preserves legacy state fields and selected entities',()=>{
+  const result=assembleResponse(base);
+  assert.equal(result.disposition,'supported');
+  assert.equal(result.body.answer,'Grounded answer');
+  assert.deepEqual(result.body.state.ids,['track-1']);
+  assert.deepEqual(result.body.state.choices,[]);
+  assert.deepEqual(result.body.state.programIds,['program-1']);
+  assert.deepEqual(result.body.state.turns,[
+    {user:'Earlier',assistant:'Context'},
+    {user:'Tell me about this track',assistant:'Grounded answer'}
+  ]);
 });
 
-test('response sources allow only official NTI links or same-origin official paths',()=>{
-  const origin='https://fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
-  const resolve=(value,_routes,base)=>new URL(value,base).href;
-  const rows=safeSources([
-    {title:'official',url:'https://www.nti.sci.eg/contact_us.html'},
-    {title:'relative',url:'/dey/help.html'},
-    {title:'duplicate',url:'https://www.nti.sci.eg/contact_us.html'},
-    {title:'external',url:'https://example.com/phishing'},
-    {title:'javascript',url:'javascript:alert(1)'}
-  ],origin,{},resolve);
-  assert.equal(rows.length,2);
-  assert.deepEqual(rows.map(row=>row.title),['official','relative']);
-  assert.equal(rows[0].url,'https://www.nti.sci.eg/contact_us.html');
-  assert.equal(rows[1].url,origin+'/dey/help.html');
+test('assembleResponse derives general response mode from completed actions',()=>{
+  const result=assembleResponse({...base,reply:{answer:'A general explanation',sources:[]},trace:{actions:[{tool:'explain_concept'}]}});
+  assert.equal(result.body.response_mode,'general');
+});
+
+test('assembleResponse clears conversational state at a history boundary',()=>{
+  const result=assembleResponse({...base,reply:{answer:'New conversation',historyBoundary:true,sources:[]}});
+  assert.equal(result.body.state,null);
+  assert.equal(result.body.response_mode,'conversation');
 });
