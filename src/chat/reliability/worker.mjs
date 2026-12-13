@@ -248,7 +248,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const applicationChoice=body.control==='application_steps'&&
       isTrack(selected)&&state.choices.includes(selected.id)?selected:null;
     let applicationTargets=applicationChoice?[applicationChoice]:[];
-    if(!applicationChoice&&state.pending==='get_application_steps'&&knownPrograms.length===1&&!route.remainder){
+    if(!applicationChoice&&state.pending==='get_application_steps'&&knownPrograms.length===1){
       applicationTargets=state.choices.map(entity).filter(t=>t?.program?.id===knownPrograms[0].id);
     }
     if(state.pending==='get_application_steps'&&!applicationTargets.length&&(bareTechnical||namedTracks.length&&!route.remainder)){
