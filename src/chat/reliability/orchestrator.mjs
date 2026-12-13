@@ -1,6 +1,6 @@
 import {budgets} from './budgets.mjs';
 import {entity,programList} from '../semantic/entities.mjs';
-import {plannerMessages,selectEntities,validateUnderstanding} from './understanding.mjs';
+import {discoveryPlan,plannerMessages,selectEntities,validateUnderstanding} from './understanding.mjs';
 import {isProgram,isTrack,shortTrack,matchingPrograms} from './facts.mjs';
 import {applicantEligibility} from '../track-eligibility.mjs';
 import {applicationTopic,comparisonAction,resolveActions} from './routing.mjs';
@@ -29,7 +29,7 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
       // do not spend a second model call trying a narrower planner prompt.
       const budget=budgets(q,{targets:knownPrograms,parts:route.compound?2:1});
       const raw=await run('understanding',plannerMessages(q,state,route),budget.planner);
-      plan=validateUnderstanding(raw,q,state,route);
+      plan=discoveryPlan(raw,q)??validateUnderstanding(raw,q,state,route);
       if(!plan)trace.understandingFailure=raw?'invalid_plan':trace.format.at(-1)?.status??'empty';
     }catch(error){trace.understandingFailure=error.truncated?'output_truncated':'provider_error';}
     const actions=resolveActions(route,plan,{browseTrack,state,field,wantedKind,direct});
