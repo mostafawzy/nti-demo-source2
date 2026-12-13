@@ -8,7 +8,8 @@ import {confidenceLab} from './chat/baseline/confidence-lab.mjs';
 
 export default {
   async fetch(request, env) {
-    const {pathname} = new URL(request.url);
+    const {pathname,hostname} = new URL(request.url);
+    if (pathname === '/api/ask' && hostname !== HOST && hostname !== 'www.nti.sci.eg') return new Response('Not found', {status:404});
     if (pathname === '/confidence-lab') return confidenceLab(request, env);
     if (pathname === '/private-preview-login') return new Response('Not found', {status:404});
     if (pathname === '/private-preview-seed') return new Response('Not found', {status:404});
