@@ -282,7 +282,11 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       const shortTopic=q.split(/\s+/u).length<=3&&!/[؟?]/u.test(q)&&!route.status&&!route.applicant&&!route.compound;
       if(shortTopic&&!route.browse&&!knownPrograms.length){
         const listed=catalogSubjectReply(q,resolve,{language:lang,registrationNote:false});
-        if(listed?.trackList?.groups.length)return finishExact({tool:'search_catalog',entities:knownPrograms,topic:q,reply:listed});
+        if(listed?.trackList?.groups.length){
+          const listedIds=trackIdsFromList(listed);
+          if(state.turns.length&&!listedIds.some(id=>state.ids.includes(id)||state.choices.includes(id)))resetHistory=true;
+          return finishExact({tool:'search_catalog',entities:knownPrograms,topic:q,reply:listed});
+        }
       }
     }
     // Resolve verified funding facts before loading the retriever or planner.
@@ -294,7 +298,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     // This prevents a known NTI facility from being answered as generic DIY advice.
     const accountAction=/\b(?:sign\s*up|create\s+(?:an?\s+)?account|register\s+account)\b|(?:حساب|اكونت|إنشاء حساب|انشاء حساب)/iu.test(q);
     const serviceAction=!accountAction&&(/\b(?:(?:i want|i need|i'd like|looking)\s+to\s+|need to\s+)(?:make|build|design|fabricate|manufacture|prototype)\b|(?:عايز|عاوزه|عايزه|عاوز|محتاج|محتاجه)\s+(?:اعمل|أعمل|اصمم|أصمم|اصنع|أصنع|انفذ|أنفذ|اطبع|أطبع)/iu.test(q));
-    const shortServiceQuery=q.split(/\s+/u).length<=3&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.applicant&&!route.applicationIntent&&!route.catalog&&!route.browse;
+    const shortCatalog=catalogSubjectReply(q,resolve,{language:lang,registrationNote:false})?.trackList;
+    const shortServiceQuery=q.split(/\s+/u).length<=3&&!shortCatalog&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.applicant&&!route.applicationIntent&&!route.catalog&&!route.browse&&!accountAction;
     let r, serviceMatches=[];
     if((serviceAction||shortServiceQuery)&&!route.compound){
       try{
