@@ -17,7 +17,7 @@ import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverview
 import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
 import {institutionalReply,programDuration} from './institutional.mjs';
 import {applicationDirectory,applicationReply} from './applications.mjs';
-import {trackIdsFromList,programIdsFromList,safeSources} from './response-assembly.mjs';
+import {assembleResponse} from './response-assembly.mjs';
 import {readJsonBody,withDeadline} from './http.mjs';
 
 export const VERSION='reliability-performance-v3';
@@ -117,25 +117,13 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     return withDeadline(invokeModel(...args),remaining);
   };
   const finish=(reply,lang,question,greeted=false)=>{
-    end=reply.disposition??(reply.refused?'insufficient_evidence':'supported');
-    const r=present(reply,lang==='ar',greeted);
-    const listedTracks=trackIdsFromList(r);
-    const listedPrograms=programIdsFromList(r);
-    const choices=uniq([...(Array.isArray(r.choices)?r.choices.flatMap(x=>entity(x.id)?[entity(x.id).id]:[]):[]),...listedTracks]).slice(0,40);
-    const ids=uniq([...active.map(x=>x.id),...(entity(r.selection)?[r.selection]:[]),...listedTracks]).slice(0,40);
-    const programIds=listedPrograms.length?listedPrograms:(resetHistory?[]:state?.programIds??[]);
-    const stateOut=r.historyBoundary?null:{...audienceFilter,ids,choices,programIds,pending,topic:nextTopic,
-      turns:conversationTurns([...(resetHistory?[]:state?.turns??[]),{user:question,assistant:r.answer}])};
-    const responseMode=r.response_mode??(
-      r.historyBoundary||path==='social'?'conversation':
-      end==='clarification_required'||path==='clarify'?'clarification':
-      trace.actions.some(action=>action.tool==='explain_concept')?'general':
-      r.completeness?.complete?'complete':
-      path==='track_field'?'summary':
-      path==='semantic'?'grounded':'direct'
-    );
-    return json({...r,response_mode:responseMode,disposition:end,state:stateOut,
-      sources:safeSources(r.sources??[],url.origin,routes,sourceLink)});
+    const assembled=assembleResponse({
+      reply,lang,question,greeted,active,resetHistory,state,audienceFilter,
+      pending,nextTopic,path,trace,origin:url.origin,routes,
+      resolveSource:sourceLink,presentReply:present,conversationTurns,entity
+    });
+    end=assembled.disposition;
+    return json(assembled.body);
   };
   try{
     // Pages branch-preview hostnames can differ from the configured canonical
