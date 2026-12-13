@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {socialReply} from '../src/chat/api.mjs';
 import {analyzeQuestion} from '../src/chat/reliability/routing.mjs';
 import {validateUnderstanding} from '../src/chat/reliability/understanding.mjs';
+import {isStudentProgramsRequest, locationReply} from '../src/chat/reliability/facts.mjs';
 
 test('clear Arabic and English farewells are recognized as conversation endings', () => {
   for (const question of ['باي', 'مع السلامة', 'سلام يا عم', 'Bye', 'goodbye', 'see you later']) {
@@ -46,4 +47,22 @@ test('social planner replies are normalized into conversation, not treated as re
   assert.equal(plan.actions[0].conversation, 'مع السلامة يا فندم، أشوفك على خير');
   assert.equal(plan.actions[0].query, input);
   assert.equal(plan.actions[0].endConversation, true);
+});
+
+
+test('an isolated ordinary word is not treated as a greeting', () => {
+  assert.equal(socialReply('high'), null);
+});
+
+test('student audience requests are recognized deterministically', () => {
+  for (const question of ['البرامج الخاصة بالطلبة', 'برامج الطلبة', 'programs for students', 'student programs']) {
+    assert.equal(isStudentProgramsRequest(question), true, question);
+  }
+  assert.equal(isStudentProgramsRequest('البرامج الخاصة بالخريجين'), false);
+});
+
+test('nearest-location requests ask for an area instead of silently falling into RAG', () => {
+  const reply = locationReply('فين أقرب مقر للمعهد ليا؟', true, value => value);
+  assert.equal(reply.disposition, 'clarification_required');
+  assert.match(reply.answer, /أنهي محافظة أو منطقة/);
 });
