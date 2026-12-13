@@ -11,7 +11,7 @@ import {Retriever} from '../src/chat/baseline/retrieval.mjs';
 import {corpus} from '../src/chat/baseline/cloudflare.mjs';
 import worker from '../src/worker.mjs';
 
-const host='https://rag-performance-refactor.nti-demo-source2.pages.dev';
+const host='https://fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
 const nti='https://www.nti.sci.eg';
 const root=new URL('../',import.meta.url);
 const raw=gunzipSync(readFileSync(new URL('integration/seed/corpus.json.gz',root))).toString('utf8');
