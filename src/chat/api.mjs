@@ -124,11 +124,11 @@ export async function ask(request, {retrieve, generate, routes}) {
 }
 
 export function socialReply(question) {
-  const text = question.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/[^\p{L}\s]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  const text = question.toLowerCase().normalize('NFKC').replace(/[\u0640\u064b-\u065f\u0670]/gu, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/[^\p{L}\s]+/gu, ' ').replace(/\s+/g, ' ').trim();
   const arabic = /[\p{Script=Arabic}]/u.test(text);
   const howAreYou = /^(?:(?:hi|hello|hey|اهلا|مرحبا|السلام عليكم|هاي) )?(?:how are (?:you|u)|how are you doing|how s it going|ازيك|عامل ايه|عامله ايه|اخبارك ايه|كيف حالك)$/u.test(text);
   const greeting = /^(?:hi|hello|hey|good morning|good evening|hey there|السلام عليكم|اهلا|مرحبا|هاي|صباح الخير|مساء الخير)$/u.test(text);
-  const farewell = /^(?:باي|سلام|مع السلامه|مع السلامة|في امان الله|اشوفك لاحقا|الى اللقاء|bye|goodbye|good bye|see you|see you later|take care)$/u.test(text);
+  const farewell = /^(?:باي(?: يا (?:عم|معلم|باشا))?|سلام(?: يا (?:عم|معلم|باشا))?|مع السلامه|مع السلامة|في امان الله|اشوفك لاحقا|الى اللقاء|bye(?: ya (?:man|mate))?|goodbye|good bye|see you|see you later|take care)$/u.test(text);
   const identity = /^(?:اسمك|اسمك ايه|انت مين|مين انت|what is your name|what s your name|who are you)$/u.test(text);
   const thanks = /^(?:thanks|thank you|شكرا|متشكر|تسلم)$/u.test(text);
   if (!greeting && !howAreYou && !thanks && !farewell && !identity) return null;
