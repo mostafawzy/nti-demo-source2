@@ -152,7 +152,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       path==='semantic'?'grounded':'direct'
     );
     return json({...r,response_mode:responseMode,disposition:end,state:stateOut,
-      sources:safeSources(r.sources??[],url.origin,routes)});
+      sources:safeSources(r.sources??[],url.origin,routes,sourceLink)});
   };
   try{
     // Pages branch-preview hostnames can differ from the configured canonical
