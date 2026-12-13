@@ -89,7 +89,7 @@ async function execute(c,prior=null){
      return {payload:{claims:[]}};
    }});
  const r=await response.json(),a=r.answer??'',links=(r.sources??[]).map(s=>s.url),groups=r.trackList?.groups??[];
- assert.equal(response.status,200);
+ assert.equal(response.status,200,JSON.stringify(r));
  direct(links.every(x=>new URL(x,'https://www.nti.sci.eg').hostname==='www.nti.sci.eg'),'only official links');
  if(['vendor','catalog','ai','ai_scope','devops','keyboard','summer','all_hire'].includes(kind)){
    const expected=kind==='vendor'?['Cisco','Huawei']:kind==='ai_scope'||kind==='all_hire'?['HireReady']:kind==='devops'?['HireReady','Career Launch']:[];
