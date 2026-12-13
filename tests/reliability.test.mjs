@@ -353,11 +353,13 @@ test('real indexed contact directory is retrievable for branch and hub location 
  assert.ok(contactRows.length, 'Contact Us page is absent from the loaded corpus');
  assert.ok(contactRows.some(row=>/NTI Qena|قنا/u.test(String(row.text??''))), 'Qena entry is absent from indexed Contact Us chunks');
  const retrieve=requestRetrieval({stages:{}});
- for(const question of ['عنوان فرع القاهرة','مقر المعهد في قنا','عنوان مركز كرياتيفا في العاصمة الجديدة']){
+ for(const [question,expected] of [['عنوان فرع القاهرة',/Nasr City/u],['مقر المعهد في قنا',/جامعة جنوب الوادي|بوابة الطلاب رقم 7/u],['عنوان مركز كرياتيفا في العاصمة الجديدة',/B04|Knowledge City/iu]]){
    const diag={};
    const found=await retrieve(r,{targets:[],tool:'find_location',q:question,retrievalQuery:question,topic:'',diag,
      budget:{contextBytes:6000,sources:8,perSourceBytes:1600}});
-   assert.ok(found.evidence.some(row=>row.sourceUrl===nti+'/contact_us.html'),question);
+   const contactEvidence=found.evidence.filter(row=>row.sourceUrl===nti+'/contact_us.html');
+   assert.ok(contactEvidence.length,question);
+   assert.ok(contactEvidence.some(row=>expected.test(row.text)),question+' did not retrieve the matching published address');
  }
 });
 
