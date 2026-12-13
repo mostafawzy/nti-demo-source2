@@ -167,6 +167,22 @@ export function programOverviewHits(rows,program){
 // Passages are selected from actual retrieved chunks. Round-robin the groups
 // so a generous first program cannot consume the whole prompt budget.
 export function packEvidence(rows,{query,tool,targets=[],budget:limits=budgets(query,{tool,targets})}={}){
+  // Curriculum groups are already structured in source order. Do not rank or
+  // deduplicate them by query overlap: every published module must reach the
+  // summarizer, including sections whose wording differs from the question.
+  if(tool==='track_curriculum'){
+    let remaining=limits.packedBytes;
+    const packed=[];
+    for(const row of rows){
+      if(!row.text||!row.url)continue;
+      const text=cut(row.text,1450);
+      const cost=bytes.encode(text).length+95;
+      if(cost>remaining)break;
+      remaining-=cost;
+      packed.push({...row,text,anchored:true,id:'E'+(packed.length+1)});
+    }
+    return packed;
+  }
   const compare=tool==='compare_tracks';
   const service=tool==='find_official_service'||tool==='related_service';
   const requested=significant(query), focus=compare?intentTerms.comparison:service?intentTerms.service:new Set();
