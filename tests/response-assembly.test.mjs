@@ -19,8 +19,8 @@ test('assembleResponse preserves legacy state fields and selected entities',()=>
   assert.equal(result.disposition,'supported');
   assert.equal(result.body.answer,'Grounded answer');
   assert.deepEqual(result.body.state.ids,['track-1']);
-  assert.deepEqual(result.body.state.choices,[]);
-  assert.deepEqual(result.body.state.programIds,['program-1']);
+  assert.deepEqual(result.body.state.pending_state.options,[]);
+  assert.deepEqual(result.body.state.result_set.programs,['program-1']);
   assert.deepEqual(result.body.state.turns,[
     {user:'Earlier',assistant:'Context'},
     {user:'Tell me about this track',assistant:'Grounded answer'}
@@ -39,7 +39,7 @@ test('assembleResponse emits State v2 operation, active entities and compatibili
   assert.equal(state.result_set.count,1);
   assert.deepEqual(state.pending_state,{action:null,missing:[],options:['track-1']});
   assert.deepEqual(state.ids,['track-1']);
-  assert.deepEqual(state.choices,['track-1']);
+  assert.deepEqual(state.pending_state.options,['track-1']);
 });
 
 test('assembleResponse derives general response mode from completed actions',()=>{
