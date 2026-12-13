@@ -1,5 +1,5 @@
 import {catalogProgramIds} from '../catalog-search.mjs';
-import {entity,programList} from '../semantic/entities.mjs';
+import {entity,programList,tracks} from '../semantic/entities.mjs';
 import {namedCourseCandidates} from '../../catalog.mjs';
 import {applicantEligibility} from '../track-eligibility.mjs';
 import {isTrack,isProgram,label} from './facts.mjs';
