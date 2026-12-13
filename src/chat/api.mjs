@@ -13,7 +13,9 @@ export function sourceLink(value, routes, baseOrigin = '') {
     // the active Pages deployment rather than the canonical NTI website.
     if (baseOrigin) {
       const mapped = Object.hasOwn(routes, key) && routes[key].startsWith('/') && !routes[key].startsWith('//');
-      if (!mapped && !hasLocalPage(url.pathname)) return null;
+      // Keep valid official citations usable when this demo does not mirror
+      // the source page locally; never turn an unmapped source into a /null link.
+      if (!mapped && !hasLocalPage(url.pathname)) return url.href;
       return new URL(localPath, baseOrigin).href;
     }
     return Object.hasOwn(routes, key) && routes[key].startsWith('/') && !routes[key].startsWith('//')
