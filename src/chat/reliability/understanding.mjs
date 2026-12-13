@@ -86,9 +86,10 @@ export function parseState(raw,legacy=[]){
   const source=Array.isArray(safe.turns)?safe.turns:Array.isArray(legacy)?legacy.map(user=>({user})):[];
   const turns=conversationTurns(source);
   const choiceIds=Array.isArray(safe.choices)?unique(safe.choices.slice(0,8).map(entity).filter(x=>isTrack(x)||isProgram(x)).map(e=>e.id)):[];
+  const programIds=Array.isArray(safe.programIds)?unique(safe.programIds.slice(0,8).map(entity).filter(isProgram).map(e=>e.id)):[];
   // Do not accept new profile facts from the planner. Only use a user-stated value when a follow-up needs it.
   const applicant=[...turns].reverse().map(t=>applicantEligibility(t.user)).find(Boolean)??null;
-  return {ids,turns,choices:choiceIds,pending:['get_registration_status','get_application_steps'].includes(safe.pending)?safe.pending:null,
+  return {ids,turns,choices:choiceIds,programIds,pending:['get_registration_status','get_application_steps'].includes(safe.pending)?safe.pending:null,
     audience:['students','graduates'].includes(safe.audience)?safe.audience:null,funded:safe.funded===true,
     topic:bounded(safe.topic,90),applicant};
 }
@@ -106,7 +107,7 @@ export function plannerMessages(input,state,route){
     'Follow-ups require topicChange:false and followUp:true on the action. Keep user constraints and codes. For independent requests use separate actions. Compare entities together.',
     'Use conversation for greetings, unrelated requests, a clarifying question or a general educational explanation in the user language. Never include institutional claims or links there. Use account sign_in, create_account or both for account_links.'
   ].join('\n')},{role:'user',content:JSON.stringify({question:redact(input),
-    history:state.turns,audience:state.audience,funded:state.funded,previousEntities:state.ids,topic:state.topic,pending:state.pending,
+    history:state.turns,audience:state.audience,funded:state.funded,previousEntities:state.ids,previousPrograms:state.programIds,topic:state.topic,pending:state.pending,
     programs:programList.map(p=>[p.key,p.id,label(p)]),candidateTracks:options})}];
 }
 
