@@ -1339,8 +1339,8 @@ test('structured location lookup bypasses truncated retrieval and graduate facul
 });
 
 test('general educational questions receive a direct answer without NTI retrieval',async()=>{
- const answer='Photosynthesis is the process plants use to convert light energy into chemical energy.';
- const {data,trace,q}=await ask({question:'What is photosynthesis?'},{
+ const answer='Air molecules scatter shorter blue wavelengths of sunlight more strongly than longer wavelengths.';
+ const {data,trace,q}=await ask({question:'Why is the sky blue?'},{
    plans:{topicChange:true,actions:[{tool:'explain_concept',ids:[],query:'',conversation:answer}]},
    bindings:{}
  });
