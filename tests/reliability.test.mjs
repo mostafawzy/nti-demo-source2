@@ -338,11 +338,18 @@ test('hybrid continues on dense outage and distinguishes empty degraded from mis
  assert.equal(empty.result_status,'degraded_empty');
 });
 
-test('unseen Arabic and code-switching plain catalog list variants are cheap and complete',async()=>{
+test('unseen Arabic and code-switching HireReady lists preserve all ordered tracks',async()=>{
  for(const q of ['ما المسارات المدرجة لبرنامج هاير ريدي؟','هاتلي كل التراكات بتاعة هاير ريدي','إيه ال tracks listed تحت HireReady؟']){
   const {data,trace}=await ask({question:q},{bindings:{}});
-  assert.equal(data.trackList.groups[0].tracks.length,tracks.filter(t=>t.program.id===hire.id).length,q);
+  const expected=tracks.filter(t=>t.program.id===hire.id);
+  assert.equal(data.trackList.groups[0].tracks.length,expected.length,q);
+  assert.equal(data.state.choices.length,expected.length,q);
   assert.equal(trace.calls.understanding,0);
+  if(q.includes('المسارات')){
+   const selected=await ask({question:'التاني',state:data.state},{bindings:{}});
+   assert.equal(selected.trace.actions[0]?.tool,'select_ordinal');
+   assert.equal(selected.data.selection,data.state.choices[1]);
+  }
  }
 });
 test('topic list still returns supported tracks, with the program scope and popup links',async()=>{
