@@ -7,7 +7,7 @@ import {budgets} from '../src/chat/reliability/budgets.mjs';
 import {requestRetrieval} from '../src/chat/reliability/retrieval.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate} from '../src/chat/reliability/understanding.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
-import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog} from '../src/chat/reliability/facts.mjs';
+import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog,assessTrackEligibility,eligibility} from '../src/chat/reliability/facts.mjs';
 import {comparisonAction,resolveActions} from '../src/chat/reliability/routing.mjs';
 import {tracks,programList,entity,portalList} from '../src/chat/semantic/entities.mjs';
 import {applicantEligibility} from '../src/chat/track-eligibility.mjs';
@@ -793,6 +793,17 @@ test('retrieval refuses to start work after the overall request deadline',async(
   {targets:[],tool:'search_knowledge',q:'test',retrievalQuery:'test',topic:'test',diag:{},budget:{}});
  assert.equal(calls,0);
  assert.equal(out.failed,true);
+});
+test('track eligibility never infers faculty acceptance from unreviewed popup text',()=>{
+ const track=tracks.find(t=>t.code==='I017');
+ assert.ok(track);
+ const assessment=assessTrackEligibility(track);
+ assert.equal(assessment.status,'not_specified');
+ assert.equal(assessment.review_state,'unreviewed');
+ assert.ok(assessment.requirements.length>0);
+ const reply=eligibility([track],true);
+ assert.match(reply.answer,/غير محددة/);
+ assert.deepEqual(reply.eligibility_assessments[0].requirements,assessment.requirements);
 });
 test('Agentic AI curriculum keeps every published evidence group within its dedicated budget',()=>{
  const track=tracks.find(t=>t.code==='I017');
