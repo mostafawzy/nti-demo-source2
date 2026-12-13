@@ -11,21 +11,31 @@
       "kind": "nti_premises",
       "name": "Nasr City",
       "address_raw": "5 Mahmoud El Miligui Street, 6th district - Nasr City. Cairo - Egypt.",
-      "source_url": "https://www.nti.sci.eg/contact_us.html"
+      "source_url": "https://www.nti.sci.eg/contact_us.html",
+      "aliases": [
+        "مدينة نصر"
+      ]
     },
     {
       "id": "nti-premises-smart-village",
       "kind": "nti_premises",
       "name": "Smart Village",
       "address_raw": "KM 28, Cairo Alexandria Desert Road - Building B147 - Smart Village. Egypt.",
-      "source_url": "https://www.nti.sci.eg/contact_us.html"
+      "source_url": "https://www.nti.sci.eg/contact_us.html",
+      "aliases": [
+        "القرية الذكية"
+      ]
     },
     {
       "id": "nti-premises-new-capital",
       "kind": "nti_premises",
       "name": "New Capital",
       "address_raw": "B04 knowledge City.",
-      "source_url": "https://www.nti.sci.eg/contact_us.html"
+      "source_url": "https://www.nti.sci.eg/contact_us.html",
+      "aliases": [
+        "العاصمة الجديدة",
+        "العاصمة الادارية"
+      ]
     },
     {
       "id": "creativa-nti-giza",
