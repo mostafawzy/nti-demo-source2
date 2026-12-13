@@ -51,7 +51,7 @@ export function conversationTurns(source){
     .filter(t=>t.user||t.assistant).reverse();
   const constraint=recent.find(t=>applicantEligibility(t.user));
   const kept=[];
-  let remaining=3000;
+  let remaining=2000;
   for(const turn of new Set([recent[0],constraint,...recent])){
     if(!turn||kept.length===8)continue;
     const {user,assistant,index}=turn;
