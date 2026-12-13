@@ -25,20 +25,51 @@ export const policyFact=e=>{
     url:official(rule?.url??e.overview),rule,observationDate:null,validThrough:null,verification:'published_snapshot'};
 };
 export function registrationFact(e){
-  // The catalog carries no verified validity window, so no boolean can become a current claim.
+  // Read the catalog's recorded closed flag, but never present a snapshot as live status.
+  const scopedTracks=isTrack(e)?[e]:tracks.filter(t=>t.program.id===e.id);
+  const trackStatuses=scopedTracks.map(t=>({title:shortTrack(t),
+    status:typeof t.closed==='boolean'?(t.closed?'closed':'open'):null}));
+  const known=trackStatuses.map(t=>t.status).filter(Boolean);
+  const observedStatus=!known.length||known.length!==trackStatuses.length?null:
+    new Set(known).size===1?known[0]:'mixed';
   return {factType:'registration',entityType:isTrack(e)?'track':'program',programId:e.program?.id??e.id,
-    trackId:isTrack(e)?e.id:null, existence:'listed',observedStatus:isTrack(e)&&e.closed===true?'closed':null,
-    currentStatus:'unknown',observationDate:null,validThrough:null,verification:'unverified_current',
+    trackId:isTrack(e)?e.id:null,existence:'listed',observedStatus,trackStatuses,
+    currentStatus:'unknown',observationDate:null,validThrough:null,
+    verification:observedStatus?'catalog_snapshot':'unverified_current',
     url:official(isTrack(e)?e.url:e.registration??e.catalog??e.overview)};
 }
 export function registration(entities,ar){
-  const facts=(entities.length?entities:programList).map(registrationFact);
-  const scoped=entities.length?entities.map(e=>isTrack(e)&&entities.length>1?label(e)+' ('+label(e.program)+')':label(e)).join(ar?'، ':', '):'';
-  return {answer:ar
-      ? (scoped?'حالة التقديم الحالية لـ '+scoped+' غير مؤكدة.':'ما عنديش تأكيد حديث بوجود تقديم مفتوح. ده مش معناه إن كل البرامج مقفولة.')
-      : (scoped?'Current registration for '+scoped+' is unconfirmed.':'I can’t verify any open applications right now. That does not mean every program is closed.'),
-    sources:facts.flatMap((f,i)=>f.url?[{title:label((entities.length?entities:programList)[i]),url:f.url}]:[]),
-    selection:entities.length===1?entities[0].id:'', refused:false, disposition:'status_unconfirmed'};
+  const scope=entities.length?entities:programList;
+  const facts=scope.map(registrationFact);
+  const describe=(e,f)=>{
+    const name=label(e);
+    if(f.observedStatus==='closed')return ar
+      ?name+': التقديم مغلق حسب الحالة المسجلة في كتالوج المعهد.'
+      :name+': registration is recorded as closed in the NTI catalog.';
+    if(f.observedStatus==='open')return ar
+      ?name+': التقديم مفتوح حسب الحالة المسجلة في كتالوج المعهد.'
+      :name+': registration is recorded as open in the NTI catalog.';
+    if(f.observedStatus==='mixed'){
+      const closed=f.trackStatuses.filter(t=>t.status==='closed').map(t=>t.title);
+      const open=f.trackStatuses.filter(t=>t.status==='open').map(t=>t.title);
+      return ar
+        ?name+': حالة التقديم المسجلة تختلف حسب المسار. مغلق: '+closed.join('، ')+'؛ مفتوح: '+open.join('، ')+'.'
+        :name+': recorded registration status differs by track. Closed: '+closed.join(', ')+'; open: '+open.join(', ')+'.';
+    }
+    return ar
+      ?name+': حالة التقديم غير محددة في بيانات الكتالوج المتاحة.'
+      :name+': registration status is not specified in the available catalog data.';
+  };
+  const known=facts.some(f=>f.observedStatus!==null);
+  const caveat=ar
+    ?'دي الحالة المسجلة في نسخة الكتالوج، ومش تأكيد لحظي من بوابة التقديم.'
+    :'This is the status recorded in the catalog snapshot, not a live check of the application portal.';
+  const answer=known?[...facts.map((f,i)=>describe(scope[i],f)),caveat].join('\n\n'):
+    (ar?'ما لقيتش حالة تقديم مسجلة أقدر أعتمد عليها في الكتالوج.':'The catalog does not contain a registration status I can verify.');
+  return {answer,
+    sources:facts.flatMap((f,i)=>f.url?[{title:label(scope[i]),url:f.url}]:[]),
+    selection:entities.length===1?entities[0].id:'',refused:false,
+    disposition:known?'status_from_catalog_snapshot':'status_unconfirmed'};
 }
 
 export function listCatalog(entities,ar,resolve,{filteredTracks=null}={}){
