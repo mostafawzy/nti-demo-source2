@@ -99,3 +99,5 @@
 .nti-chat-preview .nti-chat-track-list a:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:2px}
 
 #nti-chat-preview .nti-chat-inline-track { color: #0c4c7d; font-weight: 600; text-decoration: none; }
+
+.nti-chat-feedback{margin-top:14px;padding:12px;background:#fff;border:1px solid #d6e1eb;border-radius:12px;display:grid;gap:8px}.nti-chat-feedback[hidden]{display:none!important}.nti-chat-feedback label{font-size:13px;font-weight:600}.nti-chat-feedback select,.nti-chat-feedback textarea{width:100%;min-width:0;border:1px solid #c9d9e6;border-radius:7px;padding:8px;font:inherit;background:#fff;color:#17324a}.nti-chat-feedback button{border:0;border-radius:8px;background:#0c4c7d;color:#fff;padding:9px 12px;font:inherit}.nti-chat-feedback button:disabled{opacity:.6}.nti-chat-feedback p{margin:0!important}.nti-chat-preview .chat-suggestions button{font-size:13px}

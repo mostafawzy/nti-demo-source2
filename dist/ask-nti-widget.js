@@ -10,6 +10,14 @@
   const history = byId('history');
   const status = byId('status');
   const scrollArea = panel.querySelector('.chat-body');
+  const feedback = document.getElementById('nti-chat-feedback');
+  const feedbackRating = document.getElementById('nti-chat-feedback-rating');
+  const feedbackKind = document.getElementById('nti-chat-feedback-kind');
+  const feedbackComment = document.getElementById('nti-chat-feedback-comment');
+  const feedbackSubmit = document.getElementById('nti-chat-feedback-submit');
+  const feedbackStatus = document.getElementById('nti-chat-feedback-status');
+  let feedbackWasShown = false;
+  let feedbackSubmitted = false;
   function syncSend() { send.hidden = Boolean(active) || !input.value.trim(); }
   input.addEventListener('input', syncSend);
   const storageKey = 'ask-nti-session-v2';
@@ -59,11 +67,12 @@
     }
   }
 
+  function showFeedback() { if (!feedback || feedbackSubmitted) return; feedbackWasShown=true; feedback.hidden=false; scrollArea.scrollTop=scrollArea.scrollHeight; }
+  function requestClose() { if (turns.length && !feedbackWasShown && !feedbackSubmitted) { showFeedback(); return; } toggle(false); }
   launcher.onclick = () => toggle(true);
-  byId('close').onclick = () => toggle(false);
-  panel.addEventListener('keydown', event => {
-    if (event.key === 'Escape') { event.stopPropagation(); toggle(false); }
-  });
+  byId('close').onclick = requestClose;
+  panel.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); requestClose(); } });
+  feedbackSubmit?.addEventListener('click', async () => { if(feedbackSubmit.disabled)return; feedbackSubmit.disabled=true; feedbackStatus.hidden=false; feedbackStatus.textContent='جاري إرسال ملاحظاتك…'; try { const response=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rating:Number(feedbackRating.value),category:feedbackKind.value,comment:feedbackComment.value.slice(0,1000)})}); if(!response.ok)throw Error('feedback'); feedbackSubmitted=true; feedbackStatus.textContent='شكرًا لمشاركتك رأيك. ملاحظاتك هتساعدنا نحسّن الخدمة والموقع.'; feedbackComment.disabled=true; feedbackRating.disabled=true; feedbackKind.disabled=true; feedbackSubmit.hidden=true; } catch { feedbackStatus.textContent='ما قدرناش نبعت ملاحظاتك دلوقتي. حاول مرة تانية.'; feedbackSubmit.disabled=false; } });
   if (new URLSearchParams(location.search).get('ask') === 'open') toggle(true);
 
   function format(container, text, sources = [], verifiedContacts = []) {
@@ -192,7 +201,7 @@
       const usedLinks = inlineTrackLinks ? new Set() : format(reply, turn.answer || '', turn.sources, turn.contacts);
       if (active && index === turns.length - 1 && !turn.answer) {
         reply.classList.add('nti-chat-typing');
-        reply.setAttribute('aria-label', 'Ask NTI is typing');
+        reply.setAttribute('aria-label', 'NTI Assistant is typing');
         for (let dot = 0; dot < 3; dot++) {
           const indicator = document.createElement('span');
           indicator.setAttribute('aria-hidden', 'true');
@@ -314,7 +323,7 @@
         const result = await response.json();
         replySelection = typeof result.selection === 'string' ? result.selection : '';
         if (Object.hasOwn(result,'state')) conversationState = result.state;
-        Object.assign(turn, {contacts: result.contacts, answer: result.answer, sources: result.sources, choices: result.choices, trackList: result.trackList, historyBoundary: result.historyBoundary === true});
+        Object.assign(turn, {contacts: result.contacts, answer: result.answer, sources: result.sources, choices: result.choices, trackList: result.trackList, historyBoundary: result.historyBoundary === true, endConversation: result.endConversation === true});
       }
     } catch {
       replySelection = '';
@@ -324,7 +333,7 @@
         ? 'The request took too long. Please try again.'
         : request.signal.aborted
           ? (turn.answer ? turn.answer + '\nReply stopped.' : 'Reply stopped.')
-          : failureMessage || 'Ask NTI could not complete the reply. Please try again.';
+          : failureMessage || 'NTI Assistant could not complete the reply. Please try again.';
     } finally {
       clearTimeout(timeoutId);
       if (active === request) {
@@ -337,6 +346,7 @@
         save();
         render();
         scrollToTurn();
+        if (turn.endConversation) showFeedback();
       }
     }
   }
@@ -346,6 +356,7 @@
     active?.abort();
     active = undefined;
     turns = [];
+    feedbackWasShown=false; feedbackSubmitted=false; if(feedback)feedback.hidden=true; if(feedbackStatus){feedbackStatus.hidden=true;feedbackStatus.textContent='';} if(feedbackComment){feedbackComment.disabled=false;feedbackComment.value='';} if(feedbackRating)feedbackRating.disabled=false; if(feedbackKind)feedbackKind.disabled=false; if(feedbackSubmit){feedbackSubmit.disabled=false;feedbackSubmit.hidden=false;}
     selection = '';
     conversationState = null;
     send.disabled = false;
@@ -358,11 +369,7 @@
     input.focus();
   };
 
-  panel.querySelectorAll('.chat-suggestions button').forEach(button => {
-    const control=button.dataset?.ntiControl??'';
-    const id=button.dataset?.ntiChoice??'browse';
-    button.onclick=()=>ask(button.textContent,button.textContent,id,control==='browse',control);
-  });
+  panel.querySelectorAll('.chat-suggestions button').forEach(button => { button.onclick=()=>ask(button.textContent,button.textContent); });
   form.onsubmit = event => {
     event.preventDefault();
     if (active || !input.value.trim()) return;
