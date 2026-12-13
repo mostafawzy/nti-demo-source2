@@ -1338,6 +1338,20 @@ test('structured location lookup bypasses truncated retrieval and graduate facul
  assert.ok(faculty.data.sources.length>0);
 });
 
+test('general educational questions receive a direct answer without NTI retrieval',async()=>{
+ const answer='A vector database stores embeddings and supports similarity search over indexed records.';
+ const {data,trace,q}=await ask({question:'What is a vector database?'},{
+   plans:{topicChange:true,actions:[{tool:'explain_concept',ids:[],query:'',conversation:answer}]},
+   bindings:{}
+ });
+ assert.equal(data.response_mode,'general');
+ assert.equal(data.disposition,'general_explanation');
+ assert.equal(data.answer,answer);
+ assert.deepEqual(data.sources,[]);
+ assert.equal(trace.calls.understanding,1);
+ assert.equal(trace.calls.generation,0);
+ assert.equal(q.length,0);
+});
 test('short Egyptian greeting, farewell and identity messages are handled directly',async()=>{
  const greeting=await ask({question:'هاي'});
  assert.equal(greeting.data.disposition,'social');
