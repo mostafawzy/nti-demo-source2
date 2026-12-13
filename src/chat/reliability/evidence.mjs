@@ -63,7 +63,8 @@ export function selectEvidence(hits,targets,budget=LIMITS.contextBytes,{diversit
       sourceUrl:url,url:official(track?.url??url),inline_title:track?.title,trackId:track?.id??null,
       programId:track?.program.id??hit.initiative_id??null,entityType:track?'track':evidenceEntityKind(hit),
       factType:String(hit.section_type??hit.record_type??'knowledge').slice(0,90),
-      locationEvidence:hit.metadata?.location_evidence===true||hit.location_evidence===true,
+      locationEvidence:hit.metadata?.location_evidence===true||hit.location_evidence===true||hit.record_type==='location'||hit.section_type==='address',
+      locationDirectory:hit.section_type==='location'||/(?:^|\n)\s*(?:#{1,6}\s*)?Governorate\s*:|Tracks by Governorate|مسارات حسب المحافظة|المحافظة\s*:/iu.test(String(hit.text??'')),
       observedAt:typeof hit.scraped_at==='string'&&Number.isFinite(Date.parse(hit.scraped_at))?hit.scraped_at:null,
       validThrough:null,verification:'official_snapshot'};
     budget-=bytes.encode(JSON.stringify(row)).length;
@@ -287,8 +288,10 @@ export function validateClaims(raw,rows,{tool,lang}={}){
     const codes=c.text.match(/\b[A-Z][0-9]{3,5}\b/gu)??[];
     if(codes.some(code=>!quote.includes(code.toLowerCase()))){failures.push('code_not_in_evidence');continue;}
     const crossLanguage=/\p{Script=Arabic}/u.test(c.text)!==/\p{Script=Arabic}/u.test(c.quote);
-    if(tool==='find_location'&&!s.locationEvidence&&!/(?:\bstreet\b|\broad\b|\bnext to\b|\bbuilding\b|\bst\.|شارع|طريق|بجوار|امام|أمام|مبنى|خلف)/iu.test(c.quote)){
-      failures.push('no_address_in_quote');continue;
+    const addressQuote=/(?:\bstreet\b|\broad\b|\bnext to\b|\bbuilding\b|\bst\.|شارع|طريق|بجوار|امام|أمام|مبنى|خلف)/iu.test(c.quote);
+    const directoryClaim=!!s.locationDirectory&&/(?:governorate|branch|hub|center|centre|فرع|مركز|محافظة|محافظه)/iu.test(c.text)&&!/(?:address|street|عنوان|شارع)/iu.test(c.text);
+    if(tool==='find_location'&&!s.locationEvidence&&!directoryClaim&&!addressQuote){
+      failures.push('no_address_or_directory_evidence');continue;
     }
     let needsReview=inverted||crossLanguage;
     if(!needsReview&&!quote.includes(claim)){
