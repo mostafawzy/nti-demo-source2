@@ -10,6 +10,7 @@ import {tracks,programList,entity} from '../src/chat/semantic/entities.mjs';
 import {Retriever} from '../src/chat/baseline/retrieval.mjs';
 import {corpus} from '../src/chat/baseline/cloudflare.mjs';
 import worker from '../src/worker.mjs';
+import {routes as siteRoutes} from '../src/site.mjs';
 
 const host='https://fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
 const nti='https://www.nti.sci.eg';
