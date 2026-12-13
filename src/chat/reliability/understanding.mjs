@@ -206,5 +206,5 @@ export function discoveryPlan(raw,input){
 function normalizeDiscoveryText(value){
  return String(value??'').normalize('NFKC').toLowerCase()
   .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
-  .replace(/[\\u064b-\\u065f]/gu,'').replace(/[^\\p{L}\\p{N}]+/gu,' ').trim();
+  .replace(/[\u064b-\u065f]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 }
