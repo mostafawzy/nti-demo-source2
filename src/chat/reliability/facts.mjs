@@ -172,7 +172,7 @@ export function lookupLocation(question,ar,resolve){
   const text=' '+normalized+' ';
   const matches=contactDirectory.records.flatMap(record=>
     record.aliases.map(alias=>({record,alias:normalizeLocationText(alias)}))
-      .filter(match=>match.alias&&text.includes(' '+match.alias+' ')));
+      .filter(match=>match.alias&&(text.includes(' '+match.alias+' ')||text.includes(' و'+match.alias+' '))));
   // Repeated aliases for the same record are harmless; different places are
   // ambiguous and must not be guessed.
   const places=[...new Map(matches.map(match=>[match.record.id,match.record])).values()];
