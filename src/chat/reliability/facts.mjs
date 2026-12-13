@@ -165,7 +165,7 @@ export function locationReply(question,ar,resolve){
     const haystack=normalizeLocationText([row.name,row.address_raw,...(row.aliases??[])].join(' '));
     return terms.some(term=>haystack.includes(term));
   }):[];
-  const allRequested=/\\b(?:all|every|list)\\b|كل|جميع|عناوين|فروع|مواقع|مقار/u.test(normalized);
+  const allRequested=/\\b(?:all|every|list|addresses?|locations?|branches?|sites?)\\b|كل|جميع|عناوين|فروع|مواقع|مقار/u.test(normalized);
   if(!matched.length){
     if(allRequested)matched=rows;
     else if(/creativa|hub|مراكز ابداع|مركز ابداع/u.test(normalized))
