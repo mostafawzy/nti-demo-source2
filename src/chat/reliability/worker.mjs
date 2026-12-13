@@ -17,7 +17,7 @@ import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverview
 import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
 import {institutionalReply,programDuration} from './institutional.mjs';
 import {applicationDirectory,applicationReply} from './applications.mjs';
-import {assembleResponse} from './response-assembly.mjs';
+import {assembleResponse,trackIdsFromList,programIdsFromList,safeSources} from './response-assembly.mjs';
 import {readJsonBody,withDeadline} from './http.mjs';
 
 export const VERSION='reliability-performance-v3';
