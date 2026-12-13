@@ -9,7 +9,8 @@
     "TEAM_RAG_MODE": "cloud-native",
     "NTI_ORCHESTRATION": "semantic-v1",
     "NTI_TEAM_RAG_MAIN": "enabled",
-    "NTI_TEAM_RAG_MAIN_HOST": "fix-live-rag-topic-routing.nti-demo-source2.pages.dev"
+    "NTI_TEAM_RAG_MAIN_HOST": "fix-live-rag-topic-routing.nti-demo-source2.pages.dev",
+    "NTI_ALLOWED_HOSTS": "fix-live-rag-topic-routing.nti-demo-source2.pages.dev,www.nti.sci.eg"
   },
   "kv_namespaces": [
     {
