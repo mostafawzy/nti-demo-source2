@@ -2,7 +2,7 @@ import {combineReplies} from './responses.mjs';
 import {composer,modelRunner} from './generation.mjs';
 import {budgets} from './budgets.mjs';
 import {requestRetrieval} from './retrieval.mjs';
-import {catalogTracks,analyzeQuestion,exactPrograms,exactTracks,personalApplicationStatus,ordinalIndex} from './routing.mjs';
+import {catalogTracks,analyzeQuestion,exactPrograms,exactTracks,personalApplicationStatus,ordinalIndex,trackField,shortFollowUp,requirementDimension} from './routing.mjs';
 import {compilePlan} from './orchestrator.mjs';
 import {sourceLink,socialReply} from '../api.mjs';
 import {entity,programList,portalList,tracks} from '../semantic/entities.mjs';
@@ -28,13 +28,6 @@ const OUT={ar:'ده برّه نطاق مساعد المعهد. أقدر أساع
 
 const uniq=s=>[...new Set(s)];
 const textFor=(ar,a,e)=>ar?a:e;
-const durationTerms=/\b(?:duration|how long|how many hours)\b|مده|مدته|مدتها|مدتهم|كام ساعه|قد ايه التدريب/u;
-const prereqTerms=/\b(?:prerequisites?|required skills|prior knowledge|prior experience)\b|متطلبات فنيه|مهارات مطلوبه قبل|خلفيه مطلوبه/u;
-const requirementTerms=/\b(?:prerequisites?|requirements?|entry criteria)\b|شروط|متطلبات/u;
-const curriculumTerms=/\b(?:what (?:does|will) (?:this|the) (?:track|course|module) (?:cover|include)|course content|track content|curriculum|syllabus)\b|محتو[ىي]|المحتو[ىي]|المواد|بيتشرح|بيغطي|بيشرح|بندرس|بيتدرس/u;
-const trackField=q=>curriculumTerms.test(q)?'curriculum':durationTerms.test(q)?'duration':prereqTerms.test(q)?'prerequisites':requirementTerms.test(q)?'requirements':null;
-const shortFollowUp=(q,field)=>!!field&&q.trim().split(/\s+/u).length<=7;
-const requirementDimension=q=>/\b(?:military|age|nationality|previous|before|work experience|faculty|degree|documents)\b|جيش|عسكريه|السن|العمر|جنسيه|قبل|ثانيه|تانيه|كليه|مستندات/u.test(q);
 const clarification=(ar,entities=[],tool='clarify',input='')=>({
   answer:entities.length
     ?textFor(ar,'تقصد أنهي اختيار: '+entities.map(e=>label(e.program??e)).join('، ')+'؟','Which do you mean: '+entities.map(e=>label(e.program??e)).join(', ')+'?')
