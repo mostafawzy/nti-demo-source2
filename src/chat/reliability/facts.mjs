@@ -164,7 +164,17 @@ export const isLocationQuestion=question=>
   /\b(?:where|address|location|located)\b|فين|اين|عنوان|مقر|يقع|مكان/u.test(normalizeLocationText(question));
 
 export function lookupLocation(question,ar,resolve){
-  const text=' '+normalizeLocationText(question)+' ';
+  const normalized=normalizeLocationText(question);
+  const text=' '+normalized+' ';
+  // "العاصمة" alone is not a unique NTI location. Do not let semantic
+  // retrieval silently turn it into Smart Village or the New Capital.
+  if(/\\bالعاصمه\\b/u.test(normalized)&&
+     !/\\bالعاصمه (?:الجديده|الاداريه)\\b/u.test(normalized)){
+    return {fact:{id:'location:ambiguous-capital'},reply:{
+      answer:ar?'تقصد فرع القرية الذكية (مبنى B147) ولا فرع العاصمة الجديدة في مدينة المعرفة (B04)؟':'Do you mean the Smart Village branch (Building B147) or the New Capital branch in Knowledge City (B04)?',
+      sources:[],selection:'',refused:false,disposition:'needs_clarification'
+    }};
+  }
   const matches=contactDirectory.records.flatMap(record=>
     record.aliases.map(alias=>({record,alias:normalizeLocationText(alias)}))
       .filter(match=>match.alias&&text.includes(' '+match.alias+' ')));
