@@ -177,7 +177,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const listedPrograms=programIdsFromList(r);
     const choices=uniq([...(Array.isArray(r.choices)?r.choices.flatMap(x=>entity(x.id)?[entity(x.id).id]:[]):[]),...listedTracks]).slice(0,8);
     const ids=uniq([...active.map(x=>x.id),...(entity(r.selection)?[r.selection]:[]),...listedTracks]).slice(0,5);
-    const programIds=listedPrograms.length?listedPrograms:(state?.programIds??[]);
+    const programIds=listedPrograms.length?listedPrograms:(resetHistory?[]:state?.programIds??[]);
     const stateOut=r.historyBoundary?null:{...audienceFilter,ids,choices,programIds,pending,topic:nextTopic,
       turns:conversationTurns([...(resetHistory?[]:state?.turns??[]),{user:question,assistant:r.answer}])};
     return json({...r,disposition:end,state:stateOut,sources:safeSources(r.sources??[],url.origin,routes)});
