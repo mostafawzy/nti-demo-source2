@@ -27,7 +27,7 @@ test('official site evidence covers operational details users ask about',async()
     ['CIT Career Launch 6.5 hours daily','/dey/CareerLaunch.html',text=>/6\.5 working hours per day/i.test(text)],
     ['NTI Mansoura and Qena branch addresses','/contact_us.html',text=>/Mansoura/i.test(text)&&/Qena/i.test(text)],
     ['NTI engineering postgraduate diploma 30 credit hours','/dip/',text=>/30 credit hours/i.test(text)],
-    ['Wazeefa-Tech military service certificate for male applicants','WazefaTech.pdf',text=>/military service/i.test(text)]
+    ['شهادة إنهاء الخدمة العسكرية للذكور في وظيفة تك','WazefaTech.pdf',text=>/شهادة إنهاء الخدمة العسكرية للذكور/u.test(text)]
   ];
   for(const [question,urlPart,contains] of cases){
     const hit=await source(question,urlPart,contains);
