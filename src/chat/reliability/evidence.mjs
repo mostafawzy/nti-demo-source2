@@ -63,8 +63,8 @@ export function selectEvidence(hits,targets,budget=LIMITS.contextBytes,{diversit
       sourceUrl:url,url:official(track?.url??url),inline_title:track?.title,trackId:track?.id??null,
       programId:track?.program.id??hit.initiative_id??null,entityType:track?'track':evidenceEntityKind(hit),
       factType:String(hit.section_type??hit.record_type??'knowledge').slice(0,90),
-      locationEvidence:hit.metadata?.location_evidence===true||hit.location_evidence===true||hit.record_type==='location'||hit.section_type==='address',
-      locationDirectory:hit.section_type==='location'||/(?:^|\n)\s*(?:#{1,6}\s*)?Governorate\s*:|Tracks by Governorate|مسارات حسب المحافظة|المحافظة\s*:/iu.test(String(hit.text??'')),
+      locationEvidence:hit.metadata?.location_evidence===true||hit.location_evidence===true||hit.section_type==='address',
+      locationDirectory:/Tracks by Governorate|مسارات حسب المحافظة/iu.test(String(hit.text??'')),
       observedAt:typeof hit.scraped_at==='string'&&Number.isFinite(Date.parse(hit.scraped_at))?hit.scraped_at:null,
       validThrough:null,verification:'official_snapshot'};
     budget-=bytes.encode(JSON.stringify(row)).length;
@@ -235,6 +235,7 @@ export function generationMessages(question,rows,lang,tool,{followUp=false,stric
     tool==='compare_tracks'?'For a comparison, the dimension is purpose, audience, format, duration (total), weekly_hours or requirements. Never equate weekly hours with total duration or delivery format. For a broad comparison and enough evidence, give both audience and purpose or delivery format for each program. Pair the same dimension across programs before adding a one-sided detail. Identify the correct program by name in each claim. Never merge programs or infer live registration.':
       tool==='related_service'?'The requested training placement is not verified. Briefly describe the relevant documented service or facility, not as a course, scholarship, or program. Do not imply that this service confirms the premise.':
       tool==='find_official_service'?'For broad questions use at least two distinct dedicated source pages when available. Name concrete labs or technical services; do not use a generic mission statement. For a named service omit unrelated offerings.':
+      tool==='find_location'?'For street-address questions, use only an explicitly published address. For a request about Creativa branches by governorate, use the official Tracks by Governorate directory and list only entries shown there. A programme offering courses in a governorate does not by itself prove that NTI has a physical office or campus there.':
       tool==='track_curriculum'?'Summarize distinct technical topics from the selected curriculum. Do not infer admissions, schedules, job guarantees or content from other tracks.':'Do not invent eligibility, dates, fees, or availability.',
     'Respond naturally in '+(lang==='ar'?'Egyptian Arabic when conversational, otherwise Arabic':'English')+'.'+(followUp?' Respect the resolved follow-up.':'')
   ].join('\n')},{role:'user',content:JSON.stringify({question,sources:rows.map(({id,title,text,trackId,programId,entityType})=>({id,title,text,trackId,programId,entityType}))})}];
