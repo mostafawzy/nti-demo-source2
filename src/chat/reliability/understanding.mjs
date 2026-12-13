@@ -97,8 +97,7 @@ export function parseState(raw,legacy=[]){
     ...(typeof filters.funded==='boolean'?{funded:filters.funded}:{})
   };
   const result_set={
-    operation,
-    filters:resultFilters,
+    operation,filters:resultFilters,programs:resultPrograms,query:bounded(resultSet.query,90),
     data_version:typeof resultSet.data_version==='string'?bounded(resultSet.data_version,80):null,
     count:Number.isInteger(resultSet.count)&&resultSet.count>=0&&resultSet.count<=10000?resultSet.count:null
   };
