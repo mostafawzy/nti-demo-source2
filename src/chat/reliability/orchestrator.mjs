@@ -15,14 +15,15 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
       plan={topicChange:true,actions:[{tool:'get_eligibility',ids:[],query:q,audience:'graduates',followUp:false}]};
       trace.localPlan='graduate_faculty_discovery';
     }
-    if(!plan&&!browseTrack&&!route.applicant&&!route.status&&!route.trackStatus&&!route.compound&&!route.compare&&!knownPrograms.length&&!namedTracks.length){
+    if(!plan&&!browseTrack&&!route.status&&!route.trackStatus&&!route.compound&&!route.compare&&!knownPrograms.length&&!namedTracks.length){
       const audienceText=String(q??'').normalize('NFKC').toLowerCase()
         .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
         .replace(/[\u064b-\u065f]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
       const audience=/graduates?|alumni|degree holders|الخريجين|خريجين|الخريجات|خريجات/.test(audienceText)?'graduates':
         /students?|undergraduates?|الطلبه|الطلاب|الطالبات|طلبه|طلاب|طالبات/.test(audienceText)?'students':null;
       const directoryIntent=/program|programme|course|training|opportunit|scholarship|grant|منح|المنح|منحه|منحة|برامج|برنامج|تدريب|فرص|مسارات/.test(audienceText);
-      if(audience&&directoryIntent){
+      const personalRequest=/\\b(?:can i apply|am i eligible|my eligibility|eligibility for me)\\b|انا|هل ينفع|اقدر|ممكن اقدم|شروط التقديم|اهليتي|مؤهل اقدم/u.test(audienceText);
+      if(audience&&directoryIntent&&!personalRequest){
         const funded=/scholarship|grant|funded|free|منح|المنح|منحه|منحة|مموله|ممول|مجاني|مجانيه/.test(audienceText);
         plan={topicChange:true,actions:[{tool:'get_eligibility',ids:[],query:q,audience,funded,scope:'all',followUp:false}]};
         trace.localPlan='audience_directory';

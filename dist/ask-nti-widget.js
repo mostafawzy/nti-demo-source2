@@ -10,14 +10,6 @@
   const history = byId('history');
   const status = byId('status');
   const scrollArea = panel.querySelector('.chat-body');
-  const feedback = document.getElementById('nti-chat-feedback');
-  const feedbackRating = document.getElementById('nti-chat-feedback-rating');
-  const feedbackKind = document.getElementById('nti-chat-feedback-kind');
-  const feedbackComment = document.getElementById('nti-chat-feedback-comment');
-  const feedbackSubmit = document.getElementById('nti-chat-feedback-submit');
-  const feedbackStatus = document.getElementById('nti-chat-feedback-status');
-  let feedbackWasShown = false;
-  let feedbackSubmitted = false;
   function syncSend() { send.hidden = Boolean(active) || !input.value.trim(); }
   input.addEventListener('input', syncSend);
   const storageKey = 'ask-nti-session-v2';
@@ -67,11 +59,9 @@
     }
   }
 
-  function showFeedback() { if (!feedback || feedbackSubmitted) return; feedbackWasShown=true; feedback.hidden=false; scrollArea.scrollTop=scrollArea.scrollHeight; }
-  function requestClose() { if (turns.length && !feedbackWasShown && !feedbackSubmitted) { showFeedback(); return; } toggle(false); }
   launcher.onclick = () => toggle(true);
-  byId('close').onclick = requestClose;
-  panel.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); requestClose(); } });
+  byId('close').onclick = () => toggle(false);
+  panel.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); toggle(false); } });
   feedbackSubmit?.addEventListener('click', async () => { if(feedbackSubmit.disabled)return; feedbackSubmit.disabled=true; feedbackStatus.hidden=false; feedbackStatus.textContent='جاري إرسال ملاحظاتك…'; try { const response=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rating:Number(feedbackRating.value),category:feedbackKind.value,comment:feedbackComment.value.slice(0,1000)})}); if(!response.ok)throw Error('feedback'); feedbackSubmitted=true; feedbackStatus.textContent='شكرًا لمشاركتك رأيك. ملاحظاتك هتساعدنا نحسّن الخدمة والموقع.'; feedbackComment.disabled=true; feedbackRating.disabled=true; feedbackKind.disabled=true; feedbackSubmit.hidden=true; } catch { feedbackStatus.textContent='ما قدرناش نبعت ملاحظاتك دلوقتي. حاول مرة تانية.'; feedbackSubmit.disabled=false; } });
   if (new URLSearchParams(location.search).get('ask') === 'open') toggle(true);
 
@@ -372,7 +362,6 @@
         save();
         render();
         scrollToTurn();
-        if (turn.endConversation) showFeedback();
       }
     }
   }
@@ -382,7 +371,6 @@
     active?.abort();
     active = undefined;
     turns = [];
-    feedbackWasShown=false; feedbackSubmitted=false; if(feedback)feedback.hidden=true; if(feedbackStatus){feedbackStatus.hidden=true;feedbackStatus.textContent='';} if(feedbackComment){feedbackComment.disabled=false;feedbackComment.value='';} if(feedbackRating)feedbackRating.disabled=false; if(feedbackKind)feedbackKind.disabled=false; if(feedbackSubmit){feedbackSubmit.disabled=false;feedbackSubmit.hidden=false;}
     selection = '';
     conversationState = null;
     send.disabled = false;
