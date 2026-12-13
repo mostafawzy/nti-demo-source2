@@ -190,6 +190,19 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     const route=analyzeQuestion(q);
     const {programs:knownPrograms,named:namedTracks}=route;
+    // Audience-only discovery is deterministic: never let planner sampling
+    // turn a clear student-program request into a clarification.
+    const studentProgramsRequest=/\\b(?:programs?|courses?|tracks?)\\s+(?:for|available to)\\s+students?\\b|\\bstudents?\\s+(?:programs?|courses?|tracks?)\\b|البرامج?\\s+(?:الخاصه\\s+)?بالطلبه|برامج?\\s+الطلبه|مسارات?\\s+الطلبه|برامج?\\s+للطلاب|برامج?\\s+للطلبه/u.test(route.normalized);
+    if(studentProgramsRequest&&!route.compound&&!route.status&&!route.applicant){
+      const eligible=matchingPrograms(programList,{audience:'students',funded:false});
+      const details=eligibility(eligible,ar,{audience:'students'});
+      if(details){
+        path='student_program_directory';resetHistory=true;active=eligible;pending=null;nextTopic='';
+        const follow=ar?'تحب تعرف تفاصيل أنهي برنامج أو مجال تدريبي؟':'Which programme or training field would you like to explore?';
+        const choices=eligible.map(p=>({title:label(p),id:p.id,kind:'clarification',control:'browse'}));
+        return finish({...details,answer:details.answer+'\\n\\n'+follow,choices,selection:'browse'},lang,input,turn.greeted);
+      }
+    }
     if(personalApplicationStatus(q)){
       path='personal_application_status';resetHistory=true;active=[];pending=null;nextTopic='';
       const signIn=accountLinks(['sign_in'],ar,resolve);
@@ -294,7 +307,10 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }catch{}
     }
     const explicitServiceIntent=serviceAction||/\b(?:nti|national telecommunication institute)\b.{0,50}\b(?:service|facility|lab|laboratory|fabrication|manufacturing)\b|\b(?:service|facility|lab|laboratory)\b.{0,50}\b(?:nti|pcb)\b|خدمات|خدمه|خدمة|معمل|مصنع|تصنيع.{0,30}(?:المعهد|nti|pcb)|(?:المعهد|nti).{0,40}(?:بيقدم|بتقدم|يوفر|خدمات|معمل|تصنيع)/iu.test(q);
-    const forceService=explicitServiceIntent;
+    const pcbServiceQuery=/\\b(?:pcb|printed circuit boards?)\\b|printed circuits? boards?|دوائر مطبوعه|لوحات? الدوائر/u.test(q);
+    // NTI's verified PCB material describes a fabrication/design service and
+    // laboratory, not a standalone PCB-design training track.
+    const forceService=explicitServiceIntent||pcbServiceQuery;
     const wantedKind=forceService?'services':requestedEntityKind(q);
     // A bare, uniquely named program is a catalog request, not a general definition.
     // Existing pending application/registration flows take precedence.
@@ -410,6 +426,20 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         direct:directTrackEvidence.length>0,target,previousTracks,missingTechnical,
         personal:!!applicantEligibility(q)||requirementDimension(route.normalized)
       }));
+      // A planner must not invent social intent for an isolated word such as
+      // "high". Clear social intents were already handled deterministically
+      // above by socialReply().
+      if(plan?.actions?.some(action=>action.tool==='social')&&!socialReply(q)){
+        const replacement={tool:'clarify',ids:[],query:q,topic:'',careerGoal:'',followUp:false,
+          conversation:ar?'تقصد إيه بكلمة «'+q+'»؟':'What do you mean by "'+q+'"?'}; 
+        const replaced=new Map();
+        plan={...plan,actions:plan.actions.map(action=>{
+          if(action.tool!=='social')return action;
+          replaced.set(action,replacement);return replacement;
+        })};
+        steps=steps.map(step=>step.action?.tool==='social'?{...step,action:replacement}:step);
+        trace.socialIntentGuard='non_social_input_reclassified';
+      }
     }
     if(!browseTrack&&!directTrackEvidence.length){
       const single=plan?.actions.length===1?plan.actions[0]:null;
