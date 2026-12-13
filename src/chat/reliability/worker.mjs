@@ -29,10 +29,10 @@ const textFor=(ar,a,e)=>ar?a:e;
 const durationTerms=/\b(?:duration|how long|how many hours)\b|مده|مدته|مدتها|مدتهم|كام ساعه|قد ايه التدريب/u;
 const prereqTerms=/\b(?:prerequisites?|required skills|prior knowledge|prior experience)\b|متطلبات فنيه|مهارات مطلوبه قبل|خلفيه مطلوبه/u;
 const requirementTerms=/\b(?:prerequisites?|requirements?|entry criteria)\b|شروط|متطلبات/u;
-const curriculumTerms=/\b(?:what (?:does|will) (?:this|the) (?:track|course|module) (?:cover|include)|course content|track content|curriculum|syllabus)\b|محتوي|بيتشرح|بيغطي|بيشرح/u;
+const curriculumTerms=/\b(?:what (?:does|will) (?:this|the) (?:track|course|module) (?:cover|include)|course content|track content|curriculum|syllabus)\b|محتو[ىي]|المحتو[ىي]|المواد|بيتشرح|بيغطي|بيشرح|بندرس|بيتدرس/u;
 const contextTrackRef=q=>/\b(?:this|the) (?:track|course|module)\b|(?:^| )(?:ده|دا|التراك|الكورس|المحتوي)(?: |$)/u.test(q);
 const trackField=q=>curriculumTerms.test(q)?'curriculum':durationTerms.test(q)?'duration':prereqTerms.test(q)?'prerequisites':requirementTerms.test(q)?'requirements':null;
-const shortFollowUp=(q,field)=>q.trim().split(/\s+/u).length<=7&&(field==='duration'||field==='curriculum'&&contextTrackRef(q)||/^(?:و|طب|and|what about)/iu.test(q));
+const shortFollowUp=(q,field)=>!!field&&q.trim().split(/\s+/u).length<=7;
 const requirementDimension=q=>/\b(?:military|age|nationality|previous|before|work experience|faculty|degree|documents)\b|جيش|عسكريه|السن|العمر|جنسيه|قبل|ثانيه|تانيه|كليه|مستندات/u.test(q);
 const clarification=(ar,entities=[],tool='clarify',input='')=>({
   answer:entities.length
@@ -53,6 +53,11 @@ const missing=(ar,disposition='insufficient_evidence')=>({
 });
 const safeMessage=s=>redact(s).slice(0,500);
 const sourceKey=s=>new URL(s.url,CONTACT).href;
+const trackIdsFromList=reply=>{
+  const key=value=>{try{const u=new URL(value,CONTACT);return u.pathname+u.search+u.hash;}catch{return '';}};
+  const urls=(reply?.trackList?.groups??[]).flatMap(g=>g.tracks??[]).map(t=>key(t.url)).filter(Boolean);
+  return uniq(tracks.filter(t=>urls.includes(key(t.url))).map(t=>t.id));
+};
 const safeSources=rows=>{
   const seen=new Set();
   return rows.filter(s=>{if(!official(s?.url))return false;const key=sourceKey(s);if(seen.has(key))return false;seen.add(key);return true;});
@@ -151,8 +156,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
   const finish=(reply,lang,question,greeted=false)=>{
     end=reply.disposition??(reply.refused?'insufficient_evidence':'supported');
     const r=present(reply,lang==='ar',greeted);
-    const choices=Array.isArray(r.choices)?r.choices.flatMap(x=>entity(x.id)?[entity(x.id).id]:[]).slice(0,8):[];
-    const ids=uniq([...active.map(x=>x.id),...(entity(r.selection)?[r.selection]:[])]).slice(0,5);
+    const listedTracks=trackIdsFromList(r);
+    const choices=uniq([...(Array.isArray(r.choices)?r.choices.flatMap(x=>entity(x.id)?[entity(x.id).id]:[]):[]),...listedTracks]).slice(0,8);
+    const ids=uniq([...active.map(x=>x.id),...(entity(r.selection)?[r.selection]:[]),...listedTracks]).slice(0,5);
     const stateOut=r.historyBoundary?null:{...audienceFilter,ids,choices,pending,topic:nextTopic,
       turns:conversationTurns([...(resetHistory?[]:state?.turns??[]),{user:question,assistant:r.answer}])};
     return json({...r,disposition:end,state:stateOut,sources:safeSources(r.sources??[])});
@@ -253,7 +259,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     const wantedKind=requestedEntityKind(q);
 
-    const previousTracks=state.ids.map(entity).filter(isTrack);
+    const previousTracks=uniq([...state.ids,...state.choices]).map(entity).filter(isTrack);
     if(knownPrograms.length||namedTracks.length){
       resetHistory=!knownPrograms.some(p=>state.ids.includes(p.id))&&!namedTracks.some(t=>state.ids.includes(t.id));
     }
@@ -261,6 +267,21 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const contextual=field&&!namedTracks.length&&!knownPrograms.length&&shortFollowUp(route.normalized,field);
     const previous=previousTracks.length===1?previousTracks[0]:browseTrack;
     const target=namedTracks.length===1?namedTracks[0]:contextual?previous:null;
+    if(contextual&&previousTracks.length>1&&!route.compound&&!route.status){
+      path='track_field';active=previousTracks;
+      if(field==='curriculum'){
+        const replies=previousTracks.map(t=>browse(t,ar,resolve));
+        return finish({answer:replies.map(x=>x.answer).join('\n\n'),sources:replies.flatMap(x=>x.sources??[]),
+          refused:false,disposition:'supported'},lang,input,turn.greeted);
+      }
+      if(field==='duration'){
+        const replies=previousTracks.map(t=>({track:t,reply:trackDuration(t,ar,resolve)})).filter(x=>x.reply);
+        if(replies.length)return finish({answer:replies.map(x=>shortTrack(x.track)+'\n'+x.reply.answer).join('\n\n'),
+          sources:replies.flatMap(x=>x.reply.sources??[]),refused:false,disposition:'supported'},lang,input,turn.greeted);
+      }
+      if(['requirements','prerequisites'].includes(field))
+        return finish(clarification(ar,previousTracks),lang,input,turn.greeted);
+    }
     if(field&&target&&!route.compound&&!route.status){
       const duration=field==='duration'&&trackDuration(target,ar,resolve);
       if(duration){
