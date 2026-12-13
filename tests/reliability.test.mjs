@@ -152,7 +152,7 @@ test('a service action matching an official facility routes to its source, not g
       answer:{claims:[['E1',arabic?'المرفق الرسمي بيوضح إن خدمة PCB تشمل تصميم النموذج الأولي والتجميع.':'PCB fabrication includes prototype design and assembly.']]},
       verification:{supported:[1]}});
     assert.equal(trace.actions[0].tool,'find_official_service');
-    assert.match(data.answer,arabic?/تصميم النموذج الأولي/:/prototype design/);
+    assert.match(data.answer,arabic?/تصميم النموذج الأولي/:/prototype design/,JSON.stringify({question,data,actions:trace.actions}));
     assert.ok(data.sources.some(s=>s.url.includes('/pcbfab/')));
   }
 });
