@@ -14,7 +14,9 @@ const dataset=JSON.parse(readFileSync(new URL('./fixtures/historical-questions.j
 assert.equal(dataset.length,91);
 assert.equal(new Set(dataset.map(x=>x.question)).size,91);
 const raw=gunzipSync(readFileSync(new URL('../integration/seed/corpus.json.gz',import.meta.url))).toString('utf8');
-const {payloads}=await corpus({get:async()=>raw});
+const baseCorpus=await corpus({get:async()=>raw});
+const locationChunks=JSON.parse(readFileSync(new URL('./fixtures/location-chunks.json',import.meta.url),'utf8'));
+const {payloads}=await corpus({get:async()=>JSON.stringify([...baseCorpus.payloads,...locationChunks])});
 const retrieval=new Retriever({payloads});
 const env={AI:{run(){}},NTI_INDEX:{query(){}},NTI_CORPUS:{get:async()=>raw}};
 const host='https://www.nti.sci.eg';
@@ -78,6 +80,10 @@ async function execute(c,prior=null){
        const cards=JSON.parse(msg[1].content).sources??[];
        const card=kind==='browse_content'?cards.find(x=>x.text.includes('Python for Data Engineering')):cards[0];
        if(card)return {payload:{claims:[[card.id,kind==='browse_content'?'Modules include Python for Data Engineering and SQL.':'Prerequisites include CCNA, Linux fundamentals, and cloud concepts.']]}};
+     }
+     if(kind==='location'){
+       const card=(JSON.parse(msg[1].content).sources??[])[0];
+       if(card)return {payload:{claims:[[card.id,card.text]]}};
      }
      if(msg[0].content.startsWith('You audit'))return {payload:{supported:[1]}};
      return {payload:{claims:[]}};
