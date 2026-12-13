@@ -107,7 +107,7 @@ function applicationReply(matches,ar,resolve){
   const sources=[{title:shortTrack(t),url:resolve(t.url)},{title:label(p),url:resolve(p.registration??p.overview??p.catalog)}];
   const guide=official(portal?.help);
   if(guide)sources.push({title:textFor(ar,'دليل التقديم الإلكتروني','Online application guide'),url:resolve(guide)});
-  return {answer:shortTrack(t)+' · '+label(p)+'\\n'+textFor(ar,'راجع شروط المسار، وبعدها افتح صفحة البرنامج للتقديم. ولو احتجت شرح خطوات البوابة، افتح دليل التقديم الإلكتروني.','Check the track requirements, then open the program page to apply. Use the online application guide if you need help with the portal steps.'),
+  return {answer:shortTrack(t)+' · '+label(p)+'\n'+textFor(ar,'راجع شروط المسار، وبعدها افتح صفحة البرنامج للتقديم. ولو احتجت شرح خطوات البوابة، افتح دليل التقديم الإلكتروني.','Check the track requirements, then open the program page to apply. Use the online application guide if you need help with the portal steps.'),
     sources,selection:t.id,refused:false};
 }
 function isTrackTitle(input,t){
