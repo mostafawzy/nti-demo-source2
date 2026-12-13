@@ -15,7 +15,8 @@
       "aliases": [
         "مدينة نصر"
       ],
-      "city": "Cairo"
+      "city": "Cairo",
+      "city_ar": "القاهرة"
     },
     {
       "id": "nti-premises-smart-village",
@@ -26,7 +27,8 @@
       "aliases": [
         "القرية الذكية"
       ],
-      "city": "Giza"
+      "city": "Giza",
+      "city_ar": "الجيزة"
     },
     {
       "id": "nti-premises-new-capital",
@@ -38,7 +40,8 @@
         "العاصمة الجديدة",
         "العاصمة الادارية"
       ],
-      "city": "New Capital"
+      "city": "New Capital",
+      "city_ar": "العاصمة الجديدة"
     },
     {
       "id": "creativa-nti-giza",
@@ -46,7 +49,8 @@
       "name": "NTI Giza",
       "address_raw": "مركز إبداع مصر الرقمية - ش أحمد زويل أمام كوبرى ثروت - بين السريات - الجيزة",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
-      "city": "Giza"
+      "city": "Giza",
+      "city_ar": "الجيزة"
     },
     {
       "id": "creativa-nti-monufia",
@@ -54,7 +58,8 @@
       "name": "NTI Monufia",
       "address_raw": "مراكز إبداع مصر الرقمية شارع استاد الجامعه بجوار المستشفى العسكري خلف حمام السباحه الأولمبي - شبين الكوم – المنوفية",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
-      "city": "Shebin El Kom"
+      "city": "Shebin El Kom",
+      "city_ar": "شبين الكوم"
     },
     {
       "id": "creativa-nti-mansoura",
@@ -62,7 +67,8 @@
       "name": "NTI Mansoura",
       "address_raw": "مركز إبداع مصر الرقمية - جامعة المنصورة - بوابة توشكي - داخل مدينة الأمل - أمام كلية الفنون الجميلة - المنصورة",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
-      "city": "Mansoura"
+      "city": "Mansoura",
+      "city_ar": "المنصورة"
     },
     {
       "id": "creativa-nti-alexandria",
@@ -70,7 +76,8 @@
       "name": "NTI Alexandria",
       "address_raw": "مركز إبداع مصر الرقمية - 1 محمود سلامة - كوم الدكة غرب - العطارين - ميدان الشهداء - مبنى مركز حركة بريد الإسكندرية - الإسكندرية",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
-      "city": "Alexandria"
+      "city": "Alexandria",
+      "city_ar": "الإسكندرية"
     },
     {
       "id": "creativa-nti-bani-sweif",
@@ -78,7 +85,8 @@
       "name": "NTI Bani sweif",
       "address_raw": "مراكز إبداع مصر الرقمية - القرية التكنولوجية بجوار بوابات الكارتة - بنى سويف الجديدة",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
-      "city": "New Beni Suef"
+      "city": "New Beni Suef",
+      "city_ar": "بني سويف"
     },
     {
       "id": "creativa-nti-minya",
@@ -86,7 +94,8 @@
       "name": "NTI Minya",
       "address_raw": "مراكز إبداع مصر الرقمية - الطريق الزراعي القاهرة أسوان ـــ بداخل جامعة المنيا خلف كلية التربية النوعية – المنيا",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
-      "city": "Minya"
+      "city": "Minya",
+      "city_ar": "المنيا"
     },
     {
       "id": "creativa-nti-qena",
@@ -94,7 +103,8 @@
       "name": "NTI Qena",
       "address_raw": "مركز إبداع مصر الرقمية - جامعة جنوب الوادي - بوابة الطلاب رقم 7 - بجوار مدرجات كلية التربية و مبنى التعليم المفتوح - قنا",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
-      "city": "Qena"
+      "city": "Qena",
+      "city_ar": "قنا"
     },
     {
       "id": "creativa-nti-sohag",
@@ -102,7 +112,8 @@
       "name": "NTI Sohag",
       "address_raw": "مراكز إبداع مصر الرقمية - جامعة سوهاج - الكوامل – أمام كلية الهندسة - سوهاج",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
-      "city": "Sohag"
+      "city": "Sohag",
+      "city_ar": "سوهاج"
     },
     {
       "id": "creativa-nti-aswan",
@@ -110,7 +121,8 @@
       "name": "NTI Aswan",
       "address_raw": "مركز إبداع مصر الرقمية - جامعة أسوان مدينة صحاري - أول بوابة شمال بعد بوابة الجامعة الرئيسية مدخل الطلاب - أسوان",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
-      "city": "Aswan"
+      "city": "Aswan",
+      "city_ar": "أسوان"
     },
     {
       "id": "creativa-nti-new-valley",
@@ -118,7 +130,8 @@
       "name": "NTI New Valley",
       "address_raw": "مركز إبداع مصر الرقمية - ديوان عام محافظة الوادى الجديد - الوادى الجديد/ مدينة الخارجة",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
-      "city": "Kharga"
+      "city": "Kharga",
+      "city_ar": "الخارجة"
     },
     {
       "id": "creativa-nti-banha",
@@ -126,7 +139,8 @@
       "name": "NTI Banha",
       "address_raw": "مركز إبداع مصر الرقمية - بجانب طريق القاهرة الإسكندرية الزراعى - خلف كلية الحاسبات والذكاء الاصطناعى بجامعة بنها - بنها الجديدة - القليوبية",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
-      "city": "Banha"
+      "city": "Banha",
+      "city_ar": "بنها"
     },
     {
       "id": "creativa-nti-port-said",
@@ -134,7 +148,8 @@
       "name": "NTI Port Said",
       "address_raw": "مركز ابداع مصر الرقمية - تقاطع شارع الحرية وشارع 10 - بجوار كليه الهندسة جامعة بورسعيد - بورفؤاد",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
-      "city": "Port Said"
+      "city": "Port Said",
+      "city_ar": "بورسعيد"
     },
     {
       "id": "creativa-nti-fayoum",
@@ -142,7 +157,8 @@
       "name": "NTI Fayoum",
       "address_raw": "مركز ابداع مصر الرقمية - بداخل جامعة الفيوم - بجوار مبنى كلية التربية - حى الجامعة - الفيوم",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
-      "city": "Fayoum"
+      "city": "Fayoum",
+      "city_ar": "الفيوم"
     },
     {
       "id": "creativa-nti-asyut",
@@ -150,7 +166,8 @@
       "name": "NTI Asyut",
       "address_raw": "مركز ابداع مصر الرقمية كرياتيفا المعهد القومي للاتصالات بجامعة أسيوط التكنولوجية - القرية الذكية - طريق أسيوط القاهرة الصحراوي الشرقى - مدينة أسيوط الجديدة - محافظة أسيوط",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
-      "city": "New Assiut"
+      "city": "New Assiut",
+      "city_ar": "أسيوط"
     }
   ]
 }
