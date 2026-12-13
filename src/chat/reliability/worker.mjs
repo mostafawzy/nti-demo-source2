@@ -11,7 +11,7 @@ import {catalogScope,catalogSubjectReply,isCatalogBrowse} from '../catalog-searc
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
 import {callModel,conversationTurns,parseState,keyboardCandidate,redact} from './understanding.mjs';
-import {browse,eligibility,isTrack,isProgram,label,listCatalog,isLocationQuestion,locationReply,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison,matchingPrograms} from './facts.mjs';
+import {browse,eligibility,isTrack,isProgram,label,listCatalog,isLocationQuestion,locationReply,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison,matchingPrograms,locationDataVersion} from './facts.mjs';
 import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits} from './evidence.mjs';
 
 import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
@@ -96,7 +96,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
   const url=new URL(request.url), started=performance.now(), id=crypto.randomUUID();
   const deadline=started+25000;
   const remainingMs=()=>Math.max(0,deadline-performance.now());
-  const trace={id,pipeline:VERSION,model:MODEL,actions:[],format:[],calls:{understanding:0,generation:0,verification:0},stages:{},usage:[]};
+  const trace={id,pipeline:VERSION,model:MODEL,dataVersions:{locations:locationDataVersion},actions:[],format:[],calls:{understanding:0,generation:0,verification:0},stages:{},usage:[]};
   const json=(body,status=200)=>Response.json({message_id:id,...body},{status,headers:{
     'cache-control':'no-store','x-nti-pipeline':VERSION,'x-request-id':id,
     'x-nti-model-calls':Object.values(trace.calls).join(','),
@@ -145,6 +145,12 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     if(typeof raw!=='string'||raw.length>500)return json({error:'Enter a question of up to 500 characters.'},400);
     const input=raw.trim();
     state=parseState(body.state,body.recentUserTurns);
+    // Trace only bounded structural metadata; never persist raw questions, turns, or profile values.
+    trace.state={version:state.v,serializedBytes:new TextEncoder().encode(JSON.stringify(body.state??{})).length,
+      turns:state.turns.length,activePrograms:state.active.programs.length,activeTracks:state.active.tracks.length,
+      resultPrograms:state.result_set.programs.length,offeredChoices:state.choices.length,
+      pending:state.pending??null,resultOperation:state.result_set.operation,
+      audience:state.audience??null,funded:state.funded};
     const prev=state.turns?.at(-1);
     const bareTechnical=/^[A-Za-z][A-Za-z0-9+#.-]{1,20}$/u.test(input)&&
       (/^[A-Z][A-Z\d+#.-]{1,16}$/u.test(input)||exactTracks(input).length||exactPrograms(input).length||
