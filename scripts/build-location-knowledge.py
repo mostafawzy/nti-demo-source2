@@ -43,11 +43,15 @@ def main():
         ids.add(item["id"])
         if item["kind"] not in ("nti_premises", "creativa_hub"):
             raise ValueError(f"Unsupported location kind: {item['kind']}")
+        if not item.get("city") or not item.get("city_ar"):
+            raise ValueError(f"Missing structured city identity: {item['id']}")
         records.append({
             "id": item["id"],
             "kind": item["kind"],
             "name": item["name"],
             "address_raw": by_name[item["name"]],
+            "city": item["city"],
+            "city_ar": item["city_ar"],
             "source_url": manifest["source_url"],
             **({"aliases": item["aliases"]} if item.get("aliases") else {})
         })
