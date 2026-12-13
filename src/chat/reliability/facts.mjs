@@ -181,7 +181,7 @@ export const isLocationQuestion=question=>{
 
 const locationStopWords=new Set(['nti','institute','national','telecommunication','address','addresses','location','locations',
   'site','sites','branch','branches','campus','campuses','office','offices','headquarters','where','located','what','is','the','of','in','at',
-  'عنوان','عناوين','موقع','مواقع','مكان','اماكن','مقر','مقرات','المقار','الرئيسيه','رئيسيه','مراكز','مركز','محافظه','محافظة','خارج','القاهره','القاهرة','فروع','فرع','مكاتب','مكتب','المعهد','في','من','عن','كل','جميع']);
+  'عنوان','عناوين','موقع','مواقع','مكان','اماكن','مقر','مقرات','المقار','الرئيسيه','رئيسيه','مراكز','مركز','محافظه','محافظة','خارج','فروع','فرع','مكاتب','مكتب','المعهد','في','من','عن','كل','جميع']);
 export function locationReply(question,ar,resolve){
   const normalized=normalizeLocationText(question);
   const terms=normalized.split(/\s+/u).filter(x=>x.length>1&&!locationStopWords.has(x));
@@ -192,7 +192,7 @@ export function locationReply(question,ar,resolve){
     const haystack=normalizeLocationText([row.name,row.city,row.city_ar,...(row.aliases??[])].join(' '));
     return terms.every(term=>haystack.includes(term));
   }):[];
-  const allRequested=/\b(?:all|every|list|addresses|locations|branches|sites)\b|كل|جميع|كافه|كافة|كلها|كلهم|عناوين|فروع|مواقع|مقار/u.test(normalized);
+  const allRequested=/\b(?:all|every|list|addresses|locations|branches|sites)\b|كل|جميع|كافه|كافة|كلها|كلهم|عناوين|فروع|مواقع|مقار|مقرات/u.test(normalized);
   if(!matched.length){
     if(allRequested)matched=rows;
     else if(/creativa|hub|مراكز ابداع|مركز ابداع/u.test(normalized))

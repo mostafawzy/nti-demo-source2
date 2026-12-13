@@ -1496,7 +1496,7 @@ test('location directory distinguishes main premises from Creativa and resolves 
  assert.match(nearest.answer,/أنهي محافظة أو منطقة/);
 });
 
-test('farewell meaning is not stripped as a greeting prefix',()=>{
+test('farewell meaning is not stripped as a greeting prefix',async()=>{
  const {splitGreeting}=await import('../src/chat/baseline/preview-turn.mjs');
  assert.deepEqual(splitGreeting('باي باي'),{question:'باي باي',greeted:false});
  assert.deepEqual(splitGreeting('صباح الخير عايز اقدم AI'),{question:'عايز اقدم AI',greeted:true});
