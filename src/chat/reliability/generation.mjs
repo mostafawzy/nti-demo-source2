@@ -7,14 +7,20 @@ export function modelRunner(env,model,trace){
     const inputBytes=bytes.encode(JSON.stringify(messages)).length;
     if(kind==='generation')trace.composeBytes=(trace.composeBytes??0)+inputBytes;
     const t=performance.now();
+    let timer;
     try{
-      const res=await model(env.AI,trace.model,messages,maxTokens,schema);
+      const res=await Promise.race([
+        model(env.AI,trace.model,messages,maxTokens,schema),
+        new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(
+          new Error(kind+' stage timed out'),{code:'MODEL_STAGE_TIMEOUT',stage:kind})),12000);})
+      ]);
       const format={stage:kind,inputBytes,maxTokens,schema:!!schema,...res.format};
       trace.format.push(format);
       if(res.usage)trace.usage.push({stage:kind,...res.usage});
       if(format.finish==='length')throw Object.assign(Error('Incomplete model response'),{truncated:true});
       return res.payload;
     }finally{
+      clearTimeout(timer);
       const key=kind+'_ms';
       trace.stages[key]=(trace.stages[key]??0)+Math.round(performance.now()-t);
     }
