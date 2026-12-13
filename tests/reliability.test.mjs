@@ -7,6 +7,7 @@ import {validateUnderstanding,parseState,keyboardCandidate} from '../src/chat/re
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
 import {registrationFact,registration,trackFacts,isLocationQuestion,matchingPrograms,listCatalog} from '../src/chat/reliability/facts.mjs';
 import {comparisonAction,resolveActions} from '../src/chat/reliability/routing.mjs';
+import {requestRetrieval} from '../src/chat/reliability/retrieval.mjs';
 import {tracks,programList,entity,portalList} from '../src/chat/semantic/entities.mjs';
 import {applicantEligibility} from '../src/chat/track-eligibility.mjs';
 import {Retriever} from '../src/chat/baseline/retrieval.mjs';
@@ -347,6 +348,16 @@ test('exact existence request answers identity, not assumed registration',async(
  assert.match(data.answer,/N002/);
  assert.equal(trace.calls.understanding,0);
 });
+test('real indexed contact directory is retrievable for branch and hub location questions',async()=>{
+ const retrieve=requestRetrieval({stages:{}});
+ for(const question of ['عنوان فرع القاهرة','مقر المعهد في قنا','عنوان مركز كرياتيفا في العاصمة الجديدة']){
+   const diag={};
+   const found=await retrieve(r,{targets:[],tool:'find_location',q:question,retrievalQuery:question,topic:'',diag,
+     budget:{contextBytes:6000,sources:8,perSourceBytes:1600}});
+   assert.ok(found.evidence.some(row=>row.sourceUrl===nti+'/contact_us.html'),question);
+ }
+});
+
 test('unscoped explicit application request gives official program paths, without admission claims',async()=>{
  const {data,trace}=await ask({question:'عايزه اقدم ف ال nti'},{bindings:{}});
  assert.equal(data.sources.length,programList.length);
