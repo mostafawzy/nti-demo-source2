@@ -255,9 +255,7 @@ test('grounded address wording is not rejected because it contains a protected k
 });
 test('catalog answers contain real line breaks rather than escaped newline text',()=>{
  const result=listCatalog([hire],true,url=>url);
- assert.ok(result.answer.includes('\\n'));
- assert.equal(result.answer.includes('\\\\n'),false);
- assert.doesNotMatch(result.answer,/\\\\n/);
+ assert.equal(result.answer.includes('\\n'),false);
  assert.ok(result.answer.includes('\n'));
 });
 test('location snippet needs a street or address proof, not a governorate heading',()=>{
