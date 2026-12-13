@@ -11,6 +11,20 @@ The comparison base is b895ac5, the host-only follow-up to 36203aa. The active e
 5. Prefer grounded partial results. Only a single comparison can issue a scoped repair within the existing nine-second elapsed-time gate. Invalid compositions can use published metadata. The worker withholds truncated output. There is no raw token streaming because the evidence check requires complete claims.
 6. Return safe sources and redacted state. A confirmed topic change drops previous turns. The client keeps its existing controls and history protocol.
 
+## Conversation state and trace contract
+
+The API now emits State v2 while continuing to accept legacy v1 sessions:
+
+- `active` contains only explicitly active program and track IDs.
+- `result_set` stores the operation, validated audience/funding filters, program scope, bounded topic, dataset version and count. The client does not need a duplicated array of every catalog track ID.
+- `pending_state` stores the pending operation, missing fields and only the currently offered choices.
+- `turns` are bounded and sanitized. Client-supplied profile fields are ignored; applicant context is reconstructed from user turns.
+- Temporary v1 aliases are retained only where the current worker still needs them. Old sessions are normalized on input.
+
+Request logs include request ID, pipeline/model version, stage timings, operation and evidence IDs, state version/size/count metadata, provider usage when available, and the generated Contact Us dataset version. They deliberately exclude raw questions, full conversation turns and profile values. Retrieval diagnostics record bounded candidate/chunk identifiers and scores, not the original query text.
+
+The generated location dataset version is read from the artifact produced during the build, rather than copied into source code. This makes the trace identify the exact generated location inventory used by that deployment.
+
 ## Configuration changes
 
 | Setting | Before | Current |
@@ -24,7 +38,7 @@ The comparison base is b895ac5, the host-only follow-up to 36203aa. The active e
 | Per-source text bytes | 1,550 | 1,500–3,000 |
 | Candidate sources | 10 then 5 or 6 | 5–11, bounded by existing retrieval depth |
 | Packed card budget | 4,100 estimated bytes | 3,200–7,100 estimated bytes |
-| Conversation | 3 turns with 170/135 characters | Up to 8 turns within about 3 KB, prioritizing current input and latest applicant constraint |
+| Conversation | 3 turns with 170/135 characters | Up to 8 turns within a 2 KB serialized history budget, prioritizing current input and latest applicant constraint |
 | Worker orchestration | 590 lines | 524 lines |
 
 The limits above are safety budgets. The available evidence, response language and provider behavior determine actual usage. The complete pipeline has more code for validation, budgeting and observability. The worker now shares routing, retrieval and composition paths. No files were removed.
