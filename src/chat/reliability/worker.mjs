@@ -57,6 +57,10 @@ const trackIdsFromList=reply=>{
   const urls=(reply?.trackList?.groups??[]).flatMap(g=>g.tracks??[]).map(t=>key(t.url)).filter(Boolean);
   return uniq(tracks.filter(t=>urls.includes(key(t.url))).map(t=>t.id));
 };
+const programIdsFromList=reply=>{
+  const ids=new Set(trackIdsFromList(reply));
+  return uniq(tracks.filter(t=>ids.has(t.id)).map(t=>t.program.id));
+};
 const safeSources=(rows,origin,routes)=>{
   const seen=new Set(),out=[];
   for(const source of rows){
@@ -170,9 +174,11 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     end=reply.disposition??(reply.refused?'insufficient_evidence':'supported');
     const r=present(reply,lang==='ar',greeted);
     const listedTracks=trackIdsFromList(r);
+    const listedPrograms=programIdsFromList(r);
     const choices=uniq([...(Array.isArray(r.choices)?r.choices.flatMap(x=>entity(x.id)?[entity(x.id).id]:[]):[]),...listedTracks]).slice(0,8);
     const ids=uniq([...active.map(x=>x.id),...(entity(r.selection)?[r.selection]:[]),...listedTracks]).slice(0,5);
-    const stateOut=r.historyBoundary?null:{...audienceFilter,ids,choices,pending,topic:nextTopic,
+    const programIds=listedPrograms.length?listedPrograms:(state?.programIds??[]);
+    const stateOut=r.historyBoundary?null:{...audienceFilter,ids,choices,programIds,pending,topic:nextTopic,
       turns:conversationTurns([...(resetHistory?[]:state?.turns??[]),{user:question,assistant:r.answer}])};
     return json({...r,disposition:end,state:stateOut,sources:safeSources(r.sources??[],url.origin,routes)});
   };
