@@ -1268,10 +1268,10 @@ test('structured location lookup bypasses truncated retrieval and graduate facul
  assert.equal(faculty.data.refused,false);
  assert.match(faculty.data.answer,/Creativa/);
  assert.match(faculty.data.answer,/HireReady/);
- assert.match(faculty.data.answer,/10/);
- assert.match(faculty.data.answer,/5/);
- assert.match(faculty.data.answer,/كلية بعينها/);
- assert.ok(faculty.data.trackList?.groups?.length>0);
+ assert.match(faculty.data.answer,/كليتك مقبولة في كل تراك/);
+ assert.doesNotMatch(faculty.data.answer,/كلية بعينها/);
+ assert.equal(faculty.data.trackList,undefined);
+ assert.ok(faculty.data.sources.length>0);
 });
 
 test('short Egyptian greeting, farewell and identity messages are handled directly',async()=>{
