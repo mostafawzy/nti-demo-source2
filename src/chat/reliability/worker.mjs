@@ -16,6 +16,7 @@ import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverview
 
 import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
 import {institutionalReply,programDuration} from './institutional.mjs';
+import {applicationDirectory,applicationReply} from './applications.mjs';
 
 export const VERSION='reliability-performance-v3';
 export const HOST='fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
@@ -89,27 +90,6 @@ async function readBody(request){
   try{return {body:JSON.parse(text+decoder.decode())};}catch{return {status:400};}
 }
 
-function applicationDirectory(ar,resolve){
-  const list=listCatalog([],ar,resolve);
-  return {...list,answer:textFor(ar,'اختار البرنامج اللي يناسبك عشان تشوف صفحة التقديم وشروطه.','Choose a program to see its application information and requirements.'),
-    sources:programList.map(p=>({title:label(p),url:resolve(p.registration??p.overview??p.catalog)}))};
-}
-// Expose application information from the same verified catalog records as
-// the popup links. Never infer enrollment status from a listing.
-function applicationReply(matches,ar,resolve){
-  if(matches.length>8)return listCatalog(uniq(matches.map(t=>t.program)),ar,resolve,{filteredTracks:matches});
-  if(matches.length>1){
-    return {answer:textFor(ar,'اختار المسار اللي عايز تقدم عليه عشان تشوف صفحة التقديم الخاصة بالبرنامج.','Choose a track to see its program application page.'),
-      choices:matches.map(t=>({id:t.id,title:label(t.program)+' · '+shortTrack(t),kind:'clarification',
-        control:'application_steps',question:shortTrack(t)})),sources:[],refused:false,disposition:'clarification_required'};
-  }
-  const t=matches[0],p=t.program,portal=portalList[p.portal];
-  const sources=[{title:shortTrack(t),url:resolve(t.url)},{title:label(p),url:resolve(p.registration??p.overview??p.catalog)}];
-  const guide=official(portal?.help);
-  if(guide)sources.push({title:textFor(ar,'دليل التقديم الإلكتروني','Online application guide'),url:resolve(guide)});
-  return {answer:shortTrack(t)+' · '+label(p)+'\n'+textFor(ar,'راجع شروط المسار، وبعدها افتح صفحة البرنامج للتقديم. ولو احتجت شرح خطوات البوابة، افتح دليل التقديم الإلكتروني.','Check the track requirements, then open the program page to apply. Use the online application guide if you need help with the portal steps.'),
-    sources,selection:t.id,refused:false};
-}
 function isTrackTitle(input,t){
   const key=input.trim().toLowerCase();
   return [t.title,shortTrack(t),t.code].some(x=>x&&x.toLowerCase()===key);
