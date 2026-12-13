@@ -21,6 +21,10 @@ const docs=rows.map((r,index)=>{
   const ts=tokens([c.title,c.text].join(' '));
   const freq=new Map();for(const t of ts)freq.set(t,(freq.get(t)||0)+1);
   const metadata=Object.fromEntries(['audience_type','student_years_allowed','max_years_since_graduation'].filter(k=>c.metadata?.[k]!=null).map(k=>[k,c.metadata[k]]));
+  // This is a derived retrieval hint only. The indexed chunk text and its
+  // original URL remain the sole source of any address shown to the user.
+  if(url.pathname.endsWith('/contact_us.html') && /عنوان|مركز|جامعة|address|branch|location/iu.test([c.title,c.text].join(' ')))
+    metadata.location_evidence=true;
   return {id:r.point_id,chunk_id:c.chunk_id,title:c.title,text:c.text,url:url.href,
     ...Object.fromEntries(textFields.filter(k=>typeof c[k]==='string'&&c[k]).map(k=>[k,c[k]])),
     metadata,len:ts.length,tf:[...freq]};
