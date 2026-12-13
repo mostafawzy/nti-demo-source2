@@ -214,7 +214,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       path='registration_control';active=[selected];return finish(registration([selected],ar),lang,input);
     }
     if(!input)return json({error:'Enter a question.'},400);
-    if(socialReply(input)){path='greeting';return finish({answer:SOCIAL[lang],historyBoundary:true,sources:[],refused:false,disposition:'social'},lang,input);}
+    const social=socialReply(input);
+    if(social){path='greeting';return finish({answer:social.answer,historyBoundary:true,sources:[],refused:false,disposition:'social'},lang,input);}
     const turn=splitGreeting(input);
     let q=safeMessage(turn.question);
     const decoded=keyboardCandidate(q);
