@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate,isCasualFarewell} from '../src/chat/reliability/understanding.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout} from '../src/chat/reliability/evidence.mjs';
-import {registrationFact,trackFacts} from '../src/chat/reliability/facts.mjs';
+import {registrationFact,registration,trackFacts} from '../src/chat/reliability/facts.mjs';
 import {tracks,programList,entity} from '../src/chat/semantic/entities.mjs';
 import {Retriever} from '../src/chat/baseline/retrieval.mjs';
 import {corpus} from '../src/chat/baseline/cloudflare.mjs';
@@ -49,17 +49,22 @@ test('deployed Worker entry hands off to the experimental reliability pipeline',
  assert.equal((await worker.fetch(new Request(host+'/api/ask'),env)).status,405);
 
 });
-test('scope and freshness are different from snapshot status, even for old closed tracks',async()=>{
- const closed=tracks.find(t=>t.closed);
- const f=registrationFact(closed);
- assert.equal(f.observedStatus,'closed');
- assert.equal(f.observationDate,null);
- assert.equal(f.currentStatus,'unknown');
+test('registration answers use recorded catalog status without claiming a live check',async()=>{
+ const closed=tracks.find(t=>t.closed===true),open=tracks.find(t=>t.closed===false);
+ const closedFact=registrationFact(closed),openFact=registrationFact(open);
+ assert.equal(closedFact.observedStatus,'closed');
+ assert.equal(openFact.observedStatus,'open');
+ assert.equal(closedFact.observationDate,null);
+ assert.equal(closedFact.currentStatus,'unknown');
  const {data,trace}=await ask({question:'هل التسجيل مفتوح في تراك Odoo؟'});
- assert.equal(data.disposition,'status_unconfirmed');assert.ok(data.sources.length>=1);
+ assert.equal(data.disposition,'status_from_catalog_snapshot');assert.ok(data.sources.length>=1);
  assert.deepEqual(data.sources.map(s=>s.url).sort(),tracks.filter(t=>t.title.startsWith('Odoo')).map(t=>t.url).sort());
- assert.doesNotMatch(data.answer,/مغلق|مفتوح الآن/);
+ assert.match(data.answer,/مغلق حسب الحالة المسجلة/);
+ assert.match(data.answer,/مش تأكيد لحظي/);
  assert.equal(trace.calls.generation,0);
+ const hireStatus=registration([hire],true);
+ assert.equal(hireStatus.disposition,'status_from_catalog_snapshot');
+ assert.match(hireStatus.answer,/HireReady: التقديم مغلق حسب الحالة المسجلة/);
 });
 test('returns complete catalog directly, independent of model and Top-K',async()=>{
  for(const question of ['hire ready tracks','برامج hire ready','List every track in HireReady','تراكات التدريب الصيفي']){
@@ -121,7 +126,7 @@ test('ambiguous track asks program-specific choices and choice carries only corr
  assert.notEqual(open.data.choices[0].id.split('/')[0],open.data.choices[1].id.split('/')[0]);
  const choice=open.data.choices[1];
  const result=await ask({question:choice.question,selection:choice.id,control:choice.control});
- assert.equal(result.data.disposition,'status_unconfirmed');
+ assert.equal(result.data.disposition,'status_from_catalog_snapshot');
  assert.equal(result.data.sources.length,1);
  assert.equal(result.data.sources[0].url,entity(choice.id).url);
 });
@@ -791,7 +796,7 @@ test('ambiguous track availability follows the semantic intent and preserves cat
  assert.ok(listed.data.trackList.groups.flatMap(g=>g.tracks).some(t=>t.title.includes('Odoo')));
  assert.doesNotMatch(listed.data.answer,/التقديم|التسجيل/);
  const status=await ask({question},{plans:plan('get_registration_status')});
- assert.equal(status.data.disposition,'status_unconfirmed');
+ assert.equal(status.data.disposition,'status_from_catalog_snapshot');
  assert.ok(status.data.sources.length);
 });
 
