@@ -163,7 +163,7 @@ export function locationReply(question,ar,resolve){
   const rows=locationKnowledge.locations??[];
   let matched=terms.length?rows.filter(row=>{
     const haystack=normalizeLocationText([row.name,row.address_raw,...(row.aliases??[])].join(' '));
-    return terms.some(term=>haystack.includes(term));
+    return terms.every(term=>haystack.includes(term));
   }):[];
   const allRequested=/\\b(?:all|every|list|addresses|locations|branches|sites)\\b|كل|جميع|عناوين|فروع|مواقع|مقار/u.test(normalized);
   if(!matched.length){
