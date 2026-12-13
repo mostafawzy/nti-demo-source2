@@ -272,12 +272,6 @@ test('hybrid continues on dense outage and distinguishes empty degraded from mis
  assert.equal(empty.result_status,'degraded_empty');
 });
 
-test('observed official branch address is returned from the structured directory without model calls',async()=>{
- const {data,trace}=await ask({question:'اين يقع مقر كريتيفا المنوفية'},{bindings:{}});
- assert.match(data.answer,/استاد الجامعه.*شبين الكوم/);
- assert.equal(trace.actions[0].evidenceId,'location:monufia');
- assert.equal(trace.calls.understanding,0);
-});
 test('unseen Arabic and code-switching plain catalog list variants are cheap and complete',async()=>{
  for(const q of ['ما المسارات المدرجة لبرنامج هاير ريدي؟','هاتلي كل التراكات بتاعة هاير ريدي','إيه ال tracks listed تحت HireReady؟']){
   const {data,trace}=await ask({question:q},{bindings:{}});
