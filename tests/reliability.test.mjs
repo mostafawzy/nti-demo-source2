@@ -1200,7 +1200,7 @@ test('location retrieval and graduate faculty discovery receive a broad, evidenc
  assert.equal(faculty.trace.localPlan,'graduate_faculty_discovery');
  assert.equal(faculty.trace.actions[0]?.tool,'get_eligibility');
  assert.ok(faculty.trace.actions[0]?.programScope?.length>0);
- assert.equal(facultyOptions.top_k,12);
+ assert.equal(facultyOptions.top_k,18);
  assert.equal(faculty.data.refused,true);
 });
 
