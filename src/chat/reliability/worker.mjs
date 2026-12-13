@@ -231,7 +231,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       path='list_programs';
       return finish(listCatalog([],ar,resolve),lang,input,turn.greeted);
     }
-    if(/^\\p{Script=Arabic}{1,2}$/u.test(q.trim())&&!knownPrograms.length&&!namedTracks.length){
+    if(/^\p{Script=Arabic}{1,2}$/u.test(q.trim())&&!knownPrograms.length&&!namedTracks.length){
       path='clarify_short_input';
       return finish({answer:textFor(ar,'ممكن تكمل سؤالك أو تكتب اسم البرنامج أو المسار؟','Could you complete the question or enter a program or track name?'),
         sources:[],selection:'',refused:false,disposition:'clarification_required'},lang,input,turn.greeted);
