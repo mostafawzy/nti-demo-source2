@@ -1,4 +1,4 @@
-import {isTrack,isProgram} from './facts.mjs';
+import {isTrack,isProgram,official} from './facts.mjs';
 import {programOverviewHits,selectEvidence,rankCatalogEvidence} from './evidence.mjs';
 
 const contextualFilters=(targets)=>targets.length===1?(isTrack(targets[0])?{
@@ -54,7 +54,11 @@ export function requestRetrieval(trace){
         capture(directoryResult,'location_directory_sparse');
         locationHits=directoryResult.hits??[];
       }
-      let candidates=[...new Map([...overview,...conceptScope(rr.hits??[]),...locationHits].map(h=>[h.chunk_id??h.id,h])).values()];
+      // Always consider address chunks from the already-indexed official contact page.
+      // This is source-backed candidate discovery, not a stored answer or a new corpus entry.
+      const contactDirectory=tool==='find_location'?(r.payloads??[]).filter(hit=>
+        official(hit.url)?.split('#')[0]==='https://www.nti.sci.eg/contact_us.html'&&hit.section_type==='address'):[];
+      let candidates=[...new Map([...contactDirectory,...overview,...conceptScope(rr.hits??[]),...locationHits].map(h=>[h.chunk_id??h.id,h])).values()];
       let scopedEvidence=selectEvidence(candidates,scope,budget.contextBytes,{limits:budget,diversity:tool==='find_official_service'});
       if((!scopedEvidence.length||tool==='search_catalog'&&!rankCatalogEvidence(candidates,topic,scope).length)&&retrievalQuery!==q){
         const retry=await search(r,q,opts,true);
