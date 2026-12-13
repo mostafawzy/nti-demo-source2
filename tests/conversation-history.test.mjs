@@ -11,6 +11,7 @@ test('catalog tracks remain available to Arabic curriculum follow-ups',async()=>
   assert.ok(odooTracks.length>=2,'fixture must contain both Odoo tracks');
   const env={AI:{run(){} }};
   const records=[];
+  const getRetriever=async()=>({payloads:[],retrieve:async()=>({hits:[],result_status:'degraded_empty',mode:'sparse',errors:[],timings_ms:{},candidates:0})});
   const model=async(_ai,_name,messages)=>{
     assert.match(messages[0].content,/You plan NTI requests/);
     return {payload:{topicChange:true,actions:[{
@@ -20,7 +21,7 @@ test('catalog tracks remain available to Arabic curriculum follow-ups',async()=>
   const first=await reliabilityAsk(new Request(host+'/api/ask',{
     method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify({question:'Odoo'})
-  }),env,siteRoutes, {model,log:record=>records.push(record)});
+  }),env,siteRoutes, {model,getRetriever,log:record=>records.push(record)});
   const firstBody=await first.json();
   assert.equal(first.status,200,JSON.stringify(firstBody));
   assert.ok(firstBody.trackList?.groups?.length>=2,'Odoo discovery should return both program groups');
@@ -30,7 +31,7 @@ test('catalog tracks remain available to Arabic curriculum follow-ups',async()=>
   const second=await reliabilityAsk(new Request(host+'/api/ask',{
     method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify({question:'ايه المحتوى؟',state:firstBody.state})
-  }),env,siteRoutes, {model:async()=>{throw new Error('contextual curriculum follow-up should not need planner');},log:record=>records.push(record)});
+  }),env,siteRoutes, {model:async()=>{throw new Error('contextual curriculum follow-up should not need planner');},getRetriever,log:record=>records.push(record)});
   const secondBody=await second.json();
   assert.equal(second.status,200);
   assert.equal(secondBody.disposition,'supported');
