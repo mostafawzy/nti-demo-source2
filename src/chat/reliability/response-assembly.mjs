@@ -64,12 +64,28 @@ export function assembleResponse({
   const programIds=listedPrograms.length
     ?listedPrograms
     :(resetHistory?[]:state?.programIds??[]);
+  const turns=makeTurns([
+    ...(resetHistory?[]:state?.turns??[]),
+    {user:question,assistant:response.answer}
+  ]);
+  const operation=trace.actions.map(action=>action.tool).filter(tool=>
+    ['directory','entity_facts','eligibility','application','compare','search','converse',
+      'search_catalog','get_eligibility','get_registration_status','get_application_steps'].includes(tool)).at(-1)??null;
+  const activeTracks=ids.filter(id=>findEntity(id)?.program);
+  const activePrograms=unique([...programIds,...ids.filter(id=>findEntity(id)&&!findEntity(id).program)]);
+  const filters={
+    ...(audienceFilter?.audience?{audience:audienceFilter.audience}:{}),
+    ...(typeof audienceFilter?.funded==='boolean'?{funded:audienceFilter.funded}:{})
+  };
   const stateOut=response.historyBoundary?null:{
-    ...audienceFilter,ids,choices,programIds,pending,topic:nextTopic,
-    turns:makeTurns([
-      ...(resetHistory?[]:state?.turns??[]),
-      {user:question,assistant:response.answer}
-    ])
+    v:2,active:{programs:activePrograms,tracks:activeTracks},
+    result_set:{operation,filters,data_version:response.data_version??null,
+      count:Number.isInteger(response.completeness?.returned)?response.completeness.returned:
+        Array.isArray(response.choices)?response.choices.length:null},
+    pending_state:{action:pending,missing:[],options:choices},
+    profile:{},topic:nextTopic,turns,
+    // Temporary v1 aliases keep existing clients and sessions working during migration.
+    ...audienceFilter,ids,choices,programIds,pending
   };
   const responseMode=response.response_mode??(
     response.historyBoundary||path==='social'?'conversation':
