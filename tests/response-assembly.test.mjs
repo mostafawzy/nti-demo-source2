@@ -27,6 +27,21 @@ test('assembleResponse preserves legacy state fields and selected entities',()=>
   ]);
 });
 
+test('assembleResponse emits State v2 operation, active entities and compatibility aliases',()=>{
+  const result=assembleResponse({...base,active:[{id:'track-1',program:{id:'program-1'}}],
+    reply:{answer:'Catalog results',sources:[],choices:[{id:'track-1',title:'Track'}]},
+    trace:{actions:[{tool:'search_catalog'}]}});
+  const state=result.body.state;
+  assert.equal(state.v,2);
+  assert.deepEqual(state.active.tracks,['track-1']);
+  assert.equal(state.result_set.operation,'search');
+  assert.deepEqual(state.result_set.filters,{audience:'graduates'});
+  assert.equal(state.result_set.count,1);
+  assert.deepEqual(state.pending_state,{action:null,missing:[],options:['track-1']});
+  assert.deepEqual(state.ids,['track-1']);
+  assert.deepEqual(state.choices,['track-1']);
+});
+
 test('assembleResponse derives general response mode from completed actions',()=>{
   const result=assembleResponse({...base,reply:{answer:'A general explanation',sources:[]},trace:{actions:[{tool:'explain_concept'}]}});
   assert.equal(result.body.response_mode,'general');
