@@ -490,7 +490,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             const note=textFor(ar,
               'الصفحات المنشورة التي راجعتها لا تذكر قيدًا على كلية بعينها. راجع شروط كل مسار قبل التقديم؛ وده مش تأكيد قبول.',
               'The published programme rules reviewed do not state a faculty-specific restriction. Check each track’s requirements before applying; this is not an admission confirmation.');
-            reply={...requirements,answer:requirements.answer+'\\n\\n'+catalog.answer+'\\n\\n'+note,
+            reply={...requirements,answer:requirements.answer+'\n\n'+catalog.answer+'\n\n'+note,
               trackList:catalog.trackList,sources:[...requirements.sources,...catalog.sources]};
           }else reply=requirements;
         }else reply=eligibility(targets,ar,{applicant,audience,funded});
