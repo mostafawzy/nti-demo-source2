@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "policy": "Only human-reviewed, source-backed track rules may be classified as matches_published_rule or excluded_by_published_rule. Missing, unreviewed, or ambiguous records remain not_specified.",
+  "tracks": {}
+}
