@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate,isCasualFarewell} from '../src/chat/reliability/understanding.mjs';
-import {selectEvidence,validateClaims,packEvidence,comparisonLayout} from '../src/chat/reliability/evidence.mjs';
+import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
 import {registrationFact,registration,trackFacts} from '../src/chat/reliability/facts.mjs';
 import {tracks,programList,entity} from '../src/chat/semantic/entities.mjs';
 import {Retriever} from '../src/chat/baseline/retrieval.mjs';
@@ -954,6 +954,15 @@ test('audience discovery includes every published audience while funding remains
 });
 
 
+test('evidence generation defaults to concise answers without suppressing requested detail',()=>{
+ const messages=generationMessages('What is this?',[
+  {id:'S1',title:'NTI',text:'A published fact about the program.'}
+ ],'en','search_knowledge');
+ assert.match(messages[0].content,/1-3 short sentences/);
+ assert.match(messages[0].content,/up to 4 bullets/);
+ assert.match(messages[0].content,/Expand only when the user asks for detail/);
+});
+
 test('apply intent resolves a subject through the training catalog, not the facilities index',async()=>{
  for(const question of ['عايز اقدم security','عايز اقدم AI','I want to apply for security']){
    const {data,trace}=await ask({question},{bindings:{}});
@@ -962,6 +971,7 @@ test('apply intent resolves a subject through the training catalog, not the faci
    assert.ok(data.sources.length>0);
    assert.doesNotMatch(data.answer,/laborator(?:y|ies)|معامل الأمن/iu);
    assert.equal(trace.calls.generation,0);
+   assert.equal(trace.calls.understanding,0);
  }
  const odoo=await ask({question:'عايز اقدم odoo'},{bindings:{}});
  assert.equal(odoo.trace.actions[0].tool,'get_application_steps');
