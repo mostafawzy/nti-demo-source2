@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
 import {budgets} from '../src/chat/reliability/budgets.mjs';
+import {requestRetrieval} from '../src/chat/reliability/retrieval.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate} from '../src/chat/reliability/understanding.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
 import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog} from '../src/chat/reliability/facts.mjs';
@@ -785,6 +786,15 @@ test('bare technical acronym preserves Arabic conversation language but explicit
  assert.equal(eng.trace.language,'en');
 });
 
+test('retrieval refuses to start work after the overall request deadline',async()=>{
+ const trace={};
+ let calls=0;
+ const retrieve=requestRetrieval(trace,performance.now()-1);
+ const result=await retrieve({retrieve:async()=>{calls++;return result([]);}},
+  {targets:[],tool:'search_knowledge',q:'test',retrievalQuery:'test',topic:'test',diag:{},budget:{}});
+ assert.equal(calls,0);
+ assert.equal(result.failed,true);
+});
 test('Agentic AI curriculum keeps every published evidence group within its dedicated budget',()=>{
  const track=tracks.find(t=>t.code==='I017');
  const rows=trackCurriculumEvidence(track);
