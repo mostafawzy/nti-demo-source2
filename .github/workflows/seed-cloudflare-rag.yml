@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   seed:
-    if: github.repository == 'mostafawzy/nti-demo-source2' && github.ref == 'refs/heads/main'
+    if: github.repository == 'mostafawzy/nti-demo-source2' && github.ref == 'refs/heads/fix/live-rag-topic-routing'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
