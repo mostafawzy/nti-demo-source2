@@ -72,7 +72,7 @@ async function execute(c,prior=null){
  const response=await reliabilityAsk(new Request(host+'/api/ask',{method:'POST',body:JSON.stringify(body)}),env,{},
    {log:x=>timing.push(x),getRetriever:async()=>({payloads,retrieve:search}),model:async(ai,m,msg)=>{
      if(msg[0].content.startsWith('You plan'))return {payload:{topicChange:!kind.endsWith('_follow'),actions:[{
-       tool,ids:catalogProgramIds(q),query:kind==='pcb_course'?'PCB fabrication':q,
+       tool,ids:catalogProgramIds(q),query:kind==='location'?'Monufia branch address':kind==='pcb_course'?'PCB fabrication':q,
        ...(['search_catalog','list_program_tracks','find_official_service'].includes(tool)?{topic:topicFor(q)}:{}),
        ...(kind==='students'?{audience:'students'}:{}),...(kind.endsWith('_follow')?{followUp:true}:{})
      }]}};
