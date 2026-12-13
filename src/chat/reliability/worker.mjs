@@ -565,7 +565,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           ?(fallback=publishedComparison(targets,p=>programOverviewHits(r?.payloads,p),ar,resolve)):fallback;
         const retrievalQuery=facultyReview?q:action.query||q;
         const topic=action.topic||retrievalQuery;
-        const budget=budgets(q,{targets,tool,parts:steps.length});
+        const budget=budgets(q,{targets,tool:field==='curriculum'?'track_curriculum':tool,parts:steps.length});
         const {hits:retrievedHits,evidence:retrieved,failed}=directTrackEvidence.length
           ?{hits:[],evidence:directTrackEvidence,failed:false}
           :await retrieve(r,{targets,tool,q,retrievalQuery,topic,diag,budget});
