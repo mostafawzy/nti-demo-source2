@@ -542,6 +542,11 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           ?[...new Map([...retrievedHits,...serviceMatches].map(hit=>[hit.chunk_id??hit.id,hit])).values()]
           :retrievedHits;
         let evidence=retrieved;
+        let evidenceTargets=targets;
+        if(tool==='get_eligibility'){
+          evidenceTargets=facultyReview&&!targets.length?scope:targets;
+          diag.programScope=evidenceTargets.map(e=>e.id);
+        }
         if(tool==='find_official_service'&&kind==='services'){
           const broad=broadServiceHits(r.payloads??[]);
           const typed=[...new Map([...hits.filter(isServiceEvidence),...broad].map(h=>[h.chunk_id,h])).values()];
@@ -561,10 +566,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         }
         if(!reply&&(tool!=='search_catalog'||relatedOnly)&&evidence.length){
           const answerTool=relatedOnly?'related_service':field==='curriculum'&&directTrackEvidence.length?'track_curriculum':tool;
-          let evidenceTargets=targets;
           if(tool==='get_eligibility'){
-            evidenceTargets=facultyReview&&!targets.length?scope:targets;
-            diag.programScope=evidenceTargets.map(e=>e.id);
             evidence=evidence.filter(e=>(evidenceTargets.length
               ?evidenceTargets.some(target=>isTrack(target)?e.trackId===target.id:e.programId===target.id)
               :scope.some(program=>isProgram(program)&&e.programId===program.id))&&
