@@ -45,6 +45,8 @@ test('branch addresses are already present in the existing indexed corpus; no ne
   assert.equal(isLocationQuestion(question),true,question);
  assert.equal(isLocationQuestion('عايز اقدم AI For Business'),false);
  assert.equal(isLocationQuestion('Where do I submit my Odoo paperwork?'),false);
+ for(const question of ['عناوين فروع المعهد','فروع NTI','مواقع المعهد','branches','all branch addresses','NTI locations'])
+  assert.equal(isLocationQuestion(question),true,question);
  const contact=readFileSync(new URL('../src/chuncks.jsonl',import.meta.url),'utf8');
  assert.match(contact,/NTI Qena[\s\S]*جامعة جنوب الوادي/);
 });
@@ -242,6 +244,21 @@ test('validated PCB evidence survives without unsupported claims or literal Mark
  assert.equal(data.disposition,'partially_supported');
  assert.deepEqual(data.contacts,['PCB@nti.sci.eg']);
  assert.equal(trace.actions[0].validation.accepted,2);
+});
+test('grounded address wording is not rejected because it contains a protected keyword',()=>{
+ const text='العنوان: مركز إبداع مصر الرقمية - جامعة جنوب الوادي - بوابة الطلاب رقم 7 - بجوار مدرجات كلية التربية ومبنى التعليم المفتوح - قنا';
+ const row={id:'S1',anchored:true,text,url:nti+'/contact_us.html',sourceUrl:nti+'/contact_us.html',
+  locationEvidence:true,factType:'address',entityType:'location'};
+ const result=validateClaims({status:'supported',claims:[{source:'S1',text,quote:text}]},[row],{tool:'find_location',lang:'ar'});
+ assert.equal(result.accepted.length,1);
+ assert.deepEqual(result.failures,[]);
+});
+test('catalog answers contain real line breaks rather than escaped newline text',()=>{
+ const result=listCatalog([hire],true,url=>url);
+ assert.ok(result.answer.includes('\\n'));
+ assert.equal(result.answer.includes('\\\\n'),false);
+ assert.doesNotMatch(result.answer,/\\\\n/);
+ assert.ok(result.answer.includes('\n'));
 });
 test('location snippet needs a street or address proof, not a governorate heading',()=>{
  const rows=selectEvidence([{...pcb,text:'Creativa has offices in the Menoufia governorate.'}],[]);
