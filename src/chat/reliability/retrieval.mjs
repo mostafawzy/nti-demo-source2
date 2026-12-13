@@ -31,7 +31,7 @@ export function requestRetrieval(trace){
     diag.retrieval=[];
     const retrievalStart=performance.now();
     const foundScopes=await Promise.allSettled(scopes.map(async scope=>{
-      const opts={top_k:tool==='search_catalog'?14:comparison?8:tool==='find_official_service'?9:tool==='find_location'?14:tool==='get_eligibility'?12:6,parallel:true,auto_filters:false,filters:contextualFilters(scope),trace:true,embeddingMemo:embeddings};
+      const opts={top_k:tool==='search_catalog'?14:comparison?8:tool==='find_official_service'?9:tool==='find_location'?14:tool==='get_eligibility'?18:6,parallel:true,auto_filters:false,filters:contextualFilters(scope),trace:true,embeddingMemo:embeddings};
       const rr=await search(r,retrievalQuery,opts);
       const capture=(x,variant)=>diag.retrieval.push({variant,filters:opts.filters,mode:x.mode,errors:x.errors,stages:x.timings_ms,
         candidates:x.candidates,selected:traceRows(x.hits??[])});
