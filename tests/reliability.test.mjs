@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate,isCasualFarewell} from '../src/chat/reliability/understanding.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
-import {registrationFact,registration,trackFacts} from '../src/chat/reliability/facts.mjs';
+import {registrationFact,registration,trackFacts,lookupLocation,isLocationQuestion} from '../src/chat/reliability/facts.mjs';
 import {tracks,programList,entity} from '../src/chat/semantic/entities.mjs';
 import {Retriever} from '../src/chat/baseline/retrieval.mjs';
 import {corpus} from '../src/chat/baseline/cloudflare.mjs';
@@ -35,6 +35,25 @@ async function ask(body,{plans,answer,verification,rr,bindings=env,origin=nti}={
  });
  return {data:await response.json(),trace:trace[0],q,prompts,status:response.status,version:response.headers.get('x-nti-pipeline')};
 }
+
+test('published location lookup resolves short New Capital and Cairo University names',()=>{
+ const resolve=url=>url;
+ for(const question of ['عنوان فرع العاصمة','موقع العاصمة','عنوان العاصمة الإدارية']){
+  assert.equal(isLocationQuestion(question),true);
+  const found=lookupLocation(question,true,resolve);
+  assert.ok(found);
+  assert.equal(found.fact.id,'location:new-capital');
+  assert.match(found.reply.answer,/B04 knowledge City/);
+ }
+ for(const question of ['عنوان فرع جامعة القاهرة','موقع جامعة القاهرة','Cairo University location']){
+  assert.equal(isLocationQuestion(question),true);
+  const found=lookupLocation(question,true,resolve);
+  assert.ok(found);
+  assert.equal(found.fact.id,'location:giza');
+  assert.match(found.reply.answer,/مركز الإبداع التكنولوجي/);
+  assert.ok(found.reply.sources[0].url.includes('/dey/creativa.html'));
+ }
+});
 
 test('deployed Worker entry hands off to the experimental reliability pipeline',async()=>{
  const response=await worker.fetch(request({question:'Hello!'}),{});
