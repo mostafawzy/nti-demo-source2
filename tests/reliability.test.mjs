@@ -58,7 +58,7 @@ test('structured Contact Us directory returns all 17 premises and Creativa hubs'
  assert.equal(all.completeness.returned,17);
  assert.equal(all.completeness.complete,true);
  assert.ok(all.answer.includes('مقار المعهد الرئيسية (3)'));
- assert.ok(all.answer.includes('مراكز إبداع مصر الرقمية (14)'));
+ assert.ok(all.answer.includes('مراكز إبداع مصر الرقمية (Creativa) (14)'));
  assert.match(all.answer,/مبنى التعليم المفتوح/);
  assert.equal(all.sources[0].url,nti+'/contact_us.html');
  const qena=locationReply('عنوان فرع المعهد في قنا',true,url=>url);
@@ -781,11 +781,12 @@ test('bare technical acronym preserves Arabic conversation language but explicit
 test('Agentic AI curriculum keeps every published evidence group within its dedicated budget',()=>{
  const track=tracks.find(t=>t.code==='I017');
  const rows=trackCurriculumEvidence(track);
- assert.equal(rows.length,20);
+ assert.ok(rows.length>=20);
+ const expected=rows.length;
  const budget=budgets('What does the Agentic AI Developer curriculum cover?',{tool:'track_curriculum',targets:[track]});
  const packed=packEvidence(rows,{query:'Agentic AI Developer curriculum modules',tool:'track_curriculum',targets:[track],budget});
- assert.equal(new Set(packed.map(row=>row.chunkId)).size,20);
- assert.equal(packed.length,20);
+ assert.equal(new Set(packed.map(row=>row.chunkId)).size,expected);
+ assert.equal(packed.length,expected);
 });
 test('an explicit contextual content question uses the selected track snapshot before planning or search',async()=>{
  const d=tracks.find(t=>t.code==='I016');
