@@ -16,7 +16,7 @@ import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverview
 import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
 import {institutionalReply,programDuration} from './institutional.mjs';
 
-export const VERSION='reliability-performance-v2';
+export const VERSION='reliability-performance-v3';
 export const HOST='fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const CONTACT='https://www.nti.sci.eg/contact_us.html';
