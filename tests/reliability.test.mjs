@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate} from '../src/chat/reliability/understanding.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
-import {registrationFact,registration,trackFacts,isLocationQuestion,matchingPrograms,listCatalog} from '../src/chat/reliability/facts.mjs';
+import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,matchingPrograms,listCatalog} from '../src/chat/reliability/facts.mjs';
 import {comparisonAction,resolveActions} from '../src/chat/reliability/routing.mjs';
 import {requestRetrieval} from '../src/chat/reliability/retrieval.mjs';
 import {tracks,programList,entity,portalList} from '../src/chat/semantic/entities.mjs';
@@ -51,6 +51,27 @@ test('branch addresses are already present in the existing indexed corpus; no ne
  assert.match(contact,/NTI Qena[\s\S]*جامعة جنوب الوادي/);
 });
 
+test('structured Contact Us directory returns all 17 premises and Creativa hubs',async()=>{
+ const all=locationReply('عناوين فروع المعهد',true,url=>url);
+ assert.equal(all.completeness.expected,17);
+ assert.equal(all.completeness.returned,17);
+ assert.equal(all.completeness.complete,true);
+ assert.match(all.answer,/مقار المعهد الرئيسية \\(3\\)/);
+ assert.match(all.answer,/مراكز إبداع مصر الرقمية \\(14\\)/);
+ assert.match(all.answer,/مبنى التعليم المفتوح/);
+ assert.equal(all.sources[0].url,nti+'/contact_us.html');
+ const qena=locationReply('عنوان فرع المعهد في قنا',true,url=>url);
+ assert.equal(qena.completeness.returned,1);
+ assert.match(qena.answer,/جامعة جنوب الوادي/);
+ const capital=locationReply('عنوان فرع العاصمة الجديدة',true,url=>url);
+ assert.equal(capital.completeness.returned,1);
+ assert.match(capital.answer,/B04 knowledge City/);
+ const {data,trace,q}=await ask({question:'عناوين فروع المعهد'},{bindings:{}});
+ assert.equal(trace.actions[0].tool,'list_locations');
+ assert.equal(trace.calls.generation,0);
+ assert.equal(q.length,0);
+ assert.match(data.answer,/17/);
+});
 test('deployed Worker entry hands off to the experimental reliability pipeline',async()=>{
  const response=await worker.fetch(request({question:'Hello!'}),{});
  assert.equal(response.headers.get('x-nti-pipeline'),VERSION);
