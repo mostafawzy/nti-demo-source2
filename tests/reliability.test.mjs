@@ -1417,7 +1417,7 @@ test('State v2 accepts validated active entities, result filters and pending opt
 
 
 test('State v2 never broadens missing offered choices to every track in a program',()=>{
- const legacy=parseState({programIds:[hire.id],choices:[]});
+ const legacy=parseState({result_set:{programs:[hire.id]},choices:[]});
  assert.ok(legacy.choices.length>0);
  const current=parseState({v:2,active:{programs:[],tracks:[]},
   result_set:{operation:'search',filters:{audience:'graduates',funded:true},programs:[hire.id],query:'AI For Business',count:1},
