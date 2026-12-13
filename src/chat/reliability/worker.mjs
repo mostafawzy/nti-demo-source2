@@ -561,21 +561,22 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         }
         if(!reply&&(tool!=='search_catalog'||relatedOnly)&&evidence.length){
           const answerTool=relatedOnly?'related_service':field==='curriculum'&&directTrackEvidence.length?'track_curriculum':tool;
+          let evidenceTargets=targets;
           if(tool==='get_eligibility'){
-            const eligibilityTargets=facultyReview&&!targets.length?scope:targets;
-            diag.programScope=eligibilityTargets.map(e=>e.id);
-            evidence=evidence.filter(e=>(eligibilityTargets.length
-              ?eligibilityTargets.some(target=>isTrack(target)?e.trackId===target.id:e.programId===target.id)
+            evidenceTargets=facultyReview&&!targets.length?scope:targets;
+            diag.programScope=evidenceTargets.map(e=>e.id);
+            evidence=evidence.filter(e=>(evidenceTargets.length
+              ?evidenceTargets.some(target=>isTrack(target)?e.trackId===target.id:e.programId===target.id)
               :scope.some(program=>isProgram(program)&&e.programId===program.id))&&
               /faq|requirement|eligib|terms|prerequis|audience/iu.test(e.factType));
           }
           const packStarted=performance.now();
-          evidence=packEvidence(evidence,{query:retrievalQuery,budget,tool:answerTool,targets:relatedOnly?[]:targets});
+          evidence=packEvidence(evidence,{query:retrievalQuery,budget,tool:answerTool,targets:relatedOnly?[]:evidenceTargets});
           // Old objects with exact quotes are accepted only against served
           // evidence cards, never against unselected corpus content.
           diag.evidence=evidence.map(e=>({chunk:e.chunkId,program:e.programId,track:e.trackId,fact:e.factType}));
           diag.confidenceSignals={evidenceCount:evidence.length,
-            targetCount:targets.length,coveredTargetCount:targets.filter(e=>evidence.some(x=>isTrack(e)?x.trackId===e.id:x.programId===e.id)).length,
+            targetCount:evidenceTargets.length,coveredTargetCount:evidenceTargets.filter(e=>evidence.some(x=>isTrack(e)?x.trackId===e.id:x.programId===e.id)).length,
             agreeingCandidates:hits.filter(h=>Number.isFinite(h.dense_rank)&&Number.isFinite(h.sparse_rank)).length,
             maxDenseSimilarity:hits.reduce((v,h)=>typeof h.dense_score==='number'?(v==null?h.dense_score:Math.max(v,h.dense_score)):v,null),
             freshness:'no_live_registration_source',reranker:'not_enabled'};
