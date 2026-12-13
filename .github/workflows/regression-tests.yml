@@ -36,3 +36,7 @@ jobs:
         run: npx --yes esbuild@0.28.2 src/worker.mjs --bundle --format=esm --loader:.jsonl=text --outfile=dist/_worker.js
       - name: Run unit and regression tests
         run: node --test tests/*.test.mjs tests/historical-regression.mjs
+      - name: Replay archived baseline regressions
+        run: node tests/legacy-regression-replay.mjs
+      - name: Run offline pipeline performance checks
+        run: node tests/offline-performance.mjs
