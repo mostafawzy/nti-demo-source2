@@ -36,7 +36,7 @@ export default {
         element.setAttribute('src', '/demo-accessibility.js?v=8');
       }})
       .on('body', {element(element) {
-        element.append(widget + '<script src="/ask-nti-widget.js?v=13" defer></script>', {html: true});
+        element.append(widget + '<script src="/ask-nti-widget.js?v=14" defer></script>', {html: true});
       }})
       .transform(response);
   }
