@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {reliabilityAsk} from '../src/chat/reliability/worker.mjs';
+import {tracks} from '../src/chat/semantic/entities.mjs';
+
+const host='https://rag-performance-refactor.nti-demo-source2.pages.dev';
+const odooTracks=tracks.filter(t=>/odoo/i.test(t.title));
+
+test('catalog tracks remain available to Arabic curriculum follow-ups',async()=>{
+  assert.ok(odooTracks.length>=2,'fixture must contain both Odoo tracks');
+  const env={AI:{run(){} }};
+  const model=async(_ai,_name,messages)=>{
+    assert.match(messages[0].content,/You plan NTI requests/);
+    return {payload:{topicChange:true,actions:[{
+      tool:'search_catalog',ids:[],query:'Odoo',topic:'Odoo',entityKind:'training'
+    }]}};
+  };
+  const first=await reliabilityAsk(new Request(host+'/api/ask',{
+    method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({question:'عايز أقدم Odoo'})
+  }),env,{}, {model,log:()=>{}});
+  const firstBody=await first.json();
+  assert.equal(first.status,200);
+  assert.ok(firstBody.trackList?.groups?.length>=2,'Odoo discovery should return both program groups');
+  for(const track of odooTracks)assert.ok(firstBody.state.ids.includes(track.id),`missing saved track ${track.id}`);
+  for(const track of odooTracks)assert.ok(firstBody.state.choices.includes(track.id),`missing offered track ${track.id}`);
+
+  const second=await reliabilityAsk(new Request(host+'/api/ask',{
+    method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({question:'ايه المحتوى؟',state:firstBody.state})
+  }),env,{}, {model:async()=>{throw new Error('contextual curriculum follow-up should not need planner');},log:()=>{}});
+  const secondBody=await second.json();
+  assert.equal(second.status,200);
+  assert.equal(secondBody.disposition,'supported');
+  for(const track of odooTracks)assert.ok(secondBody.answer.includes(track.title),`answer omitted ${track.title}`);
+  assert.ok(secondBody.sources.length>=2,'each contextual track should retain its official source');
+});
