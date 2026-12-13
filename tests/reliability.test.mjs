@@ -8,7 +8,7 @@ import {requestRetrieval} from '../src/chat/reliability/retrieval.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate} from '../src/chat/reliability/understanding.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
 import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog,assessTrackEligibility,eligibility} from '../src/chat/reliability/facts.mjs';
-import {comparisonAction,resolveActions} from '../src/chat/reliability/routing.mjs';
+import {analyzeQuestion,comparisonAction,resolveActions} from '../src/chat/reliability/routing.mjs';
 import {tracks,programList,entity,portalList} from '../src/chat/semantic/entities.mjs';
 import {applicantEligibility} from '../src/chat/track-eligibility.mjs';
 import {Retriever} from '../src/chat/baseline/retrieval.mjs';
@@ -1339,6 +1339,9 @@ test('structured location lookup bypasses truncated retrieval and graduate facul
 });
 
 test('general educational questions receive a direct answer without NTI retrieval',async()=>{
+ const route=analyzeQuestion('Why do tides occur?');
+ assert.deepEqual({status:route.status,applicant:route.applicant,catalog:route.catalog,programs:route.programs.length,tracks:route.tracks.map(t=>t.title)},
+   {status:false,applicant:false,catalog:false,programs:0,tracks:[]});
  const answer='The Moon\'s gravity pulls on Earth\'s oceans, creating tidal bulges; the Sun also contributes.';
  const {data,trace,q}=await ask({question:'Why do tides occur?'},{
    plans:{topicChange:true,actions:[{tool:'explain_concept',ids:[],query:'',conversation:answer}]},
