@@ -174,8 +174,12 @@ export function lookupLocation(question,ar,resolve){
   const places=[...new Map(matches.map(match=>[match.record.id,match.record])).values()];
   if(places.length!==1)return null;
   const p=places[0];
-  return {fact:p,reply:{answer:(ar?'العنوان المنشور على صفحة المعهد: ':'NTI’s published address for '+p.name+': ')+p.evidenceText,
-    sources:[{title:ar?'صفحة عناوين المعهد':'NTI Contact and Locations',url:resolve(p.sourceUrl)}],selection:'',refused:false}};
+  const mapped=p.factType==='map_location';
+  const lead=ar
+    ?(mapped?'الموقع الظاهر على خريطة المعهد: ':'العنوان المنشور على صفحة المعهد: ')
+    :(mapped?'The location shown on NTI’s campus map: ':'NTI’s published address for '+p.name+': ');
+  return {fact:p,reply:{answer:lead+p.evidenceText,
+    sources:[{title:ar?(mapped?'صفحة مواقع كرياتيفا':'صفحة عناوين المعهد'):(mapped?'NTI Creativa Locations':'NTI Contact and Locations'),url:resolve(p.sourceUrl)}],selection:'',refused:false}};
 }
 
 export function trackFacts(track,field){
