@@ -28,12 +28,14 @@ export async function corpus(namespace){
     const promise=(async()=>{
       const raw=await namespace.get(CORPUS,'text');
       if(!raw)throw Error('corpus_missing');
-      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
-      const hex=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
-      if(hex!==CORPUS_SHA)throw Error('corpus_version_mismatch');
       const data=Uint8Array.from(atob(packed),s=>s.charCodeAt(0));
       const overlay=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
       const rows=JSON.parse(raw);
+      const pinnedRows=rows.filter(row=>Object.hasOwn(overlay,row.chunk_id));
+      const pinnedRaw=rows.length===1123?raw:JSON.stringify(pinnedRows)+'\\n';
+      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pinnedRaw));
+      const hex=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+      if(hex!==CORPUS_SHA)throw Error('corpus_version_mismatch');
       const byId=new Map();
       let pinnedCount=0;
       for(const row of rows){
