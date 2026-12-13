@@ -522,7 +522,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         if(matches.length){
           targets=matches;reply=applicationReply(matches,ar,resolve);
           if(reply.choices||matches.length>1)pending=tool;
-        }else if(action.topic){
+        }else if(action.topic&&scope.length!==1){
           reply=clarification(ar,scope);
         }else if(scope.length===1){
           const p=scope[0], portal=portalList[p.portal];
