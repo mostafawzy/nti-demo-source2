@@ -67,7 +67,7 @@ export function listCatalog(entities,ar,resolve,{filteredTracks=null}={}){
     :'';
   const locationSources=locationPrograms.map(p=>({title:label(p)+(ar?' · المسارات حسب المحافظة':' · Tracks by Governorate'),url:resolve(p.locations)}));
   const note=locationNote;
-  return {answer:[intro,...groups.map(g=>g.name+'\\n'+g.tracks.map(t=>'- '+t.title).join('\\n')),note].filter(Boolean).join('\\n\\n'),trackList:{intro,groups,note},
+  return {answer:[intro,...groups.map(g=>g.name+'\n'+g.tracks.map(t=>'- '+t.title).join('\n')),note].filter(Boolean).join('\n\n'),trackList:{intro,groups,note},
     sources:[...groups.flatMap(g=>g.tracks),...locationSources],selection:entities.length===1?entities[0].id:'',refused:false};
 }
 
@@ -148,9 +148,9 @@ const normalizeLocationText=s=>String(s??'').normalize('NFKC').toLowerCase()
 
 export const isLocationQuestion=question=>{
   const text=normalizeLocationText(question);
-  if(/\b(?:address|location|site|branch|campus|office|headquarters)\b|عنوان|موقع|مكان|مقر|فرع|مكتب/u.test(text))return true;
-  return (/\b(?:where|located)\b|فين|اين|يقع/u.test(text)&&
-    !/\b(?:apply|submit|register|enroll|send|upload|download)\b|تقديم|اقدم|التسجيل|ابعت|ارفع/u.test(text));
+  if(/\\b(?:addresses?|locations?|sites?|branches?|campuses|offices|headquarters)\\b|عناوين|عنوان|مواقع|موقع|اماكن|مكان|مقر|فروع|فرع|مكاتب|مكتب/u.test(text))return true;
+  return (/\\b(?:where|located)\\b|فين|اين|يقع/u.test(text)&&
+    !/\\b(?:apply|submit|register|enroll|send|upload|download)\\b|تقديم|اقدم|التسجيل|ابعت|ارفع/u.test(text));
 };
 
 export function trackFacts(track,field){
