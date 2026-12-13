@@ -127,8 +127,9 @@ export function matchingPrograms(programs,{audience,funded}){
   return (programs.length?programs:programList).filter(p=>{
     if(funded&&!funding.has(p.id))return false;
     if(!audience)return true;
-    const a=rules[p.id]?.audience;
-    return a==='graduatesOrFinalStudents'||audience==='students'&&a==='studentYears'||audience==='graduates'&&a==='graduates';
+    // Audience discovery is a comparison of all published programme policies,
+    // not a pre-filter that silently hides programmes aimed at the other group.
+    return Boolean(rules[p.id]?.audience);
   });
 }
 
@@ -144,7 +145,9 @@ export function eligibility(entities,ar,{applicant=null,audience=null,funded=fal
       ||applicant?.type==='studentYear'&&a.audience==='studentYears'&&a.years?.length&&!a.years.includes(applicant.year)
       ||applicant?.type==='graduateYears'&&Number.isInteger(a.maxYearsSinceGraduation)&&applicant.years>a.maxYearsSinceGraduation);
     const grant=funded?funding.get(e.id):null;
-    return label(e)+': '+(grant?grant[ar?'ar':'en']+' · ':'')+(base||unknown)+(notMet?(ar?'؛ الشرط المنشور ده مش متحقق في الحالة اللي ذكرتها.':'; this published criterion is not met in the situation you described.'):'');
+    const audienceMismatch=audience==='students'&&a?.audience==='graduates';
+    const mismatchNote=audienceMismatch?(ar?' (مخصص للخريجين، وليس للطلبة الحاليين)':' (for graduates, not current students)'):'';
+    return label(e)+': '+(grant?grant[ar?'ar':'en']+' · ':'')+(base||unknown)+mismatchNote+(notMet?(ar?'؛ الشرط المنشور ده مش متحقق في الحالة اللي ذكرتها.':'; this published criterion is not met in the situation you described.'):'');
   };
   return {answer:[...rows.map(line),ar?'الشروط المعروضة مش تأكيد قبول أو فتح التقديم.':'These published requirements do not confirm admission or open registration.'].join('\n\n'),
     sources:rows.filter(({f})=>f.url).map(({e,f})=>({title:label(e),url:f.url})),selection:entities.length===1?entities[0].id:'',refused:false};
