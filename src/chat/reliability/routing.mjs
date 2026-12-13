@@ -9,6 +9,15 @@ const normalization=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[\
   .replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 export const exactPrograms=q=>catalogProgramIds(q).map(entity).filter(isProgram);
 export const exactTracks=literalTracks;
+export function ordinalIndex(question){
+  let q=normalization(question).replace(/^(?:the|رقم|اختيار|الاختيار)\\s+/u,'')
+    .replace(/\\s+(?:one|option|choice|track|واحد|واحده|مسار|تراك)$/u,'').trim();
+  const numeric=q.match(/^(\\d+)(?:st|nd|rd|th)?$/u);
+  if(numeric){const n=Number(numeric[1]);return Number.isInteger(n)&&n>0&&n<=40?n-1:-1;}
+  const words={first:1,second:2,third:3,fourth:4,fifth:5,اول:1,اولي:1,تاني:2,تانيه:2,ثاني:2,ثانيه:2,تالت:3,تالته:3,ثالث:3,ثالثه:3,رابع:4,رابعه:4,خامس:5,خامسه:5};
+  const word=q.replace(/^ال/u,'');
+  return Object.hasOwn(words,word)?words[word]-1:-1;
+}
 export const personalApplicationStatus=q=>/\\b(?:my|personal)\\s+(?:application|registration|enrollment)\\s+(?:status|progress)\\b|\\b(?:status of|track|check)\\s+my\\s+(?:application|registration|enrollment)\\b|\\bhas my application been (?:accepted|approved)\\b|\\bdid i get accepted\\b|حاله طلبي|حاله تقديمي|حاله التقديم بتاعي|حاله الطلب بتاعي|حاله التسجيل بتاعي/u.test(normalization(q));
 const withoutNames=(catalogText,tracks)=>{
   const phrases=tracks.flatMap(t=>[t.title,t.code]).filter(Boolean).map(normalization).sort((a,b)=>b.length-a.length);
