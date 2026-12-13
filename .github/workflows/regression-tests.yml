@@ -1,0 +1,27 @@
+name: Node regression tests
+on:
+  push:
+    branches:
+      - fix/live-rag-topic-routing
+  pull_request:
+    branches:
+      - fix/live-rag-topic-routing
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: regression-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run unit and regression tests
+        run: node --test tests/*.test.mjs tests/historical-regression.mjs
