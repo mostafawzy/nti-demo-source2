@@ -57,19 +57,23 @@ const trackIdsFromList=reply=>{
   const urls=(reply?.trackList?.groups??[]).flatMap(g=>g.tracks??[]).map(t=>key(t.url)).filter(Boolean);
   return uniq(tracks.filter(t=>urls.includes(key(t.url))).map(t=>t.id));
 };
-const safeSources=(rows,origin)=>{
-  const seen=new Set();
-  return rows.filter(s=>{
-    let verified=official(s?.url);
-    if(!verified){
+const safeSources=(rows,origin,routes)=>{
+  const seen=new Set(),out=[];
+  for(const source of rows){
+    let url='';
+    if(official(source?.url))url=sourceLink(source.url,routes,origin)??'';
+    else{
       try{
-        const u=new URL(s?.url,origin);
-        verified=u.origin===origin&&!!official(u.pathname+u.search+u.hash);
+        const u=new URL(source?.url,origin);
+        if(u.origin===origin&&official(u.pathname+u.search+u.hash))url=u.href;
       }catch{}
     }
-    if(!verified)return false;
-    const key=sourceKey(s);if(seen.has(key))return false;seen.add(key);return true;
-  });
+    if(!url)continue;
+    const row={...source,url},key=sourceKey(row);
+    if(seen.has(key))continue;
+    seen.add(key);out.push(row);
+  }
+  return out;
 };
 async function readBody(request){
   const reader=request.body?.getReader();const decoder=new TextDecoder();let text='',size=0;
@@ -170,7 +174,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const ids=uniq([...active.map(x=>x.id),...(entity(r.selection)?[r.selection]:[]),...listedTracks]).slice(0,5);
     const stateOut=r.historyBoundary?null:{...audienceFilter,ids,choices,pending,topic:nextTopic,
       turns:conversationTurns([...(resetHistory?[]:state?.turns??[]),{user:question,assistant:r.answer}])};
-    return json({...r,disposition:end,state:stateOut,sources:safeSources(r.sources??[],url.origin)});
+    return json({...r,disposition:end,state:stateOut,sources:safeSources(r.sources??[],url.origin,routes)});
   };
   try{
     // Pages branch-preview hostnames can differ from the configured canonical
