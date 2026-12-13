@@ -1342,8 +1342,8 @@ test('general educational questions receive a direct answer without NTI retrieva
  const route=analyzeQuestion('Why do tides occur?');
  assert.deepEqual({status:route.status,applicant:route.applicant,catalog:route.catalog,programs:route.programs.length,tracks:route.tracks.map(t=>t.title)},
    {status:false,applicant:false,catalog:false,programs:0,tracks:[]});
- const answer='The Moon\'s gravity pulls on Earth\'s oceans, creating tidal bulges; the Sun also contributes.';
- const {data,trace,q}=await ask({question:'Why do tides occur?'},{
+ const answer='Earth\'s axial tilt changes the angle and duration of sunlight during its orbit.';
+ const {data,trace,q}=await ask({question:'What causes seasons?'},{
    plans:{topicChange:true,actions:[{tool:'explain_concept',ids:[],query:'',conversation:answer}]},
    bindings:{}
  });
