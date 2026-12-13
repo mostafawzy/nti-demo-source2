@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {reliabilityAsk} from '../src/chat/reliability/worker.mjs';
 import {tracks} from '../src/chat/semantic/entities.mjs';
+import {routes as siteRoutes} from '../src/site.mjs';
 
-const host='https://rag-performance-refactor.nti-demo-source2.pages.dev';
+const host='https://fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
 const odooTracks=tracks.filter(t=>/odoo/i.test(t.title));
 
 test('catalog tracks remain available to Arabic curriculum follow-ups',async()=>{
@@ -18,7 +19,7 @@ test('catalog tracks remain available to Arabic curriculum follow-ups',async()=>
   const first=await reliabilityAsk(new Request(host+'/api/ask',{
     method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify({question:'عايز أقدم Odoo'})
-  }),env,{}, {model,log:()=>{}});
+  }),env,siteRoutes, {model,log:()=>{}});
   const firstBody=await first.json();
   assert.equal(first.status,200);
   assert.ok(firstBody.trackList?.groups?.length>=2,'Odoo discovery should return both program groups');
@@ -28,7 +29,7 @@ test('catalog tracks remain available to Arabic curriculum follow-ups',async()=>
   const second=await reliabilityAsk(new Request(host+'/api/ask',{
     method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify({question:'ايه المحتوى؟',state:firstBody.state})
-  }),env,{}, {model:async()=>{throw new Error('contextual curriculum follow-up should not need planner');},log:()=>{}});
+  }),env,siteRoutes, {model:async()=>{throw new Error('contextual curriculum follow-up should not need planner');},log:()=>{}});
   const secondBody=await second.json();
   assert.equal(second.status,200);
   assert.equal(secondBody.disposition,'supported');
