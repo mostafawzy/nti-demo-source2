@@ -89,6 +89,17 @@ test('deployed Worker entry hands off to the experimental reliability pipeline',
  }
  assert.equal((await worker.fetch(new Request(host+'/api/ask'),env)).status,405);
 
+ const allowEnv={...env,NTI_TEAM_RAG_MAIN_HOST:'canonical.pages.dev',
+   NTI_ALLOWED_HOSTS:'canonical.pages.dev,preview.pages.dev,www.nti.sci.eg'};
+ for(const allowed of ['canonical.pages.dev','preview.pages.dev','www.nti.sci.eg']){
+   const res=await worker.fetch(new Request('https://'+allowed+'/api/ask',{
+     method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:'Hello!'})
+   }),allowEnv);
+   assert.equal(res.status,200,allowed);
+ }
+ assert.equal((await worker.fetch(new Request('https://unlisted.pages.dev/api/ask',{
+   method:'POST',body:JSON.stringify({question:'Hello!'})
+ }),allowEnv)).status,404);
 });
 test('all chatbot citations stay on the active Pages origin, including application links',async()=>{
  const topic=await ask({question:'odoo'},{bindings:{},origin:host});
