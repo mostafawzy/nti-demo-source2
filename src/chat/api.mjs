@@ -7,8 +7,9 @@ export function sourceLink(value, routes) {
     if (url.origin !== official) return null;
     url.searchParams.sort();
     const key = url.pathname + url.search;
-    return Object.hasOwn(routes, key) && routes[key].startsWith('/') && !routes[key].startsWith('//')
-      ? key + url.hash : url.href;
+    // Keep every NTI source on the current Pages origin. The static mirror
+    // serves mapped routes and mirrored HTML paths; never send chat links to nti.sci.eg.
+    return key + url.hash;
   } catch {
     return null;
   }
