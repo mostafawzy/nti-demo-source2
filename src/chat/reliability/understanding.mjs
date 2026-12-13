@@ -70,11 +70,11 @@ export function conversationTurns(source){
 
 export function parseState(raw,legacy=[]){
   const safe=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
-  const ids=Array.isArray(safe.ids)?unique(safe.ids.slice(0,5).map(entity).filter(x=>isTrack(x)||isProgram(x)).map(e=>e.id)):[];
+  const ids=Array.isArray(safe.ids)?unique(safe.ids.slice(0,40).map(entity).filter(x=>isTrack(x)||isProgram(x)).map(e=>e.id)):[];
   const source=Array.isArray(safe.turns)?safe.turns:Array.isArray(legacy)?legacy.map(user=>({user})):[];
   const turns=conversationTurns(source);
-  const choiceIds=Array.isArray(safe.choices)?unique(safe.choices.slice(0,8).map(entity).filter(x=>isTrack(x)||isProgram(x)).map(e=>e.id)):[];
-  const programIds=Array.isArray(safe.programIds)?unique(safe.programIds.slice(0,8).map(entity).filter(isProgram).map(e=>e.id)):[];
+  const choiceIds=Array.isArray(safe.choices)?unique(safe.choices.slice(0,40).map(entity).filter(x=>isTrack(x)||isProgram(x)).map(e=>e.id)):[];
+  const programIds=Array.isArray(safe.programIds)?unique(safe.programIds.slice(0,40).map(entity).filter(isProgram).map(e=>e.id)):[];
   // Do not accept new profile facts from the planner. Only use a user-stated value when a follow-up needs it.
   const applicant=[...turns].reverse().map(t=>applicantEligibility(t.user)).find(Boolean)??null;
   return {ids,turns,choices:choiceIds,programIds,pending:['get_registration_status','get_application_steps'].includes(safe.pending)?safe.pending:null,
