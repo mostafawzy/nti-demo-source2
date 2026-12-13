@@ -10,7 +10,9 @@ export default {
   async fetch(request, env) {
     const {pathname,hostname} = new URL(request.url);
     const mainHost=String(env.NTI_TEAM_RAG_MAIN_HOST||HOST).trim().toLowerCase();
-    if (pathname === '/api/ask' && hostname !== mainHost && hostname !== 'www.nti.sci.eg') return new Response('Not found', {status:404});
+    const allowedHosts=new Set(String(env.NTI_ALLOWED_HOSTS||[mainHost,'www.nti.sci.eg'].join(','))
+      .split(',').map(host=>host.trim().toLowerCase()).filter(Boolean));
+    if (pathname === '/api/ask' && !allowedHosts.has(hostname)) return new Response('Not found', {status:404});
     if (pathname === '/confidence-lab') return confidenceLab(request, env);
     if (pathname === '/private-preview-login') return new Response('Not found', {status:404});
     if (pathname === '/private-preview-seed') return new Response('Not found', {status:404});
