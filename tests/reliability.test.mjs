@@ -1175,19 +1175,21 @@ test('a subject, funding and audience constrain the same catalog search across t
 
 
 test('location retrieval and graduate faculty discovery receive a broad, evidence-scoped search',async()=>{
+ let locationOptions;
  const location=await ask({question:'مقر المعهد في العاصمة الجديدة'},{
-   rr:{payloads:[],retrieve:async()=>result([])}
+   rr:{payloads:[],retrieve:async(query,options)=>{locationOptions=options;return result([]);}}
  });
  assert.equal(location.trace.actions[0]?.tool,'find_location');
- assert.equal(location.q[0][1].top_k,14);
+ assert.equal(locationOptions.top_k,14);
 
+ let facultyOptions;
  const faculty=await ask({question:'أنا خريج آداب، إيه المسارات المناسبة ليا؟'},{
-   rr:{payloads:[],retrieve:async()=>result([])}
+   rr:{payloads:[],retrieve:async(query,options)=>{facultyOptions=options;return result([]);}}
  });
  assert.equal(faculty.trace.localPlan,'graduate_faculty_discovery');
  assert.equal(faculty.trace.actions[0]?.tool,'get_eligibility');
  assert.ok(faculty.trace.actions[0]?.programScope?.length>0);
- assert.equal(faculty.q[0][1].top_k,12);
+ assert.equal(facultyOptions.top_k,12);
  assert.equal(faculty.data.refused,true);
 });
 
