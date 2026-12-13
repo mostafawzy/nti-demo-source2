@@ -6,7 +6,7 @@ import {catalogTracks,analyzeQuestion,compilePlan,exactPrograms,exactTracks} fro
 import {sourceLink,socialReply} from '../api.mjs';
 import {entity,programList,portalList,tracks} from '../semantic/entities.mjs';
 import {applicantEligibility} from '../track-eligibility.mjs';
-import {catalogScope,catalogSubjectReply} from '../catalog-search.mjs';
+import {catalogScope,catalogSubjectReply,isCatalogBrowse} from '../catalog-search.mjs';
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
 import {callModel,conversationTurns,parseState,keyboardCandidate,isCasualFarewell,redact} from './understanding.mjs';
@@ -226,6 +226,16 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     const route=analyzeQuestion(q);
     const {programs:knownPrograms,named:namedTracks}=route;
+    if(!state.pending&&!state.audience&&!route.compound&&!route.status&&!route.applicant&&
+       !knownPrograms.length&&!namedTracks.length&&isCatalogBrowse(q)){
+      path='list_programs';
+      return finish(listCatalog([],ar,resolve),lang,input,turn.greeted);
+    }
+    if(/^\\p{Script=Arabic}{1,2}$/u.test(q.trim())&&!knownPrograms.length&&!namedTracks.length){
+      path='clarify_short_input';
+      return finish({answer:textFor(ar,'ممكن تكمل سؤالك أو تكتب اسم البرنامج أو المسار؟','Could you complete the question or enter a program or track name?'),
+        sources:[],selection:'',refused:false,disposition:'clarification_required'},lang,input,turn.greeted);
+    }
     const shortUnclearCandidate=q.split(/\s+/u).length<=2&&!knownPrograms.length&&!route.tracks.length&&
       !catalogSubjectReply(q,resolve,{registrationNote:false})?.trackList;
     if(browseTrack&&body.control==='track_requirements'){
