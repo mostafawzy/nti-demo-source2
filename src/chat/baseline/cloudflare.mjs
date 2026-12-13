@@ -32,7 +32,7 @@ export async function corpus(namespace){
       const overlay=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
       const rows=JSON.parse(raw);
       const pinnedRows=rows.filter(row=>Object.hasOwn(overlay,row.chunk_id));
-      const pinnedRaw=rows.length===1123?raw:JSON.stringify(pinnedRows)+'\\n';
+      const pinnedRaw=rows.length===1123?raw:JSON.stringify(pinnedRows)+'\n';
       const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pinnedRaw));
       const hex=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
       if(hex!==CORPUS_SHA)throw Error('corpus_version_mismatch');
