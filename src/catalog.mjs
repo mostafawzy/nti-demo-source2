@@ -10,7 +10,7 @@ const aliases = {
   'nti-summer-training': ['summer training'],
   'dey-career-launch': ['career launch'],
   'nti-huawei-eta': ['huawei', 'eta'],
-  'nti-erp-courses': ['erp', 'odoo']
+  'nti-erp-courses': ['erp']
 };
 
 const namedTracks = entries(programs).flatMap(([programId, program]) =>
