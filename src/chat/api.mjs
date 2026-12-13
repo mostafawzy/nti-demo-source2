@@ -134,7 +134,7 @@ export function socialReply(question) {
   if (!greeting && !howAreYou && !thanks && !farewell && !identity) return null;
 
   const answer = identity
-    ? (arabic ? 'أنا Ask NTI، مساعد ذكي بيساعدك في معلومات المعهد وبرامجه ومساراته وشروط التقديم.' : 'I’m Ask NTI, an AI assistant that helps with NTI information, programs, tracks, and application requirements.')
+    ? (arabic ? 'أنا NTI Assistant، مساعد المعهد للمعلومات والبرامج والمسارات وشروط التقديم.' : 'I’m NTI Assistant, here to help with NTI information, programmes, tracks, and application requirements.')
     : farewell
       ? (arabic ? 'مع السلامة! بالتوفيق، ولو احتجت مساعدة في برامج المعهد أنا موجود.' : 'Goodbye! Best of luck, and I’m here if you need help with NTI programs.')
       : howAreYou
@@ -142,7 +142,7 @@ export function socialReply(question) {
         : thanks
           ? (arabic ? 'العفو! لو عندك سؤال تاني، اتفضل.' : 'You’re welcome! Feel free to ask another question.')
           : (arabic ? 'أهلاً! أنا هنا أساعدك في برامج NTI والمسارات وشروط التقديم. تحب تعرف إيه؟' : 'Hi! I’m here to help with NTI programs, tracks, and entry requirements. What would you like to know?');
-  return {answer, choices: [{title: 'Browse programs', id: 'browse'}]};
+  return {answer, kind:farewell?'farewell':greeting?'greeting':howAreYou?'small_talk':identity?'identity':'thanks', endConversation:farewell, choices: [{title: 'Browse programs', id: 'browse'}]};
 }
 
 async function isGeneral(question, selectedTrack, generate) {

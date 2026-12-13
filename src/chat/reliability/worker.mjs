@@ -97,7 +97,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
   const url=new URL(request.url), started=performance.now(), id=crypto.randomUUID();
   const deadline=started+25000;
   const remainingMs=()=>Math.max(0,deadline-performance.now());
-  const trace={id,pipeline:VERSION,model:MODEL,dataVersions:{locations:locationDataVersion},actions:[],format:[],calls:{understanding:0,generation:0,verification:0},stages:{},usage:[]};
+  const trace={id,createdAt:new Date().toISOString(),pipeline:VERSION,model:MODEL,dataVersions:{locations:locationDataVersion},actions:[],format:[],calls:{understanding:0,generation:0,verification:0},stages:{},usage:[]};
   const json=(body,status=200)=>Response.json({message_id:id,...body},{status,headers:{
     'cache-control':'no-store','x-nti-pipeline':VERSION,'x-request-id':id,
     'x-nti-model-calls':Object.values(trace.calls).join(','),

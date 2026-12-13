@@ -16,7 +16,8 @@ export function splitGreeting(question){
     const last=spans[i-1];
     const end=last.index+last[0].length;
     const head=question.slice(0,end);
-    if(!socialReply(head))continue;
+    const social=socialReply(head);
+    if(!social||!['greeting','small_talk'].includes(social.kind))continue;
     const rest=question.slice(end).replace(/^[\s،,.!؟?;:]+/u,'');
     if(/[\p{L}\p{N}]/u.test(rest))return {question:rest,greeted:true};
   }

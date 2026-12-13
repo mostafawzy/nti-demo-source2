@@ -181,7 +181,7 @@ export const isLocationQuestion=question=>{
 
 const locationStopWords=new Set(['nti','institute','national','telecommunication','address','addresses','location','locations',
   'site','sites','branch','branches','campus','campuses','office','offices','headquarters','where','located','what','is','the','of','in','at',
-  'عنوان','عناوين','موقع','مواقع','مكان','اماكن','مقر','فروع','فرع','مكاتب','مكتب','المعهد','في','من','عن','كل','جميع']);
+  'عنوان','عناوين','موقع','مواقع','مكان','اماكن','مقر','مقرات','المقار','الرئيسيه','رئيسيه','مراكز','مركز','محافظه','محافظة','خارج','القاهره','القاهرة','فروع','فرع','مكاتب','مكتب','المعهد','في','من','عن','كل','جميع']);
 export function locationReply(question,ar,resolve){
   const normalized=normalizeLocationText(question);
   const terms=normalized.split(/\s+/u).filter(x=>x.length>1&&!locationStopWords.has(x));

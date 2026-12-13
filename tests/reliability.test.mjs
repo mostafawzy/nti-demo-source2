@@ -1463,11 +1463,12 @@ test('Arabic scholarship discovery preserves audience and funded filters',()=>{
  }
 });
 
-test('general practical how-to questions can use the general explanation operation',async()=>{
- const {data,trace}=await ask({question:'طريقة عمل المسقعة'},{plans:plan('explain_concept',{conversation:'لتحضير المسقعة، قطّع الباذنجان واقليه أو اشوه ثم أضف صلصة الطماطم والفلفل.'})});
- assert.equal(trace.actions[0].tool,'explain_concept');
- assert.match(data.answer,/الباذنجان/);
- assert.equal(data.disposition,'general_explanation');
+test('unrelated practical how-to questions are redirected warmly without answering them',async()=>{
+ const {data,trace}=await ask({question:'طريقة عمل المسقعة'},{plans:plan('out_of_scope',{conversation:'يا سلام على المسقعة! أنا NTI Assistant، متخصص في معلومات المعهد. للوصفة نفسها الأفضل ترجع لمصدر متخصص في الطبخ.'})});
+ assert.equal(trace.actions[0].tool,'out_of_scope');
+ assert.match(data.answer,/NTI Assistant/);
+ assert.doesNotMatch(data.answer,/الباذنجان|صلصة الطماطم/);
+ assert.equal(data.disposition,'out_of_scope');
 });
 
 test('location matching uses branch identity and city, never road-name fragments',()=>{
@@ -1479,4 +1480,24 @@ test('location matching uses branch identity and city, never road-name fragments
  const qena=locationReply('مقر قنا',true,url=>url);
  assert.equal(qena.completeness.returned,1);
  assert.match(qena.answer,/جامعة جنوب الوادي/);
+});
+
+test('location directory distinguishes main premises from Creativa and resolves a named governorate',()=>{
+ const all=locationReply('مقرات المعهد',true,url=>url);
+ assert.equal(all.completeness.returned,17);
+ assert.match(all.answer,/مقار المعهد الرئيسية \(3\)/);
+ assert.match(all.answer,/مراكز إبداع مصر الرقمية \(Creativa\) \(14\)/);
+ const monufia=locationReply('مقرات المعهد في المنوفية',true,url=>url);
+ assert.equal(monufia.completeness.returned,1);
+ assert.match(monufia.answer,/NTI Monufia/);
+ assert.match(monufia.answer,/شبين الكوم/);
+ const nearest=locationReply('فين أقرب مقر للمعهد ليا؟',true,url=>url);
+ assert.equal(nearest.disposition,'clarification_required');
+ assert.match(nearest.answer,/أنهي محافظة أو منطقة/);
+});
+
+test('farewell meaning is not stripped as a greeting prefix',()=>{
+ const {splitGreeting}=await import('../src/chat/baseline/preview-turn.mjs');
+ assert.deepEqual(splitGreeting('باي باي'),{question:'باي باي',greeted:false});
+ assert.deepEqual(splitGreeting('صباح الخير عايز اقدم AI'),{question:'عايز اقدم AI',greeted:true});
 });
