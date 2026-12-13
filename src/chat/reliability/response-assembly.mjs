@@ -38,3 +38,53 @@ export function safeSources(rows,origin,routes,resolveSource){
   }
   return out;
 }
+
+// Own the final response boundary: presentation, compatibility state and source
+// filtering are assembled once after all operations have completed.
+export function assembleResponse({
+  reply,lang,question,greeted=false,active=[],resetHistory=false,state,
+  audienceFilter,pending,nextTopic,path,trace,origin,routes,resolveSource,presentReply,
+  conversationTurns:makeTurns,entity:findEntity
+}){
+  const disposition=reply.disposition??(reply.refused?'insufficient_evidence':'supported');
+  const response=presentReply(reply,lang==='ar',greeted);
+  const listedTracks=trackIdsFromList(response);
+  const listedPrograms=programIdsFromList(response);
+  const choices=unique([
+    ...(Array.isArray(response.choices)
+      ?response.choices.flatMap(choice=>findEntity(choice.id)?[findEntity(choice.id).id]:[])
+      :[]),
+    ...listedTracks
+  ]).slice(0,40);
+  const ids=unique([
+    ...active.map(item=>item.id),
+    ...(findEntity(response.selection)?[response.selection]:[]),
+    ...listedTracks
+  ]).slice(0,40);
+  const programIds=listedPrograms.length
+    ?listedPrograms
+    :(resetHistory?[]:state?.programIds??[]);
+  const stateOut=response.historyBoundary?null:{
+    ...audienceFilter,ids,choices,programIds,pending,topic:nextTopic,
+    turns:makeTurns([
+      ...(resetHistory?[]:state?.turns??[]),
+      {user:question,assistant:response.answer}
+    ])
+  };
+  const responseMode=response.response_mode??(
+    response.historyBoundary||path==='social'?'conversation':
+    disposition==='clarification_required'||path==='clarify'?'clarification':
+    trace.actions.some(action=>action.tool==='explain_concept')?'general':
+    response.completeness?.complete?'complete':
+    path==='track_field'?'summary':
+    path==='semantic'?'grounded':'direct'
+  );
+  return {
+    disposition,
+    body:{
+      ...response,response_mode:responseMode,disposition,state:stateOut,
+      sources:safeSources(response.sources??[],origin,routes,resolveSource)
+    }
+  };
+}
+
