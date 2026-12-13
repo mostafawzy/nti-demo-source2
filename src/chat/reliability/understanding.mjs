@@ -191,9 +191,20 @@ export function discoveryMessages(input,state){
 }
 
 export function discoveryPlan(raw,input){
-  if(!raw||!['students','graduates'].includes(raw.audience)||typeof raw.funded!=='boolean'||
-    typeof raw.followUp!=='boolean'||raw.topic!=null&&(typeof raw.topic!=='string'||raw.topic.length>90)||
+  if(!raw||typeof raw.funded!=='boolean'||typeof raw.followUp!=='boolean||
+    raw.topic!=null&&(typeof raw.topic!=='string'||raw.topic.length>90)||
     Object.keys(raw).some(k=>!['audience','funded','followUp','topic'].includes(k)))return null;
+  const text=normalizeDiscoveryText(input);
+  const audience=['students','graduates'].includes(raw.audience)?raw.audience:
+    /(?:graduates?|alumni|degree holders|الخريجين|خريجين|الخريجات|خريجات)/u.test(text)?'graduates':
+    /(?:students?|undergraduates?|الطلبه|الطلاب|الطالبات|طلبه|طلاب|طالبات)/u.test(text)?'students':null;
+  if(!audience)return null;
+  const funded=raw.funded||/(?:scholarships?|grants?|funded|free training|المنح|منحه|منحة|مموله|ممول|مجاني|مجانيه|مجانية)/u.test(text);
   return {topicChange:!raw.followUp,actions:[{tool:'get_eligibility',query:redact(input),ids:[],scope:'all',
-    audience:raw.audience,topic:bounded(raw.topic,90),funded:raw.funded,followUp:raw.followUp}]};
+    audience,topic:bounded(raw.topic,90),funded,followUp:raw.followUp}]};
+}
+function normalizeDiscoveryText(value){
+ return String(value??'').normalize('NFKC').toLowerCase()
+  .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+  .replace(/[\\u064b-\\u065f]/gu,'').replace(/[^\\p{L}\\p{N}]+/gu,' ').trim();
 }
