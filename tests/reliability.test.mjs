@@ -1415,6 +1415,21 @@ test('State v2 accepts validated active entities, result filters and pending opt
  assert.equal(state.topic,'Odoo');
 });
 
+test('request traces include bounded state and source versions without raw question text',async()=>{
+ const question='private trace fixture phrase';
+ const {trace,data,status}=await ask({question,state:{v:2,active:{programs:[],tracks:[]},
+  result_set:{operation:null,filters:{},programs:[],query:'',count:0},pending_state:{action:null,missing:[],options:[]},
+  profile:{},turns:[]}});
+ assert.equal(status,200);
+ assert.equal(trace.pipeline,VERSION);
+ assert.equal(trace.state.version,2);
+ assert.equal(trace.state.turns,0);
+ assert.equal(trace.state.offeredChoices,0);
+ assert.equal(trace.dataVersions.locations,'dfe30ee67b23d9bbc712a2da96a18627cf158c66');
+ assert.equal(JSON.stringify(trace).includes(question),false);
+ assert.equal(data.state.v,2);
+});
+
 test('Arabic farewells are handled as social turns',()=>{
  for(const q of ['مع السلامة','سلام','في أمان الله','إلى اللقاء','باي','goodbye','see you later']){
   const reply=socialReply(q);
