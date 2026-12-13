@@ -1339,8 +1339,8 @@ test('structured location lookup bypasses truncated retrieval and graduate facul
 });
 
 test('general educational questions receive a direct answer without NTI retrieval',async()=>{
- const answer='Air molecules scatter shorter blue wavelengths of sunlight more strongly than longer wavelengths.';
- const {data,trace,q}=await ask({question:'Why is the sky blue?'},{
+ const answer='The Moon\'s gravity pulls on Earth\'s oceans, creating tidal bulges; the Sun also contributes.';
+ const {data,trace,q}=await ask({question:'Why do tides occur?'},{
    plans:{topicChange:true,actions:[{tool:'explain_concept',ids:[],query:'',conversation:answer}]},
    bindings:{}
  });
