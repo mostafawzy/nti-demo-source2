@@ -289,6 +289,7 @@
     status.textContent = 'Waiting for reply…';
     render();
     scrollToTurn();
+    let failureMessage = '';
     try {
       const response = await fetch('/api/ask', {
         method: 'POST',
@@ -296,7 +297,11 @@
         headers: {'Content-Type': 'application/json', Accept: 'text/event-stream'},
         body: JSON.stringify({question, selection: choice ?? selection, browseTracks, ...(conversationState ? {state:conversationState} : {recentUserTurns}), ...(control?{control}:{})})
       });
-      if (!response.ok) throw new Error('Request failed');
+      if (!response.ok) {
+        const failure = await response.json().catch(() => null);
+        failureMessage = typeof failure?.error === 'string' ? failure.error : '';
+        throw new Error('Request failed');
+      }
       if (response.headers.get('Content-Type')?.includes('text/event-stream')) {
         status.textContent = 'Streaming reply…';
         replySelection = await readStream(response, turn);
@@ -312,7 +317,7 @@
       turn.trackList = undefined;
       turn.answer = request.signal.aborted
         ? (turn.answer ? turn.answer + '\nReply stopped.' : 'Reply stopped.')
-        : 'Ask NTI could not complete the reply. Please try again.';
+        : failureMessage || 'Ask NTI could not complete the reply. Please try again.';
     } finally {
       if (active === request) {
         selection = replySelection;
