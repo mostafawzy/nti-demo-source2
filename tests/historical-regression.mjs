@@ -8,6 +8,7 @@ import {catalogProgramIds} from '../src/chat/catalog-search.mjs';
 import {entity,tracks} from '../src/chat/semantic/entities.mjs';
 import {corpus} from '../src/chat/baseline/cloudflare.mjs';
 import {Retriever} from '../src/chat/baseline/retrieval.mjs';
+import {routes as siteRoutes} from '../src/site.mjs';
 
 const dataset=JSON.parse(readFileSync(new URL('./fixtures/historical-questions.json',import.meta.url),'utf8'));
 assert.equal(dataset.length,91);
@@ -16,7 +17,7 @@ const raw=gunzipSync(readFileSync(new URL('../integration/seed/corpus.json.gz',i
 const {payloads}=await corpus({get:async()=>raw});
 const retrieval=new Retriever({payloads});
 const env={AI:{run(){}},NTI_INDEX:{query(){}},NTI_CORPUS:{get:async()=>raw}};
-const host='https://rag-performance-refactor.nti-demo-source2.pages.dev';
+const host='https://www.nti.sci.eg';
 const planFor={
  vendor:'search_catalog', funding:'get_funding', fees_summer:'get_funding', fees_diploma:'get_funding', accounts:'account_links',
  status:'get_registration_status',status_hire:'get_registration_status',status_summer:'get_registration_status',
