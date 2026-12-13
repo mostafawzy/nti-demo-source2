@@ -63,7 +63,7 @@ export function selectEvidence(hits,targets,budget=LIMITS.contextBytes,{diversit
       sourceUrl:url,url:official(track?.url??url),inline_title:track?.title,trackId:track?.id??null,
       programId:track?.program.id??hit.initiative_id??null,entityType:track?'track':evidenceEntityKind(hit),
       factType:String(hit.section_type??hit.record_type??'knowledge').slice(0,90),
-      locationEvidence:hit.metadata?.location_evidence===true||hit.location_evidence===true||hit.section_type==='address',
+      locationEvidence:hit.metadata?.location_evidence===true||hit.location_evidence===true||hit.section_type==='address'||url.split('#')[0]==='https://www.nti.sci.eg/contact_us.html',
       locationDirectory:/Tracks by Governorate|مسارات حسب المحافظة/iu.test(String(hit.text??'')),
       observedAt:typeof hit.scraped_at==='string'&&Number.isFinite(Date.parse(hit.scraped_at))?hit.scraped_at:null,
       validThrough:null,verification:'official_snapshot'};
