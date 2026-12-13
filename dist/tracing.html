@@ -15,13 +15,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;ba
 <main>
 <header><div><h1>NTI Assistant · Tracing</h1><p class="muted">الأسئلة والإجابات ومراحل الفهم والاسترجاع والـchunks.</p></div><button id="refresh">تحديث</button></header>
 <section class="panel"><label>Access token <input id="token" type="password" autocomplete="off" placeholder="NTI_TRACE_TOKEN"></label> <button id="load">عرض البيانات</button> <span id="status" class="muted"></span></section>
-<nav class="row"><button data-kind="traces">المحادثات والـtraces</button><button data-kind="feedback">التقييمات والملاحظات</button></nav>
+<nav class="row"><button data-kind="traces">المحادثات والـtraces</button><button data-kind="feedback">التقييمات والملاحظات</button><button id="more" hidden>تحميل المزيد</button></nav>
 <section class="panel"><label>بحث في السؤال أو Request ID أو المصدر <input id="filter" type="search" placeholder="اكتب كلمة للبحث"></label></section>
 <section id="results"></section>
 </main>
 <script>
 const token=document.getElementById('token'),status=document.getElementById('status'),results=document.getElementById('results'),filter=document.getElementById('filter');
-let kind='traces',records=[];
+let kind='traces',records=[],cursor=null;
 function render(){
   results.replaceChildren();
   const term=filter.value.trim().toLowerCase();
@@ -35,18 +35,21 @@ function render(){
     card.append(title,meta,pre);results.append(card);
   }
 }
-async function load(){
+async function load(append=false){
+  if(!append){records=[];cursor=null;}
   status.textContent='جاري التحميل…';
   try{
-    const response=await fetch('/api/admin/'+kind,{headers:{Authorization:'Bearer '+token.value}});
+    const query=cursor?'?cursor='+encodeURIComponent(cursor):'';
+    const response=await fetch('/api/admin/'+kind+query,{headers:{Authorization:'Bearer '+token.value}});
     if(!response.ok)throw Error(response.status===401?'رمز الدخول غير صحيح أو غير مصرح.':'تعذر تحميل البيانات ('+response.status+').');
-    const data=await response.json();records=data.records||[];
-    status.textContent=records.length+' سجل';render();
+    const data=await response.json();records.push(...(data.records||[]));cursor=data.cursor||null;
+    status.textContent=records.length+' سجل'+(cursor?' · توجد سجلات أخرى':'');document.getElementById('more').hidden=!cursor;render();
   }catch(error){status.textContent=error.message;}
 }
-document.getElementById('load').onclick=load;
-document.getElementById('refresh').onclick=load;
+document.getElementById('load').onclick=()=>load(false);
+document.getElementById('refresh').onclick=()=>load(false);
+document.getElementById('more').onclick=()=>load(true);
 filter.oninput=render;
-document.querySelectorAll('[data-kind]').forEach(button=>button.onclick=()=>{kind=button.dataset.kind;load();});
+document.querySelectorAll('[data-kind]').forEach(button=>button.onclick=()=>{kind=button.dataset.kind;load(false);});
 </script>
 </html>
