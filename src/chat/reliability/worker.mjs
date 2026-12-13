@@ -232,7 +232,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     const route=analyzeQuestion(q);
     const {programs:knownPrograms,named:namedTracks}=route;
-    if(!state.pending&&!state.audience&&!route.compound&&!route.status&&!route.applicant&&
+    if(!state.pending&&!state.audience&&!state.turns.length&&!route.compound&&!route.status&&!route.applicant&&
        !knownPrograms.length&&!namedTracks.length&&isCatalogBrowse(q)){
       path='list_programs';
       return finish(listCatalog([],ar,resolve),lang,input,turn.greeted);
