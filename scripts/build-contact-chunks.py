@@ -66,7 +66,7 @@ def main():
             if point_id in seen:
                 raise ValueError("Duplicate branch heading: " + branch)
             seen.add(point_id)
-            text = f"Branch: {branch}\\nPublished address: {address}"
+            text = f"Branch: {branch}\nPublished address: {address}"
             row = {
                 "point_id": point_id,
                 "chunk_id": "contact-us:" + digest,
@@ -75,10 +75,10 @@ def main():
                 "source_url": SOURCE_URL,
                 "record_type": "location",
                 "section_type": "address",
-                "language": "ar" if re.search(r"[\\u0600-\\u06ff]", text) else "en",
+                "language": "ar" if re.search(r"[\u0600-\u06ff]", text) else "en",
                 "metadata": {"location_evidence": True}
             }
-            f.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\\n")
+            f.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
     print(f"Extracted {len(seen)} address chunks from {SOURCE_URL}")
 
 if __name__ == "__main__":
