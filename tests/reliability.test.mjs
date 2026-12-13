@@ -964,7 +964,7 @@ test('evidence generation defaults to concise answers without suppressing reques
 });
 
 test('apply intent resolves a subject through the training catalog, not the facilities index',async()=>{
- for(const question of ['عايز اقدم security','عايز اقدم AI','I want to apply for security']){
+ for(const question of ['عايز اقدم security','أنا عايز أقدم على تراك security','عايز اقدم AI','I want to apply for security']){
    const {data,trace}=await ask({question},{bindings:{}});
    assert.equal(trace.actions[0].tool,'get_application_steps',question);
    assert.ok(data.trackList||data.choices?.length,JSON.stringify(data).slice(0,500));
