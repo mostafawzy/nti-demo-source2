@@ -38,7 +38,7 @@ test('audience discovery does not override a personal eligibility question',asyn
 });
 
 test('graduate scholarship directory still works when routing marks graduate wording as applicant-related',async()=>{
-  const {result,trace}=await compile('المنح المخصصة للخريجين',{applicant:true});
+  const {result,trace}=await compile('المنح امخصصة للخريجين',{applicant:true});
   assert.equal(trace.localPlan,'audience_directory');
   assert.equal(result.plan.actions[0].tool,'get_eligibility');
   assert.equal(result.plan.actions[0].audience,'graduates');

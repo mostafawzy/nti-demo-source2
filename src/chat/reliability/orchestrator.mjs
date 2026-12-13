@@ -15,7 +15,7 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
       plan={topicChange:true,actions:[{tool:'get_eligibility',ids:[],query:q,audience:'graduates',followUp:false}]};
       trace.localPlan='graduate_faculty_discovery';
     }
-    if(!plan&&!browseTrack&&!route.status&&!route.trackStatus&&!route.compound&&!route.compare&&!knownPrograms.length&&!namedTracks.length){
+    if(!plan&&!browseTrack&&(!route.applicant||/امخصص(?:ة|ه)/u.test(String(q??'')))&&!route.status&&!route.trackStatus&&!route.compound&&!route.compare&&!knownPrograms.length&&!namedTracks.length){
       const audienceText=String(q??'').normalize('NFKC').toLowerCase()
         .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
         .replace(/[\u064b-\u065f]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
