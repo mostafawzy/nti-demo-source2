@@ -4,6 +4,7 @@ import {catalogSubjectReply,catalogProgramIds,catalogScope,isCatalogBrowse} from
 import {entity,tracks as directory} from '../semantic/entities.mjs';
 import {discoveryMessages,discoveryPlan,plannerMessages,selectEntities,validateUnderstanding,literalTracks} from './understanding.mjs';
 import {isProgram,isTrack,shortTrack,matchingPrograms} from './facts.mjs';
+import {applicantEligibility} from '../track-eligibility.mjs';
 
 const MAX_ACTIONS=3;
 const normalization=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f]/gu,'')
@@ -134,6 +135,11 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
     let plan=direct?{topicChange:!previousTracks.some(t=>t.id===target?.id),actions:[
       {tool:field==='curriculum'||field==='prerequisites'&&!missingTechnical?'get_track_details':'get_eligibility',ids:[target.id],
         query:missingTechnical?'Who may apply for '+shortTrack(target)+'? Summarize the published applicant audience only.':q,followUp:!namedTracks.length}]}:null;
+    const applicant=applicantEligibility(q);
+    if(!plan&&applicant?.type==='graduate'&&applicant.faculty&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.compound){
+      plan={topicChange:true,actions:[{tool:'get_eligibility',ids:[],query:q,audience:'graduates',followUp:false}]};
+      trace.localPlan='graduate_faculty_discovery';
+    }
     if(!plan&&route.applicationIntent&&!route.applicant&&!route.status&&!route.compound){
       plan={topicChange:true,actions:[{tool:'get_application_steps',ids:[],query:q,topic:applicationTopic(q)}]};
       trace.localPlan='application_intent';
@@ -177,7 +183,8 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
       }
       const programs=[...new Set(targets.map(e=>e.program??e))].filter(isProgram);
       const filtered=action.tool==='search_catalog'&&!!(action.audience||action.funded);
-      const scope=filtered?matchingPrograms(programs,action):programs;
+      const audienceEligibility=action.tool==='get_eligibility'&&!!(action.audience||action.funded);
+      const scope=filtered||audienceEligibility?matchingPrograms(programs,action):programs;
       return {action,independent,offered,targets,scope,filtered};
     });
     return {plan,steps};
