@@ -43,7 +43,7 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
         'مستندات العميل: '+(docs.customer??[]).join('؛ ')+'.',
         'مستندات الضامن: '+(docs.guarantor??[]).join('؛ ')+'.',
         'راجع صفحة المبادرة للتفاصيل والتسجيل؛ المعلومات دي لا تؤكد إن باب التقديم مفتوح حاليًا.'
-      ].join('\\n\\n'):[
+      ].join('\n\n'):[
         'ProGIG is a laptop-purchase financing initiative offered through cooperation between NTI and Nasser Social Bank. It is interest-bearing financing, not a free scholarship.',
         'Eligible beneficiaries: '+row.beneficiaries.en+'.',
         'Maximum financing: EGP '+money+'. Annual rate: '+row.annualRatePercent+'%. Term: '+row.durationMonths+' months. Administrative-fee discount: '+row.adminFeeDiscountPercent+'%.',
@@ -52,7 +52,7 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
         'Customer documents: '+(docs.customer??[]).join('; ')+'.',
         'Guarantor documents: '+(docs.guarantor??[]).join('; ')+'.',
         'Check the initiative page for details and registration; this does not confirm that applications are currently open.'
-      ].join('\\n\\n');
+      ].join('\n\n');
       return {tool:'get_funding',reply:{answer,sources:[{title:row.name,url:resolve(row.url)}],
         refused:false,selection:'',disposition:'supported'},factIds:[row.id+':financing']};
     }
