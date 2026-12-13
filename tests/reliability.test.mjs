@@ -413,7 +413,7 @@ test('applying to a named program returns its application page without asking th
  for(const question of ['عايز أقدم HireReady','I want to apply to HireReady']){
   const {data,trace}=await ask({question},{bindings:{}});
   assert.notEqual(data.disposition,'clarification_required',question);
-  assert.equal(data.choices.length,0,question);
+  assert.equal((data.choices??[]).length,0,question);
   assert.ok(data.sources.some(source=>source.url.includes('/dey/')),JSON.stringify(data.sources));
   assert.doesNotMatch(data.answer,/Which do you mean: HireReady|تقصد أنهي اختيار: HireReady/u);
   assert.equal(trace.calls.understanding,0);
