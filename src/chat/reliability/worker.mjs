@@ -504,8 +504,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           const requirements=eligibility(eligible,ar,{applicant,audience:'graduates',funded});
           if(requirements){
             const note=textFor(ar,
-              'مهم: دي شروط على مستوى البرنامج فقط، ومش تأكيد إن كلية التجارة مقبولة في كل تراك. بعض المسارات ممكن تحدد كليات أو تخصصات بعينها؛ لذلك مش هاعرضها كمسارات مناسبة إلا لو شروط التراك المنشورة بتدعم ده صراحة. اختار تراك محدد لو عايز أراجع شروطه.',
-              'Important: these are programme-level graduate criteria, not confirmation that Commerce is accepted for every track. Individual tracks may specify faculties or disciplines, so I will not label a track as suitable unless its published requirements explicitly support that. Name a track if you want its requirements checked.');
+              'مهم: دي شروط على مستوى البرنامج فقط، ومش تأكيد إن كليتك مقبولة في كل تراك. بعض المسارات ممكن تحدد كليات أو تخصصات بعينها؛ لذلك مش هاعرضها كمسارات مناسبة إلا لو شروط التراك المنشورة بتدعم ده صراحة. اختار تراك محدد لو عايز أراجع شروطه.',
+              'Important: these are programme-level graduate criteria, not confirmation that your faculty is accepted for every track. Individual tracks may specify faculties or disciplines, so I will not label a track as suitable unless its published requirements explicitly support that. Name a track if you want its requirements checked.');
             reply={...requirements,answer:requirements.answer+'\n\n'+note};
           }else reply=requirements;
         }else reply=eligibility(targets,ar,{applicant,audience,funded});
