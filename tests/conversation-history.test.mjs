@@ -10,6 +10,7 @@ const odooTracks=tracks.filter(t=>/odoo/i.test(t.title));
 test('catalog tracks remain available to Arabic curriculum follow-ups',async()=>{
   assert.ok(odooTracks.length>=2,'fixture must contain both Odoo tracks');
   const env={AI:{run(){} }};
+  const records=[];
   const model=async(_ai,_name,messages)=>{
     assert.match(messages[0].content,/You plan NTI requests/);
     return {payload:{topicChange:true,actions:[{
@@ -19,7 +20,7 @@ test('catalog tracks remain available to Arabic curriculum follow-ups',async()=>
   const first=await reliabilityAsk(new Request(host+'/api/ask',{
     method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify({question:'Odoo'})
-  }),env,siteRoutes, {model,log:()=>{}});
+  }),env,siteRoutes, {model,log:record=>records.push(record)});
   const firstBody=await first.json();
   assert.equal(first.status,200,JSON.stringify(firstBody));
   assert.ok(firstBody.trackList?.groups?.length>=2,'Odoo discovery should return both program groups');
@@ -29,7 +30,7 @@ test('catalog tracks remain available to Arabic curriculum follow-ups',async()=>
   const second=await reliabilityAsk(new Request(host+'/api/ask',{
     method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify({question:'ايه المحتوى؟',state:firstBody.state})
-  }),env,siteRoutes, {model:async()=>{throw new Error('contextual curriculum follow-up should not need planner');},log:()=>{}});
+  }),env,siteRoutes, {model:async()=>{throw new Error('contextual curriculum follow-up should not need planner');},log:record=>records.push(record)});
   const secondBody=await second.json();
   assert.equal(second.status,200);
   assert.equal(secondBody.disposition,'supported');
@@ -37,4 +38,5 @@ test('catalog tracks remain available to Arabic curriculum follow-ups',async()=>
   assert.match(secondBody.answer,/Python Development/i,'HireReady curriculum should come from its own track evidence');
   assert.match(secondBody.answer,/Communication & Presentation Skills/i,'ERP Functional curriculum should include its soft-skills section');
   assert.ok(secondBody.sources.length>=2,'each contextual track should retain its official source');
+  assert.equal(records.at(-1)?.path,'track_field','curriculum follow-up should resolve from compact saved state');
 });
