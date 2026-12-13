@@ -4,7 +4,7 @@ import {tokens,makeCorpus} from '../../src/chat/providers/cloud-retrieval.mjs';
 const [basePath,locationPath,output]=process.argv.slice(2);
 if(!output)throw Error('Usage: node append-location-chunks.mjs base-corpus.json location-chunks.jsonl output-corpus.json');
 const docs=JSON.parse(readFileSync(basePath,'utf8'));
-const rows=readFileSync(locationPath,'utf8').trim().split('\\n').filter(Boolean).map(line=>JSON.parse(line));
+const rows=readFileSync(locationPath,'utf8').trim().split('\n').filter(Boolean).map(line=>JSON.parse(line));
 const additions=rows.map(row=>{
   const url=new URL(row.source_url);
   if(url.protocol!=='https:'||!['www.nti.sci.eg','nti.sci.eg'].includes(url.hostname)||
@@ -19,5 +19,5 @@ const additions=rows.map(row=>{
 });
 const combined=[...docs,...additions];
 if(makeCorpus(combined).byId.size!==combined.length)throw Error('Duplicate corpus IDs');
-writeFileSync(output,JSON.stringify(combined)+'\\n');
+writeFileSync(output,JSON.stringify(combined)+'\n');
 console.log('Appended '+additions.length+' Contact Us address chunks; total KV rows: '+combined.length);
