@@ -1185,7 +1185,7 @@ test('a subject, funding and audience constrain the same catalog search across t
 });
 
 
-test('location retrieval and graduate faculty discovery receive a broad, evidence-scoped search',async()=>{
+test('location retrieval expands recall and graduate faculty discovery uses published programme rules',async()=>{
  const locationOptions=[];
  const location=await ask({question:'مقر المعهد في العاصمة الجديدة'},{
    rr:{payloads:[],retrieve:async(query,options)=>{locationOptions.push(options);return result([]);}}
@@ -1195,15 +1195,16 @@ test('location retrieval and graduate faculty discovery receive a broad, evidenc
  assert.equal(locationOptions[1].top_k,24);
  assert.equal(locationOptions[1].mode,'sparse');
 
- let facultyOptions;
- const faculty=await ask({question:'أنا خريج آداب، إيه المسارات المناسبة ليا؟'},{
-   rr:{payloads:[],retrieve:async(query,options)=>{facultyOptions=options;return result([]);}}
- });
+ const faculty=await ask({question:'أنا خريج آداب، إيه المسارات المناسبة ليا؟'});
  assert.equal(faculty.trace.localPlan,'graduate_faculty_discovery');
  assert.equal(faculty.trace.actions[0]?.tool,'get_eligibility');
- assert.ok(faculty.trace.actions[0]?.programScope?.length>0);
- assert.equal(facultyOptions.top_k,18);
- assert.equal(faculty.data.refused,true);
+ assert.equal(faculty.data.refused,false);
+ assert.match(faculty.data.answer,/Creativa/);
+ assert.match(faculty.data.answer,/HireReady/);
+ assert.match(faculty.data.answer,/10/);
+ assert.match(faculty.data.answer,/5/);
+ assert.match(faculty.data.answer,/كلية بعينها/);
+ assert.ok(faculty.data.trackList?.groups?.length>0);
 });
 
 test('short Egyptian greeting, farewell and identity messages are handled directly',async()=>{
