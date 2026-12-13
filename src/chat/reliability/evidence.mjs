@@ -143,6 +143,16 @@ function clauses(s){
 
 // Include each official landing page even if a generic rewrite retrieved
 // adjacent courses or procedural FAQs ahead of the program overview.
+function nearDuplicate(a,b){
+  const left=significant(a),right=significant(b);
+  if(Math.min(left.size,right.size)<5)return false;
+  const shared=[...left].filter(token=>right.has(token)).length;
+  const union=new Set([...left,...right]).size;
+  if(!union||shared/union<.84)return false;
+  const aNumbers=numeric(a).sort(),bNumbers=numeric(b).sort();
+  return !(aNumbers.length||bNumbers.length)||aNumbers.join('|')===bNumbers.join('|');
+}
+
 export function programOverviewHits(rows,program){
   const canonical=u=>official(u)?.split('#')[0].replace(/\/$/u,'');
   const url=canonical(program?.overview);
@@ -158,7 +168,7 @@ export function packEvidence(rows,{query,tool,targets=[],budget:limits=budgets(q
   const compare=tool==='compare_tracks';
   const service=tool==='find_official_service'||tool==='related_service';
   const requested=significant(query), focus=compare?intentTerms.comparison:service?intentTerms.service:new Set();
-  const buckets=new Map(),indexed=new Map();
+  const buckets=new Map(),indexed=new Map(),acceptedPassages=[];
   for(const [rowIndex,r] of rows.entries()){
     if(!r.text||!r.url)continue;
     const group=compare?(r.trackId??r.programId??r.url):r.url;
@@ -175,7 +185,8 @@ export function packEvidence(rows,{query,tool,targets=[],budget:limits=budgets(q
       const score=2*match+Math.min(extra,6)*.52+boost+1/(rowIndex+1)-lineIndex*.004;
       const key=(compare?group:'')+' '+compact(text);
       if(indexed.has(key))continue;
-      indexed.set(key,true);buckets.get(group).push({...r,text,score});
+      if(acceptedPassages.some(item=>(!compare||item.group===group)&&nearDuplicate(item.text,text)))continue;
+      indexed.set(key,true);acceptedPassages.push({group,text});buckets.get(group).push({...r,text,score});
     }
   }
   const ranked=[...buckets.values()].filter(x=>x.length).map(x=>x.sort((a,b)=>b.score-a.score));
