@@ -14,9 +14,8 @@ const dataset=JSON.parse(readFileSync(new URL('./fixtures/historical-questions.j
 assert.equal(dataset.length,91);
 assert.equal(new Set(dataset.map(x=>x.question)).size,91);
 const raw=gunzipSync(readFileSync(new URL('../integration/seed/corpus.json.gz',import.meta.url))).toString('utf8');
-const baseCorpus=await corpus({get:async()=>raw});
 const locationChunks=JSON.parse(readFileSync(new URL('./fixtures/location-chunks.json',import.meta.url),'utf8'));
-const {payloads}=await corpus({get:async()=>JSON.stringify([...baseCorpus.payloads,...locationChunks])});
+const {payloads}=await corpus({get:async()=>JSON.stringify([...JSON.parse(raw),...locationChunks])});
 const retrieval=new Retriever({payloads});
 const env={AI:{run(){}},NTI_INDEX:{query(){}},NTI_CORPUS:{get:async()=>raw}};
 const host='https://www.nti.sci.eg';
