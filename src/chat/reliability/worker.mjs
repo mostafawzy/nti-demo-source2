@@ -73,7 +73,7 @@ async function readBody(request){
 function applicationDirectory(ar,resolve){
   const list=listCatalog([],ar,resolve);
   return {...list,answer:textFor(ar,'اختار البرنامج اللي يناسبك عشان تشوف صفحة التقديم وشروطه.','Choose a program to see its application information and requirements.'),
-    sources:programList.map(p=>({title:label(p),url:official(p.registration??p.overview??p.catalog)}))};
+    sources:programList.map(p=>({title:label(p),url:resolve(p.registration??p.overview??p.catalog)}))};
 }
 // Expose application information from the same verified catalog records as
 // the popup links. Never infer enrollment status from a listing.
@@ -86,7 +86,7 @@ function applicationReply(matches,ar,resolve){
   }
   const t=matches[0],p=t.program;
   return {answer:shortTrack(t)+' · '+label(p)+'\n'+textFor(ar,'راجع شروط المسار، وبعدها ادخل على صفحة البرنامج للتقديم.','Check the track requirements, then use the program page to apply.'),
-    sources:[{title:shortTrack(t),url:resolve(t.url)},{title:label(p),url:official(p.registration??p.overview??p.catalog)}],
+    sources:[{title:shortTrack(t),url:resolve(t.url)},{title:label(p),url:resolve(p.registration??p.overview??p.catalog)}],
     selection:t.id,refused:false};
 }
 function isTrackTitle(input,t){
@@ -462,7 +462,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           reply=clarification(ar,scope);
         }else if(scope.length===1){
           const p=scope[0], portal=portalList[p.portal];
-          const sources=[{title:label(p),url:official(p.registration??p.overview??p.catalog)}];
+          const sources=[{title:label(p),url:resolve(p.registration??p.overview??p.catalog)}];
           const guide=official(portal?.help);
           if(guide)sources.push({title:textFor(ar,'مساعدة التقديم','Application help'),url:guide});
           reply={answer:textFor(ar,'ابدأ من صفحة '+label(p)+' الرسمية وشوف شروط المسار وطريقة التقديم.',
