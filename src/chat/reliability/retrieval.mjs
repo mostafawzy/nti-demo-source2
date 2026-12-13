@@ -57,7 +57,7 @@ export function requestRetrieval(trace){
       // Always consider address chunks from the already-indexed official contact page.
       // This is source-backed candidate discovery, not a stored answer or a new corpus entry.
       const contactDirectory=tool==='find_location'?(r.payloads??[]).filter(hit=>
-        official(hit.url)?.split('#')[0]==='https://www.nti.sci.eg/contact_us.html'&&hit.section_type==='address'):[];
+        official(hit.url)?.split('#')[0]==='https://www.nti.sci.eg/contact_us.html'):[];
       let candidates=[...new Map([...contactDirectory,...overview,...conceptScope(rr.hits??[]),...locationHits].map(h=>[h.chunk_id??h.id,h])).values()];
       let scopedEvidence=selectEvidence(candidates,scope,budget.contextBytes,{limits:budget,diversity:tool==='find_official_service'});
       if((!scopedEvidence.length||tool==='search_catalog'&&!rankCatalogEvidence(candidates,topic,scope).length)&&retrievalQuery!==q){
