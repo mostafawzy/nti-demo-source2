@@ -26,13 +26,13 @@ def main():
     rows = json.loads(corpus)
     vectors = args.vectors.read_bytes().splitlines(keepends=True)
     kv_ids = [r["id"] for r in rows]
-    if len(rows) < 1123 or len(set(kv_ids)) != len(rows) or len(vectors) != 1123:
-        raise ValueError("Expected 1,123 distinct matched chunks")
-    for row, line in zip(rows[:1123], vectors, strict=True):
+    if len(rows) < 1123 or len(set(kv_ids)) != len(rows) or len(vectors) != len(rows):
+        raise ValueError("Expected one vector for every unique KV chunk")
+    for row, line in zip(rows, vectors, strict=True):
         vector = json.loads(line)
         if row["id"] != vector["id"] or len(vector["values"]) != 1024:
             raise ValueError("KV/Vectorize ID mismatch or invalid dimension")
-    print(f"Seed pair verified: {len(rows)} KV chunks and 1,123 aligned dense vectors.")
+    print(f"Seed pair verified: {len(rows)} KV chunks and {len(vectors)} aligned dense vectors.")
     if not args.apply:
         return
 
@@ -92,19 +92,24 @@ def main():
 
     count = count_vectors()
     if count == len(vectors):
-        print("Vectorize already contains all 1,123 vectors; skipped re-upload.")
+        print(f"Vectorize already contains all {len(vectors)} vectors; skipped re-upload.")
     elif index_created:
-        for start in range(0, len(vectors), 250):
-            cf(path + "/upsert?unparsable-behavior=error", "POST", b"".join(vectors[start:start + 250]), "application/x-ndjson")
+        upload = vectors
+    elif count == 1123 and len(vectors) > 1123:
+        # Preserve the pinned base vectors and append only newly embedded location chunks.
+        upload = vectors[1123:]
     else:
-        print(f"Waiting on the existing Vectorize index (last count: {count!r}); not re-uploading.")
+        raise RuntimeError(f"Unexpected existing Vectorize count {count!r}; expected 1,123 base vectors or {len(vectors)} total vectors")
+    if count != len(vectors):
+        for start in range(0, len(upload), 250):
+            cf(path + "/upsert?unparsable-behavior=error", "POST", b"".join(upload[start:start + 250]), "application/x-ndjson")
     for _ in range(18):
         count = count_vectors()
         if count == len(vectors):
             break
         time.sleep(5)
     else:
-        raise RuntimeError(f"Expected 1,123 vectors, observed {count!r}; KV was not changed")
+        raise RuntimeError(f"Expected {len(vectors)} vectors, observed {count!r}; KV was not changed")
     for key in verify_filters:
         candidates = (json.loads(line) for line in vectors)
         sample = next((entry for entry in candidates if isinstance(entry.get("metadata", {}).get(key), str) and entry["metadata"][key]), None)
@@ -122,7 +127,7 @@ def main():
     cf(kv_path, "PUT", corpus, "application/octet-stream")
     if hashlib.sha256(cf(kv_path, raw=True)).digest() != hashlib.sha256(corpus).digest():
         raise RuntimeError("Remote KV checksum mismatch")
-    print(f"Cloudflare confirmed {len(rows)} KV chunks, 1,123 vectors and the exact corpus checksum.")
+    print(f"Cloudflare confirmed {len(rows)} KV chunks, {len(vectors)} vectors and the exact corpus checksum.")
 
 if __name__ == "__main__":
     main()
