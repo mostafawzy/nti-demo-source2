@@ -9,7 +9,7 @@ import {applicantEligibility} from '../track-eligibility.mjs';
 import {catalogScope,catalogSubjectReply,isCatalogBrowse} from '../catalog-search.mjs';
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
-import {callModel,conversationTurns,parseState,keyboardCandidate,isCasualFarewell,redact} from './understanding.mjs';
+import {callModel,conversationTurns,parseState,keyboardCandidate,redact} from './understanding.mjs';
 import {browse,eligibility,isTrack,isProgram,label,listCatalog,isLocationQuestion,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison} from './facts.mjs';
 import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits} from './evidence.mjs';
 
@@ -215,11 +215,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     if(!input)return json({error:'Enter a question.'},400);
     if(socialReply(input)){path='greeting';return finish({answer:SOCIAL[lang],historyBoundary:true,sources:[],refused:false,disposition:'social'},lang,input);}
-    if(isCasualFarewell(input)){
-      path='social_farewell';
-      return finish({answer:textFor(ar,'خد راحتك، ولو احتجت حاجة عن المعهد أنا معاك.','Take care! I’m here if you need help with NTI later.'),
-        historyBoundary:true,sources:[],refused:false,disposition:'social'},lang,input);
-    }
     const turn=splitGreeting(input);
     let q=safeMessage(turn.question);
     const decoded=keyboardCandidate(q);

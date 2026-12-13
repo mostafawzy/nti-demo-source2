@@ -35,18 +35,6 @@ export function keyboardCandidate(raw){
   return /^[a-z]+(?: [a-z]+)?$/u.test(output)?output:'';
 }
 
-// Closed-world courtesy category, not a statement about NTI. Do not
-// short-circuit questions, application/account actions, or training requests.
-export function isCasualFarewell(raw){
-  const q=String(raw??'').normalize('NFKC').toLowerCase().replace(/[أإآ]/gu,'ا').replace(/ة/gu,'ه')
-    .replace(/[\u064b-\u065f\u0640]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-  if(/[؟?]/u.test(raw)||q.split(' ').length>12||
-    /\b(?:nti|apply|account|training|track|course|registration|how|why|when)\b|معهد|تقديم|تسجيل|تدريب|تراك|كورس|محاضره|حساب|صفحه|تطبيق|موعد|عنوان|مقر|مكان|موقع|فين|اين|ازاي|امتي|ايه|ليه/u.test(q))return false;
-  const farewell=/\b(?:good ?night|bye|see you later)\b|تصبح على خير|مع السلامه|اشوفك بعدين|باي باي|باي/u;
-  const leave=/\b(?:i (?:need|want) to (?:sleep|rest)|i(?: m| am) (?:heading off|going to (?:bed|sleep)))\b|(?:^| )(?:هقوم )?(?:ه)?(?:انام|ارتاح)(?: |$)|(?:^| )هقفل(?: دلوقتي| شويه|$)/u;
-  return farewell.test(q)||leave.test(q);
-}
-
 export function safeConversationText(value){
   if(typeof value!=='string')return '';
   const line=value.trim();
@@ -105,9 +93,12 @@ export function plannerMessages(input,state,route){
     'For filtered discovery use ONE action combining constraints. Use search_catalog with topic for a technical field and get_eligibility for audience-only lists. Keep topic empty for a general list. Carry previous filters only for follow-ups.',
     'Use get_eligibility for eligibility or audience lists, audience students or graduates, funded:true for grants or scholarships, false to remove funding. Use get_funding for prices. Use scope all or selected when changing scope.',
     'Follow-ups require topicChange:false and followUp:true on the action. Keep user constraints and codes. For independent requests use separate actions. Compare entities together.',
-    'Use conversation for greetings, unrelated requests, a clarifying question or a general educational explanation in the user language. Never include institutional claims or links there. Use account sign_in, create_account or both for account_links.'
+    'Interpret the full meaning before selecting a tool. Do not require exact keywords or a fixed phrase list. A place or campus such as Cairo University can be a location within a programme, not a second programme; for an initiative-versus-location question use search_knowledge and explain the relationship from the sources, not compare_tracks.',
+    'For greetings, thanks, farewells and ordinary small talk use social and put a brief natural reply in conversation. For general learning questions use explain_concept. For questions about who created you or how you work, answer naturally that you are an AI assistant developed by OpenAI and describe your role; do not redirect to NTI tracks.',
+    'When a user gives their faculty and asks which programmes they can apply to, use get_eligibility with audience graduates and preserve the faculty context. For a named track plus a graduate faculty, use get_eligibility for every matching track and keep the full applicant question in the evidence query. Never infer track eligibility from programme-wide audience rules alone.',
+    'Use clarify only when one missing detail would materially change the answer. Ask one short, specific question. If evidence is insufficient, say what could not be verified in natural language and suggest the most useful next step. Never invent institutional facts or links. Use account_links with sign_in, create_account or both for account actions.'
   ].join('\n')},{role:'user',content:JSON.stringify({question:redact(input),
-    history:state.turns,audience:state.audience,funded:state.funded,previousEntities:state.ids,previousPrograms:state.programIds,topic:state.topic,pending:state.pending,
+    history:state.turns,applicant:state.applicant,audience:state.audience,funded:state.funded,previousEntities:state.ids,previousPrograms:state.programIds,topic:state.topic,pending:state.pending,
     programs:programList.map(p=>[p.key,p.id,label(p)]),candidateTracks:options})}];
 }
 
