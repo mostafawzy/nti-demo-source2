@@ -10,7 +10,7 @@ import {catalogScope,catalogSubjectReply,isCatalogBrowse} from '../catalog-searc
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
 import {callModel,conversationTurns,parseState,keyboardCandidate,isCasualFarewell,redact} from './understanding.mjs';
-import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison} from './facts.mjs';
+import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,isLocationQuestion,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison} from './facts.mjs';
 import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits} from './evidence.mjs';
 
 import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
@@ -383,6 +383,17 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       pending=exact.reply.disposition==='clarification_required'?exact.tool:null;
       trace.actions.push({tool:path,entityIds:active.map(e=>e.id),evidenceId:exact.evidenceId,factIds:exact.factIds,outcome:exact.reply.disposition??'supported'});
       return finish(exact.reply,lang,input,turn.greeted);
+    }
+    // Resolve published address facts before the planner can reinterpret a
+    // location request as a broad knowledge search or confuse a governorate
+    // with a campus address.
+    if(isLocationQuestion(q)&&!route.compound&&!directTrackEvidence.length&&!browseTrack){
+      const location=lookupLocation(q,ar,resolve);
+      if(location){
+        path='find_location';active=[];
+        trace.actions.push({tool:'find_location',evidenceId:location.fact.id,outcome:'supported'});
+        return finish(location.reply,lang,input,turn.greeted);
+      }
     }
     let plan,steps;
     if(forceService){

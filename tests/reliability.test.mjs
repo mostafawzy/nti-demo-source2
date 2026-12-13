@@ -1122,3 +1122,28 @@ test('a subject, funding and audience constrain the same catalog search across t
    state=data.state;
  }
 });
+
+
+test('address questions resolve official location facts before model planning',async()=>{
+ for(const [question,expected] of [
+  ['عنوان المعهد العاصمة الجديدة','location:new-capital'],
+  ['عنوان المعهد في العاصمة الإدارية','location:new-capital'],
+  ['NTI address in New Capital','location:new-capital'],
+  ['عنوان المعهد في قنا','location:qena']
+ ]){
+  const {data,trace}=await ask({question},{bindings:{}});
+  assert.equal(trace.actions[0]?.tool,'find_location',question);
+  assert.equal(trace.actions[0]?.evidenceId,expected,question);
+  assert.equal(trace.calls.understanding,0,question);
+  assert.equal(trace.calls.generation,0,question);
+  assert.equal(data.sources.length,1,question);
+  assert.match(data.sources[0].url,/contact_us\.html/,question);
+  if(expected==='location:new-capital')assert.match(data.answer,/B04 knowledge City/i);
+  if(expected==='location:qena')assert.match(data.answer,/جامعة جنوب الوادي/);
+ }
+});
+
+test('location lookup does not guess when a question names multiple distinct places',async()=>{
+ const {lookupLocation}=await import('../src/chat/reliability/facts.mjs');
+ assert.equal(lookupLocation('عنوان المعهد في قنا والقاهرة',true,()=>''),null);
+});

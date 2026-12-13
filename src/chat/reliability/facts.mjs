@@ -156,11 +156,21 @@ export function eligibility(entities,ar,{applicant=null,audience=null,funded=fal
   return {answer:[...rows.map(line),ar?'الشروط المعروضة مش تأكيد قبول أو فتح التقديم.':'These published requirements do not confirm admission or open registration.'].join('\n\n'),
     sources:rows.filter(({f})=>f.url).map(({e,f})=>({title:label(e),url:f.url})),selection:entities.length===1?entities[0].id:'',refused:false};
 }
+const normalizeLocationText=s=>String(s??'').normalize('NFKC').toLowerCase()
+  .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+  .replace(/[\u064b-\u065f]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+
+export const isLocationQuestion=question=>
+  /\b(?:where|address|location|located)\b|فين|اين|عنوان|مقر|يقع|مكان/u.test(normalizeLocationText(question));
+
 export function lookupLocation(question,ar,resolve){
-  const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
-    .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-  const text=' '+normalize(question)+' ';
-  const places=contactDirectory.records.filter(r=>r.aliases.some(a=>text.includes(' '+normalize(a)+' ')));
+  const text=' '+normalizeLocationText(question)+' ';
+  const matches=contactDirectory.records.flatMap(record=>
+    record.aliases.map(alias=>({record,alias:normalizeLocationText(alias)}))
+      .filter(match=>match.alias&&text.includes(' '+match.alias+' ')));
+  // Repeated aliases for the same record are harmless; different places are
+  // ambiguous and must not be guessed.
+  const places=[...new Map(matches.map(match=>[match.record.id,match.record])).values()];
   if(places.length!==1)return null;
   const p=places[0];
   return {fact:p,reply:{answer:(ar?'العنوان المنشور على صفحة المعهد: ':'NTI’s published address for '+p.name+': ')+p.evidenceText,
