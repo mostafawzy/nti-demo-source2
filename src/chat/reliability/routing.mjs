@@ -1,7 +1,7 @@
 import {budgets} from './budgets.mjs';
 import {protectedFact} from './evidence.mjs';
 import {catalogSubjectReply,catalogProgramIds,catalogScope,isCatalogBrowse} from '../catalog-search.mjs';
-import {entity,tracks as directory} from '../semantic/entities.mjs';
+import {entity,programList,tracks as directory} from '../semantic/entities.mjs';
 import {discoveryMessages,discoveryPlan,plannerMessages,selectEntities,validateUnderstanding,literalTracks} from './understanding.mjs';
 import {isProgram,isTrack,shortTrack,matchingPrograms} from './facts.mjs';
 import {applicantEligibility} from '../track-eligibility.mjs';
@@ -184,7 +184,10 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
       const programs=[...new Set(targets.map(e=>e.program??e))].filter(isProgram);
       const filtered=action.tool==='search_catalog'&&!!(action.audience||action.funded);
       const audienceEligibility=action.tool==='get_eligibility'&&!!(action.audience||action.funded);
-      const scope=filtered||audienceEligibility?matchingPrograms(programs,action):programs;
+      const facultyDiscovery=action.tool==='get_eligibility'&&applicant?.type==='graduate'&&!!applicant.faculty&&!knownPrograms.length&&!namedTracks.length;
+      // Faculty suitability is a track-level question. Search all programme scopes
+      // for explicit track evidence instead of excluding programmes via broad rules.
+      const scope=facultyDiscovery?programList:filtered||audienceEligibility?matchingPrograms(programs,action):programs;
       return {action,independent,offered,targets,scope,filtered};
     });
     return {plan,steps};
