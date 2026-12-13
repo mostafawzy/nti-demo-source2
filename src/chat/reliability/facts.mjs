@@ -161,7 +161,7 @@ const normalizeLocationText=s=>String(s??'').normalize('NFKC').toLowerCase()
   .replace(/[\u064b-\u065f]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
 export const isLocationQuestion=question=>
-  /\b(?:where|address|location|located)\b|فين|اين|عنوان|مقر|يقع|مكان/u.test(normalizeLocationText(question));
+  /\b(?:where|address|location|located|site)\b|فين|اين|عنوان|مقر|يقع|مكان|موقع/u.test(normalizeLocationText(question));
 
 export function lookupLocation(question,ar,resolve){
   const normalized=normalizeLocationText(question);
