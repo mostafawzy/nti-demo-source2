@@ -1315,23 +1315,17 @@ test('short Egyptian greeting, farewell and identity messages are handled direct
  assert.match(identity.data.answer,/Ask NTI/);
 });
 
-test('address questions use retrieval and preserve source provenance',async()=>{
- const addressChunk={title:'NTI Contact Us — New Capital',url:nti+'/contact_us.html',
-   text:'New Capital branch address: B04 knowledge City.',chunk_id:'contact-new-capital',
-   program_id:null,metadata:{location_evidence:true},score:0.91};
- let retrievedQuery='';
- const rr={payloads:[],retrieve:async(query)=>{retrievedQuery=query;return result([addressChunk]);}};
+test('known address questions use complete structured records before retrieval',async()=>{
  const {trace,q,data}=await ask({question:'عنوان فرع العاصمة'},{
-   rr,answer:{claims:[['E1','العنوان المنشور لفرع العاصمة هو B04 knowledge City.']]},verification:{supported:[1]}
+   rr:{payloads:[],retrieve:async()=>assert.fail('known address must not use top-k retrieval')}
  });
- assert.equal(trace.actions[0]?.tool,'find_location');
- assert.equal(trace.localPlan,'indexed_location_retrieval');
- assert.match(retrievedQuery,/العاصمة/);
- assert.equal(trace.calls.generation,1);
+ assert.equal(trace.actions[0]?.tool,'list_locations');
+ assert.equal(trace.localPlan,'structured_contact_directory');
+ assert.equal(trace.calls.generation,0);
+ assert.equal(q.length,0);
  assert.ok(data.sources.some(s=>new URL(s.url).pathname.endsWith('/contact_us.html')));
  assert.match(data.answer,/B04 knowledge City/);
 });
-
 test('unverified branch addresses fail closed when no indexed chunk supports them',async()=>{
  const {data,trace}=await ask({question:'عنوان فرع العريش'},{
    rr:{payloads:[],retrieve:async()=>result([])}
