@@ -54,7 +54,7 @@ const missing=(ar,disposition='insufficient_evidence')=>({
 const safeMessage=s=>redact(s).slice(0,500);
 const sourceKey=s=>new URL(s.url,CONTACT).href;
 const trackIdsFromList=reply=>{
-  const key=value=>{try{const u=new URL(value,CONTACT);return u.pathname+u.search+u.hash;}catch{return '';}};
+  const key=value=>{try{const u=new URL(value,CONTACT);u.searchParams.sort();return u.pathname+u.search+u.hash;}catch{return '';}};
   const urls=(reply?.trackList?.groups??[]).flatMap(g=>g.tracks??[]).map(t=>key(t.url)).filter(Boolean);
   return uniq(tracks.filter(t=>urls.includes(key(t.url))).map(t=>t.id));
 };
