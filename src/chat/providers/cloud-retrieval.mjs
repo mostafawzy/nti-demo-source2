@@ -111,8 +111,10 @@ export function fuse(index,dense,sparse,topK=5){
 // without allowing generic words to become evidence on their own.
 function specificSparseTerms(index,query){
   const maxFrequency=Math.max(2,Math.floor(index.byId.size*.18));
-  return [...new Set(tokens(query))].filter(t=>t.length>=3
+  const rare=[...new Set(tokens(query))].filter(t=>t.length>=3
     && index.posting.has(t)&&index.posting.get(t).length<=maxFrequency);
+  // A single rare token is not enough to distinguish a topic from an accidental mention.
+  return rare.length>=2?rare:[];
 }
 export function hasSpecificSparseMatch(index,query,doc){
   const specific=specificSparseTerms(index,query);
