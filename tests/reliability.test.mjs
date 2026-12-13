@@ -8,7 +8,7 @@ import {requestRetrieval} from '../src/chat/reliability/retrieval.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate,discoveryPlan} from '../src/chat/reliability/understanding.mjs';
 import {socialReply} from '../src/chat/api.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
-import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog,assessTrackEligibility,eligibility} from '../src/chat/reliability/facts.mjs';
+import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog,assessTrackEligibility,eligibility,locationDataVersion} from '../src/chat/reliability/facts.mjs';
 import {analyzeQuestion,comparisonAction,resolveActions,guardConversation} from '../src/chat/reliability/routing.mjs';
 import {tracks,programList,entity,portalList} from '../src/chat/semantic/entities.mjs';
 import {applicantEligibility} from '../src/chat/track-eligibility.mjs';
@@ -1425,7 +1425,8 @@ test('request traces include bounded state and source versions without raw quest
  assert.equal(trace.state.version,2);
  assert.equal(trace.state.turns,0);
  assert.equal(trace.state.offeredChoices,0);
- assert.equal(trace.dataVersions.locations,'dfe30ee67b23d9bbc712a2da96a18627cf158c66');
+ assert.equal(trace.dataVersions.locations,locationDataVersion);
+ assert.match(trace.dataVersions.locations,/^[a-f0-9]{64}$/);
  assert.equal(JSON.stringify(trace).includes(question),false);
  assert.equal(data.state.v,2);
 });
