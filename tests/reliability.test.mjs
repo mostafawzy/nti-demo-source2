@@ -1224,7 +1224,7 @@ test('program comparison context survives state parsing and action resolution',(
 test('flat provider filters resolve funded audience discovery without generated program names',async()=>{
  for(const [question,audience] of [['المنح المخصصة للخريجين','graduates'],['منح للطلاب','students']]){
    const AI={run:async(_,options)=>{
-     assert.match(options.messages[0].content,/catalog filters/);
+     assert.match(options.messages[0].content,/Use get_eligibility/);
      return {response:JSON.stringify({audience,funded:true,followUp:false})};
    }};
    const res=await reliabilityAsk(request({question}),{AI},{},{log:()=>{}});
