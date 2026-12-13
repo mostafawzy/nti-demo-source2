@@ -466,6 +466,24 @@ test('evidence packing removes near-duplicate passages while preserving distinct
  assert.ok(packed.some(row=>/30 GHz/.test(row.text)));
 });
 
+test('claim validation collapses paraphrase duplicates but preserves distinct numeric facts',()=>{
+ const shared='PCB fabrication includes prototype design and assembly for electronic projects.';
+ const rows=[
+  {id:'E1',text:shared,anchored:true,factType:'service',url:nti+'/pcbfab/',sourceUrl:nti+'/pcbfab/'},
+  {id:'E2',text:'The antenna measurement capability reaches 20 GHz in this laboratory.',anchored:true,factType:'service',url:nti+'/labs.html',sourceUrl:nti+'/labs.html'},
+  {id:'E3',text:'The antenna measurement capability reaches 30 GHz in this laboratory.',anchored:true,factType:'service',url:nti+'/labs.html',sourceUrl:nti+'/labs.html'}
+ ];
+ const checked=validateClaims({claims:[
+  ['E1',shared],
+  ['E1','PCB fabrication includes prototype design, assembly, and support for electronic projects.'],
+  ['E2','The antenna measurement capability reaches 20 GHz in this laboratory.'],
+  ['E3','The antenna measurement capability reaches 30 GHz in this laboratory.']
+ ]},rows,{tool:'find_official_service',lang:'en'});
+ assert.equal(checked.accepted.length,3);
+ assert.ok(checked.accepted.some(claim=>/20 GHz/.test(claim.text)));
+ assert.ok(checked.accepted.some(claim=>/30 GHz/.test(claim.text)));
+});
+
 test('published English audience is complete, separate from prerequisites, and takes no LLM calls',async()=>{
  const result=await ask({question:'Any prior knowledge for I017?'},{bindings:{}});
  assert.equal(result.data.disposition,'field_not_documented_with_eligibility');
