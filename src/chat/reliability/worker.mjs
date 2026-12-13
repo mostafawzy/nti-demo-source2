@@ -11,7 +11,7 @@ import {catalogScope,catalogSubjectReply,isCatalogBrowse} from '../catalog-searc
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
 import {callModel,conversationTurns,parseState,keyboardCandidate,redact} from './understanding.mjs';
-import {browse,eligibility,isTrack,isProgram,label,listCatalog,isLocationQuestion,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison} from './facts.mjs';
+import {browse,eligibility,isTrack,isProgram,label,listCatalog,isLocationQuestion,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison,matchingPrograms} from './facts.mjs';
 import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits} from './evidence.mjs';
 
 import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
@@ -477,8 +477,23 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         const applicant=applicantEligibility(q)??(action.followUp?state.applicant:null);
         const {audience,funded}=action;
         if(audience)audienceFilter={audience,funded};
-        facultyReview=applicant?.type==='graduate'&&!!applicant.faculty;
-        reply=facultyReview?null:eligibility(targets,ar,{applicant,audience,funded});
+        const facultyDiscovery=applicant?.type==='graduate'&&!!applicant.faculty&&!targets.length;
+        facultyReview=false;
+        if(facultyDiscovery){
+          // Programme-level audience rules are the published source of truth
+          // when the site does not state a faculty restriction. Do not refuse
+          // solely because no faculty-specific vector chunk exists.
+          const eligible=matchingPrograms(programList,{audience:'graduates',funded});
+          const requirements=eligibility(eligible,ar,{applicant,audience:'graduates',funded});
+          const catalog=listCatalog(eligible,ar,resolve);
+          if(requirements&&catalog){
+            const note=textFor(ar,
+              'الصفحات المنشورة التي راجعتها لا تذكر قيدًا على كلية بعينها. راجع شروط كل مسار قبل التقديم؛ وده مش تأكيد قبول.',
+              'The published programme rules reviewed do not state a faculty-specific restriction. Check each track’s requirements before applying; this is not an admission confirmation.');
+            reply={...requirements,answer:requirements.answer+'\\n\\n'+catalog.answer+'\\n\\n'+note,
+              trackList:catalog.trackList,sources:[...requirements.sources,...catalog.sources]};
+          }else reply=requirements;
+        }else reply=eligibility(targets,ar,{applicant,audience,funded});
         const preciseApplicant=applicant||audience;
         const questionIsAboutNonAudienceConstraint=requirementDimension(route.normalized);
         if(questionIsAboutNonAudienceConstraint&&!preciseApplicant){
