@@ -1,6 +1,6 @@
 import {budgets} from './budgets.mjs';
 import {entity,programList} from '../semantic/entities.mjs';
-import {discoveryMessages,discoveryPlan,plannerMessages,selectEntities,validateUnderstanding} from './understanding.mjs';
+import {plannerMessages,selectEntities,validateUnderstanding} from './understanding.mjs';
 import {isProgram,isTrack,shortTrack,matchingPrograms} from './facts.mjs';
 import {applicantEligibility} from '../track-eligibility.mjs';
 import {applicationTopic,comparisonAction,resolveActions} from './routing.mjs';
@@ -24,19 +24,13 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
       plan={topicChange:true,actions:[comparisonAction(route)]};
     }
     if(!plan&&run)try{
-      const discovery=(route.applicant||state.audience&&route.browse)&&!route.status&&!route.compound&&!browseTrack&&!knownPrograms.length&&
-        !namedTracks.length&&!personal;
-      if(discovery){
-        const raw=await run('understanding',discoveryMessages(q,state),128);
-        plan=discoveryPlan(raw,q)??validateUnderstanding(raw,q,state,route);
-        if(plan)trace.localPlan='audience_filter';
-      }
-      if(!plan){
-        const budget=budgets(q,{targets:knownPrograms,parts:route.compound?2:1});
-        const raw=await run('understanding',plannerMessages(q,state,route),budget.planner);
-        plan=validateUnderstanding(raw,q,state,route);
-        if(!plan)trace.understandingFailure=raw?'invalid_plan':trace.format.at(-1)?.status??'empty';
-      }
+      // One planner call owns the unresolved turn, including audience discovery.
+      // Invalid plans fall back through resolveActions to the original question;
+      // do not spend a second model call trying a narrower planner prompt.
+      const budget=budgets(q,{targets:knownPrograms,parts:route.compound?2:1});
+      const raw=await run('understanding',plannerMessages(q,state,route),budget.planner);
+      plan=validateUnderstanding(raw,q,state,route);
+      if(!plan)trace.understandingFailure=raw?'invalid_plan':trace.format.at(-1)?.status??'empty';
     }catch(error){trace.understandingFailure=error.truncated?'output_truncated':'provider_error';}
     const actions=resolveActions(route,plan,{browseTrack,state,field,wantedKind,direct});
     const steps=actions.map(original=>{
