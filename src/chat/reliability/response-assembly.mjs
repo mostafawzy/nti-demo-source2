@@ -86,7 +86,7 @@ export function assembleResponse({
     v:2,active:{programs:activePrograms,tracks:activeTracks},
     result_set:{operation,filters,data_version:response.data_version??null,
       count:Number.isInteger(response.completeness?.returned)?response.completeness.returned:
-        choices.length},
+        (listedTracks.length||choices.length)},
     pending_state:{action:pending,missing:[],options:choices},
     profile:{},topic:nextTopic,turns,
     // Temporary v1 aliases keep existing clients and sessions working during migration.
