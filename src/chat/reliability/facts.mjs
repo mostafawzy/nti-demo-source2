@@ -186,11 +186,13 @@ export function locationReply(question,ar,resolve){
   const normalized=normalizeLocationText(question);
   const terms=normalized.split(/\s+/u).filter(x=>x.length>1&&!locationStopWords.has(x));
   const rows=locationKnowledge.locations??[];
+  const nearest=/\\b(?:nearest|closest|near me)\\b|اقرب|الأقرب/u.test(normalized);
+  if(nearest)return {answer:ar?'أكيد أساعدك. إنت في أنهي محافظة أو منطقة؟ عشان أحدد لك أقرب مقر رئيسي أو مركز Creativa من غير ما أخمّن.':'I can help. Which governorate or area are you in? I’ll identify the nearest main NTI premises or Creativa hub without guessing.',sources:[],refused:false,disposition:'clarification_required'};
   let matched=terms.length?rows.filter(row=>{
     const haystack=normalizeLocationText([row.name,row.city,row.city_ar,...(row.aliases??[])].join(' '));
     return terms.every(term=>haystack.includes(term));
   }):[];
-  const allRequested=/\b(?:all|every|list|addresses|locations|branches|sites)\b|كل|جميع|عناوين|فروع|مواقع|مقار/u.test(normalized);
+  const allRequested=/\b(?:all|every|list|addresses|locations|branches|sites)\b|كل|جميع|كافه|كافة|كلها|كلهم|عناوين|فروع|مواقع|مقار/u.test(normalized);
   if(!matched.length){
     if(allRequested)matched=rows;
     else if(/creativa|hub|مراكز ابداع|مركز ابداع/u.test(normalized))

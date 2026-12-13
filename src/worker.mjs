@@ -5,6 +5,7 @@ import {baselineStatus} from './chat/baseline/cloudflare.mjs';
 
 import {reliabilityAsk, VERSION, HOST} from './chat/reliability/worker.mjs';
 import {confidenceLab} from './chat/baseline/confidence-lab.mjs';
+import {submitFeedback,listAdminRecords} from './chat/reliability/trace-store.mjs';
 
 export default {
   async fetch(request, env) {
@@ -13,6 +14,9 @@ export default {
     const allowedHosts=new Set(String(env.NTI_ALLOWED_HOSTS||[mainHost,'www.nti.sci.eg'].join(','))
       .split(',').map(host=>host.trim().toLowerCase()).filter(Boolean));
     if (pathname === '/api/ask' && !allowedHosts.has(hostname)) return new Response('Not found', {status:404});
+    if (pathname === '/api/feedback') return submitFeedback(request,env);
+    if (pathname === '/api/admin/traces') return listAdminRecords(request,env,'traces');
+    if (pathname === '/api/admin/feedback') return listAdminRecords(request,env,'feedback');
     if (pathname === '/confidence-lab') return confidenceLab(request, env);
     if (pathname === '/private-preview-login') return new Response('Not found', {status:404});
     if (pathname === '/private-preview-seed') return new Response('Not found', {status:404});

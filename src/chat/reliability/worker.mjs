@@ -4,7 +4,7 @@ import {budgets} from './budgets.mjs';
 import {requestRetrieval} from './retrieval.mjs';
 import {catalogTracks,analyzeQuestion,exactPrograms,exactTracks,personalApplicationStatus,ordinalIndex,trackField,shortFollowUp,requirementDimension} from './routing.mjs';
 import {compilePlan} from './orchestrator.mjs';
-import {sourceLink,socialReply} from '../api.mjs';
+import {sourceLink} from '../api.mjs';
 import {entity,programList,portalList,tracks} from '../semantic/entities.mjs';
 import {applicantEligibility} from '../track-eligibility.mjs';
 import {catalogScope,catalogSubjectReply,isCatalogBrowse} from '../catalog-search.mjs';
@@ -19,13 +19,14 @@ import {institutionalReply,programDuration} from './institutional.mjs';
 import {applicationDirectory,applicationReply} from './applications.mjs';
 import {assembleResponse,trackIdsFromList} from './response-assembly.mjs';
 import {readJsonBody} from './http.mjs';
+import {persistTrace} from './trace-store.mjs';
 
 export const VERSION='reliability-performance-v3';
 export const HOST='fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const UNKNOWN={ar:'المصادر المتاحة مش كفاية عشان أأكد الإجابة.',en:'The available NTI sources don’t verify that answer.'};
 const SOCIAL={ar:'أهلاً بيك! أقدر أساعدك في برامج المعهد والمسارات وشروط التقديم.',en:'Hello! I can help you explore NTI programs, tracks and how to apply.'};
-const OUT={ar:'ده برّه نطاق مساعد المعهد. أقدر أساعدك في برامج NTI وخدماته.',en:'That’s outside my scope. I can help with NTI programs and services.'};
+const OUT={ar:'أنا NTI Assistant، أقدر أساعدك في معلومات المعهد وبرامجه وخدماته. للموضوع ده الأفضل ترجع لمصدر متخصص.',en:'I’m NTI Assistant, focused on NTI information, programmes and services. A specialist source would be better for that topic.'};
 
 const uniq=s=>[...new Set(s)];
 const textFor=(ar,a,e)=>ar?a:e;
@@ -127,6 +128,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       pending,nextTopic,path,trace,origin:url.origin,routes,
       resolveSource:sourceLink,presentReply:present,conversationTurns,entity
     });
+    trace.question=redact(question).slice(0,500); trace.answer=redact(assembled.body.answer??'').slice(0,4000); trace.sources=(assembled.body.sources??[]).map(x=>({title:x.title,url:x.url})); trace.endConversation=assembled.body.endConversation===true;
     end=assembled.disposition;
     return json(assembled.body);
   };
@@ -171,8 +173,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       path='registration_control';active=[selected];return finish(registration([selected],ar),lang,input);
     }
     if(!input)return json({error:'Enter a question.'},400);
-    const social=socialReply(input);
-    if(social){path='greeting';return finish({answer:social.answer,historyBoundary:true,sources:[],refused:false,disposition:'social'},lang,input);}
     const turn=splitGreeting(input);
     let q=safeMessage(turn.question);
     const decoded=keyboardCandidate(q);
@@ -449,7 +449,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       if(tool==='explain_concept'){
         reply={answer:action.conversation,sources:[],refused:false,disposition:'general_explanation'};
       }else if(tool==='social'||tool==='out_of_scope'){
-        reply={answer:action.conversation||(tool==='social'?SOCIAL[lang]:OUT[lang]),sources:[],historyBoundary:true,refused:false,disposition:tool};
+        reply={answer:action.conversation||(tool==='social'?SOCIAL[lang]:OUT[lang]),sources:[],historyBoundary:true,endConversation:tool==='social'&&action.endConversation===true,refused:false,disposition:tool};
       }else if(tool==='clarify')reply=targets.length?clarification(ar,targets):{...clarification(ar),
         answer:action.conversation||textFor(ar,'ممكن توضّح قصدك؟ ممكن تكتب اسم البرنامج أو التراك لو بتسأل عن حاجة في المعهد.','Could you clarify? If it’s about NTI, a program or track name may help.')};
       else if(tool==='get_funding'){
@@ -709,6 +709,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     return json({error:'Ask NTI is temporarily unavailable.',disposition:end,
       request_id:id,diagnostic:{stage:path,lastAction:trace.failure.lastAction,error:trace.failure.code??trace.failure.name,detail:trace.failure.message}},503);
   }finally{
-    try{log({...trace,path,outcome:end,totalMs:Math.round(performance.now()-started)});}catch{}
+    const completed={...trace,path,outcome:end,totalMs:Math.round(performance.now()-started)};
+    try{await persistTrace(env,completed);}catch{}
+    try{const {question:privateQuestion,answer:privateAnswer,sources:privateSources,...diagnostic}=completed;log(diagnostic);}catch{}
   }
 }

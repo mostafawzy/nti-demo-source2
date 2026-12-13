@@ -4,7 +4,7 @@ import {programOverviewHits,selectEvidence,rankCatalogEvidence} from './evidence
 const contextualFilters=(targets)=>targets.length===1?(isTrack(targets[0])?{
   initiative_id:targets[0].program.corpusId??targets[0].program.id,...(targets[0].code?{track_code:targets[0].code}:{})
 }:{initiative_id:targets[0].corpusId??targets[0].id}):{};
-const traceRows=hits=>hits.map(({chunk_id,score,dense_score,sparse_score,dense_rank,sparse_rank})=>({chunk_id,score,dense_score,sparse_score,dense_rank,sparse_rank}));
+const traceRows=hits=>hits.map(({chunk_id,score,dense_score,sparse_score,dense_rank,sparse_rank,title,url,text})=>({chunk_id,score,dense_score,sparse_score,dense_rank,sparse_rank,title:String(title??'').slice(0,180),url:official(url),text:String(text??'').slice(0,1200)}));
 
 
 // Never share queries, failures or user data across requests.
