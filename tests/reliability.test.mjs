@@ -790,10 +790,10 @@ test('retrieval refuses to start work after the overall request deadline',async(
  const trace={};
  let calls=0;
  const retrieve=requestRetrieval(trace,performance.now()-1);
- const result=await retrieve({retrieve:async()=>{calls++;return result([]);}},
+ const out=await retrieve({retrieve:async()=>{calls++;return result([]);}},
   {targets:[],tool:'search_knowledge',q:'test',retrievalQuery:'test',topic:'test',diag:{},budget:{}});
  assert.equal(calls,0);
- assert.equal(result.failed,true);
+ assert.equal(out.failed,true);
 });
 test('Agentic AI curriculum keeps every published evidence group within its dedicated budget',()=>{
  const track=tracks.find(t=>t.code==='I017');
