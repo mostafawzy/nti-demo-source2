@@ -560,11 +560,14 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         }
         if(!reply&&(tool!=='search_catalog'||relatedOnly)&&evidence.length){
           const answerTool=relatedOnly?'related_service':field==='curriculum'&&directTrackEvidence.length?'track_curriculum':tool;
-          if(tool==='get_eligibility')evidence=evidence.filter(e=>
-            (targets.length
-              ?targets.some(target=>isTrack(target)?e.trackId===target.id:e.programId===target.id)
+          if(tool==='get_eligibility'){
+            const eligibilityTargets=facultyReview&&!targets.length?scope:targets;
+            diag.programScope=eligibilityTargets.map(e=>e.id);
+            evidence=evidence.filter(e=>(eligibilityTargets.length
+              ?eligibilityTargets.some(target=>isTrack(target)?e.trackId===target.id:e.programId===target.id)
               :scope.some(program=>isProgram(program)&&e.programId===program.id))&&
-            /faq|requirement|eligib|terms|prerequis|audience/iu.test(e.factType));
+              /faq|requirement|eligib|terms|prerequis|audience/iu.test(e.factType));
+          }
           const packStarted=performance.now();
           evidence=packEvidence(evidence,{query:retrievalQuery,budget,tool:answerTool,targets:relatedOnly?[]:targets});
           // Old objects with exact quotes are accepted only against served
