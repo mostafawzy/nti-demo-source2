@@ -53,11 +53,11 @@ export function analyzeQuestion(q){
   const catalogText=normalization(text);
   const remainder=withoutNames(catalogText,tracks);
   const status=statusGuard(remainder),applicant=applicantGuard(normalized);
-  const applicationIntent=applicationIntentGuard(normalized),deviceFinancing=deviceFinancingGuard(normalized);
+  const applicationIntent=applicationIntentGuard(normalized);
   const compare=programs.length>1&&programs.length<=MAX_ACTIONS&&comparisonIntent(normalized)&&!status;
   const bareComparison=compare&&!tracks.length&&!applicant&&
     /^(?:compare(?: and)?|vs|versus|(?:what is the )?difference between and|(?:ايه |ما )?الفرق بين(?: و)?|قارن بين(?: و)?)$/u.test(remainder);
-  return {q,normalized,browse:isCatalogBrowse(text),programs,tracks,named,remainder,status,applicant,applicationIntent,deviceFinancing,compare,bareComparison,
+  return {q,normalized,browse:isCatalogBrowse(text),programs,tracks,named,remainder,status,applicant,applicationIntent,compare,bareComparison,
     trackStatus:!!tracks.length&&simpleTrackStatus(remainder),catalog:catalogGuard(normalized),compound:compound(q,remainder)};
 }
 
