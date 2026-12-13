@@ -1008,7 +1008,7 @@ test('flat provider filters resolve funded audience discovery without generated 
    assert.equal(data.state.audience,audience);
    assert.equal(data.sources.length,audience==='graduates'?3:4);
    assert.match(data.answer,/HireReady/);
-   assert.match(data.answer,audience==='graduates'?/الخريجين/:/مش مخصص للطلبة الحاليين/);
+   assert.match(data.answer,audience==='graduates'?/مش مخصص للخريجين/:/مش مخصص للطلبة الحاليين/);
    assert.match(data.answer,/Summer Training/);
  }
 });
