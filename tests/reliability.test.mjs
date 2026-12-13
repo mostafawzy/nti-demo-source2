@@ -56,8 +56,8 @@ test('structured Contact Us directory returns all 17 premises and Creativa hubs'
  assert.equal(all.completeness.expected,17);
  assert.equal(all.completeness.returned,17);
  assert.equal(all.completeness.complete,true);
- assert.match(all.answer,/مقار المعهد الرئيسية \\(3\\)/);
- assert.match(all.answer,/مراكز إبداع مصر الرقمية \\(14\\)/);
+ assert.ok(all.answer.includes('مقار المعهد الرئيسية (3)'));
+ assert.ok(all.answer.includes('مراكز إبداع مصر الرقمية (14)'));
  assert.match(all.answer,/مبنى التعليم المفتوح/);
  assert.equal(all.sources[0].url,nti+'/contact_us.html');
  const qena=locationReply('عنوان فرع المعهد في قنا',true,url=>url);
@@ -1242,15 +1242,14 @@ test('a subject, funding and audience constrain the same catalog search across t
 });
 
 
-test('location retrieval expands recall and graduate faculty discovery uses published programme rules',async()=>{
- const locationOptions=[];
+test('structured location lookup bypasses truncated retrieval and graduate faculty discovery uses published programme rules',async()=>{
  const location=await ask({question:'مقر المعهد في العاصمة الجديدة'},{
-   rr:{payloads:[],retrieve:async(query,options)=>{locationOptions.push(options);return result([]);}}
+   rr:{payloads:[],retrieve:async()=>{throw Error('structured location lookup must not retrieve chunks');}}
  });
- assert.equal(location.trace.actions[0]?.tool,'find_location');
- assert.equal(locationOptions[0].top_k,14);
- assert.equal(locationOptions[1].top_k,24);
- assert.equal(locationOptions[1].mode,'sparse');
+ assert.equal(location.trace.actions[0]?.tool,'list_locations');
+ assert.match(location.data.answer,/B04 knowledge City/);
+ assert.equal(location.data.completeness.complete,false);
+ assert.equal(location.data.completeness.returned,1);
 
  const faculty=await ask({question:'أنا خريج آداب، إيه المسارات المناسبة ليا؟'});
  assert.equal(faculty.trace.localPlan,'graduate_faculty_discovery');
