@@ -1,5 +1,6 @@
 import {browseRequest, catalogTurn, findNamedTrack} from "../catalog.mjs";
 import {buildMessages, generalMessages, routingMessages} from "./prompt.mjs";
+import {hasLocalPage} from "../site.mjs";
 const official = 'https://www.nti.sci.eg';
 export function sourceLink(value, routes, baseOrigin = '') {
   try {
@@ -10,7 +11,11 @@ export function sourceLink(value, routes, baseOrigin = '') {
     const localPath = key + url.hash;
     // Reliability responses use the request origin so preview links stay on
     // the active Pages deployment rather than the canonical NTI website.
-    if (baseOrigin) return new URL(localPath, baseOrigin).href;
+    if (baseOrigin) {
+      const mapped = Object.hasOwn(routes, key) && routes[key].startsWith('/') && !routes[key].startsWith('//');
+      if (!mapped && !hasLocalPage(url.pathname)) return null;
+      return new URL(localPath, baseOrigin).href;
+    }
     return Object.hasOwn(routes, key) && routes[key].startsWith('/') && !routes[key].startsWith('//')
       ? localPath : url.href;
   } catch {
