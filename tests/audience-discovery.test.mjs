@@ -33,5 +33,6 @@ test('graduate programme discovery lists programmes without assuming scholarship
 test('audience discovery does not override a personal eligibility question',async()=>{
   const {result,trace}=await compile('أنا خريج، هل ينفع أقدم؟',{applicant:true});
   assert.notEqual(trace.localPlan,'audience_directory');
-  assert.equal(result.steps[0].action.tool,'search_knowledge');
+  assert.equal(result.steps[0].action.tool,'get_eligibility');
+  assert.equal(result.steps[0].action.audience,undefined);
 });

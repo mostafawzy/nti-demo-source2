@@ -18,7 +18,7 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
     if(!plan&&!browseTrack&&!route.applicant&&!route.status&&!route.trackStatus&&!route.compound&&!route.compare&&!knownPrograms.length&&!namedTracks.length){
       const audienceText=String(q??'').normalize('NFKC').toLowerCase()
         .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
-        .replace(/[\u064b-\u065f]/gu,'').replace(/[^\\p{L}\\p{N}]+/gu,' ').trim();
+        .replace(/[\u064b-\u065f]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
       const audience=/graduates?|alumni|degree holders|الخريجين|خريجين|الخريجات|خريجات/.test(audienceText)?'graduates':
         /students?|undergraduates?|الطلبه|الطلاب|الطالبات|طلبه|طلاب|طالبات/.test(audienceText)?'students':null;
       const directoryIntent=/program|programme|course|training|opportunit|scholarship|grant|منح|المنح|منحه|منحة|برامج|برنامج|تدريب|فرص|مسارات/.test(audienceText);
