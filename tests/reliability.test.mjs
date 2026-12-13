@@ -983,6 +983,8 @@ test('ProGIG laptop financing is distinct from free training scholarships',async
  for(const question of ['منح شراء لابتوب','تمويل اللابتوب','منحة تمويل اللاب','تمويل اللاب','laptop financing','ProGIG']){
    const {data,trace}=await ask({question},{bindings:{}});
    assert.equal(trace.actions[0].tool,'get_funding',question);
+   assert.equal(trace.calls.understanding,0,question);
+   assert.equal(trace.calls.generation,0,question);
    assert.match(data.answer,/ProGIG/iu);
    assert.match(data.answer,/65,000/);
    assert.match(data.answer,/16%/);
