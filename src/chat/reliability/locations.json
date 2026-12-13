@@ -45,7 +45,10 @@
         "العاصمة الإدارية",
         "مدينة المعرفة",
         "Knowledge City",
-        "العاصمة الجديدة"
+        "العاصمة الجديدة",
+        "العاصمة",
+        "فرع العاصمة",
+        "العاصمة الإدارية الجديدة"
       ],
       "evidenceText": "B04 knowledge City.",
       "sourceUrl": "https://www.nti.sci.eg/contact_us.html",
@@ -58,14 +61,19 @@
       "type": "location",
       "factType": "address",
       "programId": "dey-creativa",
-      "name": "NTI Giza",
+      "name": "NTI Giza (Cairo University)",
       "aliases": [
         "Giza",
         "الجيزة",
-        "جيزة"
+        "جيزة",
+        "Cairo University",
+        "Giza (Cairo University)",
+        "جامعة القاهرة",
+        "فرع جامعة القاهرة",
+        "الجيزة جامعة القاهرة"
       ],
-      "evidenceText": "مركز إبداع مصر الرقمية - ش أحمد زويل أمام كوبرى ثروت - بين السريات - الجيزة",
-      "sourceUrl": "https://www.nti.sci.eg/contact_us.html",
+      "evidenceText": "مركز الإبداع التكنولوجي - جامعة القاهرة - الجيزة (الموقع الظاهر على خريطة فرع NTI Giza المنشورة بصفحة Creativa).",
+      "sourceUrl": "https://www.nti.sci.eg/dey/creativa.html",
       "observedOn": "2026-12-12",
       "validThrough": null,
       "verification": "official_address_observed"
