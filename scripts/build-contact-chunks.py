@@ -38,7 +38,9 @@ class ContactChunks(HTMLParser):
             self.in_span = False
         elif tag == "div" and self.location:
             address = " ".join(" ".join(self.address).split())
-            branch = self.label.strip() or self.branch
+            branch = self.label.strip().rstrip(":")
+            if not branch or branch.casefold() in {"address", "telephone", "fax"}:
+                branch = self.branch
             if branch and address:
                 self.rows.append((branch, address))
             self.location = False
