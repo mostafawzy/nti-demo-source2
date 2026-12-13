@@ -2,7 +2,7 @@ import {combineReplies} from './responses.mjs';
 import {composer,modelRunner} from './generation.mjs';
 import {budgets} from './budgets.mjs';
 import {requestRetrieval} from './retrieval.mjs';
-import {catalogTracks,analyzeQuestion,exactPrograms,exactTracks,personalApplicationStatus} from './routing.mjs';
+import {catalogTracks,analyzeQuestion,exactPrograms,exactTracks,personalApplicationStatus,ordinalIndex} from './routing.mjs';
 import {compilePlan} from './orchestrator.mjs';
 import {sourceLink,socialReply} from '../api.mjs';
 import {entity,programList,portalList,tracks} from '../semantic/entities.mjs';
@@ -242,6 +242,22 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         'I can’t access personal application records or check your individual application status here. Sign in to the NTI portal or contact support through the official help page.'),
         sources:[...(signIn?.sources??[]),...(help?[{title:textFor(ar,'مساعدة التقديم الرسمية','Official application help'),url:help}]:[])],
         refused:false,disposition:'not_accessible'},lang,input,turn.greeted);
+    }
+    const ordinal=ordinalIndex(q);
+    const ordinalTarget=ordinal>=0?entity(state.choices[ordinal]):null;
+    if(ordinalTarget&&!route.compound&&!route.status&&!route.applicant){
+      active=[ordinalTarget];nextTopic='';
+      trace.actions.push({tool:'select_ordinal',index:ordinal+1,entityId:ordinalTarget.id});
+      if(state.pending==='get_application_steps'&&isTrack(ordinalTarget)){
+        path='application_ordinal';pending=null;
+        return finish(applicationReply([ordinalTarget],ar,resolve),lang,input,turn.greeted);
+      }
+      if(isTrack(ordinalTarget)){
+        path='track_ordinal';return finish(browse(ordinalTarget,ar,resolve),lang,input,turn.greeted);
+      }
+      if(isProgram(ordinalTarget)){
+        path='program_ordinal';return finish(listCatalog([ordinalTarget],ar,resolve),lang,input,turn.greeted);
+      }
     }
     if(!state.pending&&!state.audience&&!state.turns.length&&!route.compound&&!route.status&&!route.applicant&&
        !knownPrograms.length&&!namedTracks.length&&isCatalogBrowse(q)){
