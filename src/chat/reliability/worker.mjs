@@ -695,11 +695,12 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     trace.failure={
       name:typeof error?.name==='string'?error.name:'Error',
       code:typeof error?.code==='string'?error.code.slice(0,80):undefined,
+      message:typeof error?.message==='string'?redact(error.message).slice(0,160):undefined,
       path,
       lastAction:trace.actions.at(-1)?.tool??null
     };
     return json({error:'Ask NTI is temporarily unavailable.',disposition:end,
-      request_id:id,diagnostic:{stage:path,lastAction:trace.failure.lastAction,error:trace.failure.code??trace.failure.name}},503);
+      request_id:id,diagnostic:{stage:path,lastAction:trace.failure.lastAction,error:trace.failure.code??trace.failure.name,detail:trace.failure.message}},503);
   }finally{
     try{log({...trace,path,outcome:end,totalMs:Math.round(performance.now()-started)});}catch{}
   }
