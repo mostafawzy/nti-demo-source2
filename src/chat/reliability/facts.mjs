@@ -146,8 +146,11 @@ export function eligibility(entities,ar,{applicant=null,audience=null,funded=fal
       ||applicant?.type==='studentYear'&&a.audience==='studentYears'&&a.years?.length&&!a.years.includes(applicant.year)
       ||applicant?.type==='graduateYears'&&Number.isInteger(a.maxYearsSinceGraduation)&&applicant.years>a.maxYearsSinceGraduation);
     const grant=funded?funding.get(e.id):null;
-    const audienceMismatch=audience==='students'&&a?.audience==='graduates';
-    const mismatchNote=audienceMismatch?(ar?' (مخصص للخريجين، وليس للطلبة الحاليين)':' (for graduates, not current students)'):'';
+    const graduateOnlyMismatch=audience==='students'&&a?.audience==='graduates';
+    const studentOnlyMismatch=audience==='graduates'&&a?.audience==='studentYears';
+    const mismatchNote=graduateOnlyMismatch
+      ?(ar?' (مخصص للخريجين، وليس للطلبة الحاليين)':' (for graduates, not current students)')
+      :studentOnlyMismatch?(ar?' (مخصص للطلبة، وليس للخريجين)':' (for students, not graduates)'):'';
     return label(e)+': '+(grant?grant[ar?'ar':'en']+' · ':'')+(base||unknown)+mismatchNote+(notMet?(ar?'؛ الشرط المنشور ده مش متحقق في الحالة اللي ذكرتها.':'; this published criterion is not met in the situation you described.'):'');
   };
   return {answer:[...rows.map(line),ar?'الشروط المعروضة مش تأكيد قبول أو فتح التقديم.':'These published requirements do not confirm admission or open registration.'].join('\n\n'),
