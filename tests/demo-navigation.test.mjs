@@ -181,14 +181,14 @@ test('registration status questions cannot fall back to HireReady or claim live 
     assert.match(b.answer,/HireReady.*26/);
     assert.match(b.answer,/Creativa.*20/);
     assert.ok(b.sources.length>1);
-    assert.ok(b.sources.every(s=>s.url.startsWith('https://www.nti.sci.eg/')));
-    assert.ok(b.sources.some(s=>s.url==='https://www.nti.sci.eg/summertraining/register.php'));
+    assert.ok(b.sources.every(s=>s.url.startsWith('/')));
+    assert.ok(b.sources.some(s=>s.url==='/summertraining/register.php'));
     assert.equal(b.choices,undefined);
   }
 });
 test('program-specific status stays scoped, with no false assumption that listings are open',async()=>{
   const status=await (await call('هل التدريب الصيفي مفتوح للتقديم دلوقتي؟')).json();
-  assert.deepEqual(status.sources.map(x=>x.url),['https://www.nti.sci.eg/summertraining/register.php']);
+  assert.deepEqual(status.sources.map(x=>x.url),['/summertraining/register.php']);
   assert.match(status.answer,/Summer Training.*مش مؤكدة.*26/);
   const browse=await (await call('ايه البرامج')).json();
   assert.ok(browse.sources.length>1);
@@ -218,7 +218,7 @@ test('account-specific questions do not guess why an applicant only sees some tr
     'قدمت في التدريب الصيفي وما وصلنيش أي إيميل للمقابلة. أعرف الحالة منين؟']){
     const b=await (await call(q)).json();
     assert.match(b.answer,/ما أقدرش أشوف حسابك|ما أقدرش.*حالة طلبك/);
-    assert.equal(b.sources[0].url,'https://www.nti.sci.eg/summertraining/help.html');
+    assert.equal(b.sources[0].url,'/summertraining/help.html');
     assert.doesNotMatch(b.answer,/انت مش مؤهل|الفرقة 2 مش ضمن/);
   }
 });
