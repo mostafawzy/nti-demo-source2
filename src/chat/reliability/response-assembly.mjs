@@ -68,9 +68,14 @@ export function assembleResponse({
     ...(resetHistory?[]:state?.turns??[]),
     {user:question,assistant:response.answer}
   ]);
-  const operation=trace.actions.map(action=>action.tool).filter(tool=>
-    ['directory','entity_facts','eligibility','application','compare','search','converse',
-      'search_catalog','get_eligibility','get_registration_status','get_application_steps'].includes(tool)).at(-1)??null;
+  const operationMap={
+    list_programs:'directory',list_program_tracks:'directory',find_location:'directory',
+    find_official_service:'entity_facts',get_eligibility:'eligibility',
+    get_application_steps:'application',get_registration_status:'application',account_links:'application',
+    compare_tracks:'compare',search_catalog:'search',search_knowledge:'search',
+    explain_concept:'converse',social:'converse'
+  };
+  const operation=trace.actions.map(action=>operationMap[action.tool]).filter(Boolean).at(-1)??null;
   const activeTracks=ids.filter(id=>findEntity(id)?.program);
   const activePrograms=unique([...programIds,...ids.filter(id=>findEntity(id)&&!findEntity(id).program)]);
   const filters={
@@ -81,7 +86,7 @@ export function assembleResponse({
     v:2,active:{programs:activePrograms,tracks:activeTracks},
     result_set:{operation,filters,data_version:response.data_version??null,
       count:Number.isInteger(response.completeness?.returned)?response.completeness.returned:
-        Array.isArray(response.choices)?response.choices.length:null},
+        choices.length},
     pending_state:{action:pending,missing:[],options:choices},
     profile:{},topic:nextTopic,turns,
     // Temporary v1 aliases keep existing clients and sessions working during migration.
