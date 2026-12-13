@@ -59,6 +59,23 @@ test('all chatbot citations stay on the active Pages origin, including applicati
  assert.ok(status.data.sources.some(s=>s.url.includes('/dey/cat4m.php')));
 });
 
+test('generic NTI tracks wording opens the full program directory, not a false subject match',async()=>{
+ const {data,trace}=await ask({question:'nti tracks'},{bindings:{}});
+ assert.match(data.answer,/140/);
+ assert.match(data.answer,/7/);
+ assert.doesNotMatch(data.answer,/i-Lance Tracks include/);
+ assert.equal(trace.calls.understanding,0);
+ assert.ok(data.sources.every(s=>s.url.startsWith(nti+'/')));
+});
+test('one- or two-letter Arabic fragments ask for clarification instead of matching unrelated evidence',async()=>{
+ const {data,trace,q}=await ask({question:'عل'},{bindings:{}});
+ assert.equal(data.disposition,'clarification_required');
+ assert.match(data.answer,/تكمل سؤالك/);
+ assert.equal(data.sources.length,0);
+ assert.equal(q.length,0);
+ assert.deepEqual(trace.calls,{understanding:0,generation:0,verification:0});
+});
+
 test('registration answers use recorded catalog status without claiming a live check',async()=>{
  const closed=tracks.find(t=>t.closed===true),open=tracks.find(t=>t.closed===false);
  const closedFact=registrationFact(closed),openFact=registrationFact(open);
