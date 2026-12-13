@@ -9,6 +9,7 @@ const normalization=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[\
   .replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 export const exactPrograms=q=>catalogProgramIds(q).map(entity).filter(isProgram);
 export const exactTracks=literalTracks;
+export const personalApplicationStatus=q=>/\\b(?:my|personal)\\s+(?:application|registration|enrollment)\\s+(?:status|progress)\\b|\\b(?:status of|track|check)\\s+my\\s+(?:application|registration|enrollment)\\b|\\bhas my application been (?:accepted|approved)\\b|\\bdid i get accepted\\b|حاله طلبي|حاله تقديمي|حاله التقديم بتاعي|حاله الطلب بتاعي|حاله التسجيل بتاعي/u.test(normalization(q));
 const withoutNames=(catalogText,tracks)=>{
   const phrases=tracks.flatMap(t=>[t.title,t.code]).filter(Boolean).map(normalization).sort((a,b)=>b.length-a.length);
   let text=' '+catalogText+' ';
