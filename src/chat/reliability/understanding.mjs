@@ -82,8 +82,13 @@ export function parseState(raw,legacy=[]){
   const resultPrograms=Array.isArray(resultSet.programs)?unique(resultSet.programs.slice(0,40).map(entity).filter(isProgram).map(e=>e.id)):[];
   const rawChoices=Array.isArray(safe.choices)?safe.choices:Array.isArray(safe.pending_state?.options)?safe.pending_state.options:[];
   const explicitChoiceIds=unique(rawChoices.slice(0,40).map(entity).filter(x=>isTrack(x)||isProgram(x)).map(e=>e.id));
+  // State v2 must preserve the exact offered set. Rebuilding every track in a
+  // program when options are absent can silently widen a filtered/topic search.
+  // Keep the broad reconstruction only for legacy v1-style sessions.
   const choiceIds=explicitChoiceIds.length?explicitChoiceIds:
-    resultPrograms.length?unique(tracks.filter(track=>resultPrograms.includes(track.program.id)).map(track=>track.id)).slice(0,40):[];
+    safe.v!==2&&resultPrograms.length
+      ?unique(tracks.filter(track=>resultPrograms.includes(track.program.id)).map(track=>track.id)).slice(0,40)
+      :[];
   const programIds=unique([...(Array.isArray(safe.programIds)?safe.programIds:[]),...activePrograms,...resultPrograms])
     .slice(0,40).map(entity).filter(isProgram).map(e=>e.id);
   const pendingState=safe.pending_state&&typeof safe.pending_state==='object'?safe.pending_state:
