@@ -46,7 +46,10 @@ export function prep(question,cfg){
  else if(ord)filters.student_year={اولي:1,تانيه:2,ثانيه:2,تالته:3,ثالثه:3,رابعه:4,خامسه:5}[ord[1]];
  const g=raw.match(/(?:متخرج|اتخرجت|تخرجت)\s+(?:من|بقالي|منذ)?\s*(\d{1,2})\s*(?:سنين|سنه|اعوام|عام)|\bgraduated\s+(\d{1,2})\s+years?\s+ago\b/);
  if(g)filters.years_since_graduation=Number(g[1]||g[2]);
- return {dense:q,sparse:[q,...extra].join(' '),filters};
+ // Expand acronyms before both retrieval paths so short queries match the
+ // official wording used in the indexed NTI corpus.
+ const expanded=[q,...extra].join(' ');
+ return {dense:expanded,sparse:expanded,filters};
 }
 const list=x=>x==null||x===''?[]:Array.isArray(x)?x:[x];
 export function allowed(doc,f){
