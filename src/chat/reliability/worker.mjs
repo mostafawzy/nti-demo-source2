@@ -192,7 +192,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const {programs:knownPrograms,named:namedTracks}=route;
     // Audience-only discovery is deterministic: never let planner sampling
     // turn a clear student-program request into a clarification.
-    const studentProgramsRequest=/\\b(?:programs?|courses?|tracks?)\\s+(?:for|available to)\\s+students?\\b|\\bstudents?\\s+(?:programs?|courses?|tracks?)\\b|البرامج?\\s+(?:الخاصه\\s+)?بالطلبه|برامج?\\s+الطلبه|مسارات?\\s+الطلبه|برامج?\\s+للطلاب|برامج?\\s+للطلبه/u.test(route.normalized);
+    const studentProgramsRequest=/\b(?:programs?|courses?|tracks?)\\s+(?:for|available to)\\s+students?\b|\bstudents?\\s+(?:programs?|courses?|tracks?)\b|البرامج?\\s+(?:الخاصه\\s+)?بالطلبه|برامج?\\s+الطلبه|مسارات?\\s+الطلبه|برامج?\\s+للطلاب|برامج?\\s+للطلبه/u.test(route.normalized);
     if(studentProgramsRequest&&!route.compound&&!route.status&&!route.applicant){
       const eligible=matchingPrograms(programList,{audience:'students',funded:false});
       const details=eligibility(eligible,ar,{audience:'students'});
@@ -307,7 +307,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }catch{}
     }
     const explicitServiceIntent=serviceAction||/\b(?:nti|national telecommunication institute)\b.{0,50}\b(?:service|facility|lab|laboratory|fabrication|manufacturing)\b|\b(?:service|facility|lab|laboratory)\b.{0,50}\b(?:nti|pcb)\b|خدمات|خدمه|خدمة|معمل|مصنع|تصنيع.{0,30}(?:المعهد|nti|pcb)|(?:المعهد|nti).{0,40}(?:بيقدم|بتقدم|يوفر|خدمات|معمل|تصنيع)/iu.test(q);
-    const pcbServiceQuery=/\\b(?:pcb|printed circuit boards?)\\b|printed circuits? boards?|دوائر مطبوعه|لوحات? الدوائر/u.test(q);
+    const pcbServiceQuery=/\b(?:pcb|printed circuit boards?)\b|printed circuits? boards?|دوائر مطبوعه|لوحات? الدوائر/u.test(q);
     // NTI's verified PCB material describes a fabrication/design service and
     // laboratory, not a standalone PCB-design training track.
     const forceService=explicitServiceIntent||pcbServiceQuery;
