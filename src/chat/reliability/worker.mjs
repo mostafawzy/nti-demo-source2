@@ -299,7 +299,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const accountAction=/\b(?:sign\s*up|create\s+(?:an?\s+)?account|register\s+account)\b|(?:حساب|اكونت|إنشاء حساب|انشاء حساب)/iu.test(q);
     const serviceAction=!accountAction&&(/\b(?:(?:i want|i need|i'd like|looking)\s+to\s+|need to\s+)(?:make|build|design|fabricate|manufacture|prototype)\b|(?:عايز|عاوزه|عايزه|عاوز|محتاج|محتاجه)\s+(?:اعمل|أعمل|اصمم|أصمم|اصنع|أصنع|انفذ|أنفذ|اطبع|أطبع)/iu.test(q));
     const shortCatalog=catalogSubjectReply(q,resolve,{language:lang,registrationNote:false})?.trackList;
-    const shortServiceQuery=q.split(/\s+/u).length<=3&&!shortCatalog&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.applicant&&!route.applicationIntent&&!route.catalog&&!route.browse&&!accountAction;
+    const trackFieldFollowUp=!!trackField(route.normalized)&&state.ids.length>0;
+    const shortServiceQuery=q.split(/\s+/u).length<=3&&!shortCatalog&&!trackFieldFollowUp&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.applicant&&!route.applicationIntent&&!route.catalog&&!route.browse&&!accountAction;
     let r, serviceMatches=[];
     if((serviceAction||shortServiceQuery)&&!route.compound){
       try{
