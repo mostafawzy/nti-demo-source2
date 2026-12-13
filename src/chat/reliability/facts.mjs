@@ -163,8 +163,12 @@ const normalizeLocationText=s=>String(s??'').normalize('NFKC').toLowerCase()
   .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
   .replace(/[\u064b-\u065f]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
-export const isLocationQuestion=question=>
-  /\b(?:where|address|location|located|site)\b|فين|اين|عنوان|مقر|يقع|مكان|موقع/u.test(normalizeLocationText(question));
+export const isLocationQuestion=question=>{
+  const text=normalizeLocationText(question);
+  if(/\b(?:address|location|site|branch|campus|office|headquarters)\b|عنوان|موقع|مكان|مقر|فرع|مكتب/u.test(text))return true;
+  return (/\b(?:where|located)\b|فين|اين|يقع/u.test(text)&&
+    !/\b(?:apply|submit|register|enroll|send|upload|download)\b|تقديم|اقدم|التسجيل|ابعت|ارفع/u.test(text));
+};
 
 export function trackFacts(track,field){
   if(!isTrack(track))return [];
