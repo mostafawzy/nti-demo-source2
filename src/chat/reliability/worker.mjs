@@ -10,7 +10,7 @@ import {catalogScope,catalogSubjectReply,isCatalogBrowse} from '../catalog-searc
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
 import {callModel,conversationTurns,parseState,keyboardCandidate,isCasualFarewell,redact} from './understanding.mjs';
-import {browse,eligibility,isTrack,isProgram,label,listCatalog,lookupLocation,isLocationQuestion,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison} from './facts.mjs';
+import {browse,eligibility,isTrack,isProgram,label,listCatalog,isLocationQuestion,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison} from './facts.mjs';
 import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits} from './evidence.mjs';
 
 import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
@@ -133,10 +133,7 @@ function exactFast(route,ar,resolve,state){
       !/\b(?:fees?|duration|cost|hours?|requirement|curriculum|content|start|enrollment)\b|رسوم|سعر|مده|محتوي|مواعيد/u.test(q)){
     return {tool:'get_track_details',entities:named,reply:trackLink(named[0],resolve)};
   }
-  if(/\b(?:where|address|location|located)\b|فين|اين|عنوان|مقر|يقع|مكان/u.test(q)&&!route.compound){
-    const place=lookupLocation(question,ar,resolve);
-    if(place)return {tool:'find_location',reply:place.reply,evidenceId:place.fact.id};
-  }
+
   if(!programs.length&&!named.length&&!route.compound&&
       /^(?:(?:how (?:do|can) i|i want to) apply(?: (?:at|to|for)(?: the)? (?:nti|institute|training))?|(?:(?:انا )?(?:عايز|عاوزه|عايزه|عاوز|اريد|محتاج)|ازاي) (?:اقدم|التقديم)(?: (?:في|ف|ل|على) (?:ال )?(?:المعهد|nti))?)$/u.test(q))
     return {tool:'get_application_steps',reply:applicationDirectory(ar,resolve)};
@@ -395,23 +392,18 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       trace.actions.push({tool:path,entityIds:active.map(e=>e.id),evidenceId:exact.evidenceId,factIds:exact.factIds,outcome:exact.reply.disposition??'supported'});
       return finish(exact.reply,lang,input,turn.greeted);
     }
-    // Resolve published address facts before the planner can reinterpret a
-    // location request as a broad knowledge search or confuse a governorate
-    // with a campus address.
-    if(isLocationQuestion(q)&&!route.compound&&!directTrackEvidence.length&&!browseTrack){
-      const location=lookupLocation(q,ar,resolve);
-      if(location){
-        path='find_location';active=[];
-        trace.actions.push({tool:'find_location',evidenceId:location.fact.id,outcome:'supported'});
-        return finish(location.reply,lang,input,turn.greeted);
-      }
-    }
+    // Address questions use indexed chunks and their original source URLs.
     let plan,steps;
     if(forceService){
       const action={tool:'find_official_service',ids:[],query:q,topic:q,entityKind:'services',followUp:false};
       plan={topicChange:true,actions:[action]};
       steps=[{action,independent:false,offered:[],targets:[],scope:[],filtered:false}];
       trace.localPlan='matched_official_service';
+    }else if(isLocationQuestion(q)&&!route.compound&&!directTrackEvidence.length&&!browseTrack){
+      const action={tool:'find_location',ids:[],query:q,followUp:false};
+      plan={topicChange:true,actions:[action]};
+      steps=[{action,independent:false,offered:[],targets:[],scope:[],filtered:false}];
+      trace.localPlan='indexed_location_retrieval';
     }else{
       ({plan,steps}=await compilePlan({
         route,state,browseTrack,field,wantedKind,trace,run:env.AI?.run?run:null,
@@ -469,10 +461,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         const a=action.account;
         reply=accountLinks(a==='sign_in'||a==='create_account'?[a]:['sign_in','create_account'],ar,resolve);
       }else if(tool==='list_programs')reply=listCatalog([],ar,resolve);
-      else if(tool==='find_location'){
-        const p=lookupLocation(action.followUp?action.query:q,ar,resolve);
-        if(p){reply=p.reply;diag.evidenceId=p.fact.id;}
-      }
       else if(tool==='get_track_details'&&!directTrackEvidence.length&&targets.length===1&&isTrack(targets[0])&&!/\b(?:duration|cover|syllabus|curriculum|cost|length|prerequisites?|hours?|requirements)\b|مدته|مده|محتوي|شروط|رسوم|بفلوس|كام ساعه/u.test(route.normalized)&&!action.followUp){
         reply=browse(targets[0],ar,resolve);
       }
