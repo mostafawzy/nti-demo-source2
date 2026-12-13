@@ -28,7 +28,9 @@ jobs:
           python-version: "3.12"
       - name: Generate local track evidence from published site snapshots
         run: python scripts/build-track-requirements.py
-      - name: Test published contact location extraction
-        run: python -m unittest discover -s tests -p 'test_contact_extractor.py'
+      - name: Generate structured location knowledge and verify extraction
+        run: |
+          python scripts/build-location-knowledge.py
+          python -m unittest discover -s tests -p 'test_contact_extractor.py'
       - name: Run unit and regression tests
         run: node --test tests/*.test.mjs tests/historical-regression.mjs
