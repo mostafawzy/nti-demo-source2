@@ -206,7 +206,7 @@ export function locationReply(question,ar,resolve){
   }
   const premises=matched.filter(row=>row.kind==='nti_premises');
   const hubs=matched.filter(row=>row.kind==='creativa_hub');
-  const render=row=>row.name+'\n'+(ar?'العنوان المنشور: ':'Published address: ')+row.address_raw;
+  const render=row=>row.name+'\n'+(ar?'العنوان: ':'Address: ')+row.address_raw;
   const sections=[];
   if(premises.length)sections.push((ar?'مقار المعهد الرئيسية':'NTI premises')+' ('+premises.length+')\n'+premises.map(render).join('\n\n'));
   if(hubs.length)sections.push((ar?'مراكز إبداع مصر الرقمية (Creativa)':'Creativa Digital Egypt Innovation Hubs')+' ('+hubs.length+')\n'+hubs.map(render).join('\n\n'));

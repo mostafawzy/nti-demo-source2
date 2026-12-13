@@ -80,16 +80,28 @@
     const emails = new Set((Array.isArray(verifiedContacts) ? verifiedContacts : [])
       .filter(x=>typeof x==='string' && /^[a-z0-9._%+\-]+@nti\.sci\.eg$/i.test(x)).map(x=>x.toLowerCase()));
     function appendText(node, text) {
-      let start = 0;
-      for (const match of text.matchAll(/[a-z0-9._%+\-]+@nti\.sci\.eg\b/gi)) {
-        if (!emails.has(match[0].toLowerCase())) continue;
+      const tokens=/[a-z0-9._%+\\-]+@nti\\.sci\\.eg\\b|[A-Za-z][A-Za-z0-9+#._-]*/gi;
+      let start=0;
+      for(const match of text.matchAll(tokens)){
+        const value=match[0];
+        if(value.includes('@')&&!emails.has(value.toLowerCase()))continue;
         node.append(document.createTextNode(text.slice(start,match.index)));
-        const link=document.createElement('a');
-        link.href='mailto:'+match[0]; link.textContent=match[0];
-        node.append(link);
-        start=match.index+match[0].length;
+        if(value.includes('@')){
+          const link=document.createElement('a');
+          link.href='mailto:'+value; link.textContent=value; link.dir='ltr';
+          node.append(link);
+        }else{
+          const isolated=document.createElement('bdi');
+          isolated.dir='ltr'; isolated.className='nti-chat-ltr';
+          isolated.textContent=value;
+          node.append(isolated);
+        }
+        start=match.index+value.length;
       }
       node.append(document.createTextNode(text.slice(start)));
+    }
+    function appendBidiText(node,text){
+      appendText(node,String(text??''));
     }
     const titles = new Map();
     for (const source of sources) {
@@ -155,7 +167,7 @@
     function paragraph(line) {
       const p = document.createElement('p');
       p.dir = 'auto';
-      p.textContent = line;
+      appendBidiText(p,line);
       children.push(p);
     }
     paragraph(data.intro);
@@ -176,9 +188,9 @@
         if (url) {
           const link = document.createElement('a');
           link.href = url.href;
-          link.textContent = track.title;
+          appendBidiText(link,track.title);
           item.append(link);
-        } else item.textContent = track.title;
+        } else appendBidiText(item,track.title);
         list.append(item);
       }
       children.push(heading, list);
