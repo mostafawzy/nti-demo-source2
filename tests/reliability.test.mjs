@@ -163,10 +163,15 @@ test('program requirements use only the program source and verified applicant fa
  assert.match(data.answer,/الخريجين/);assert.match(data.answer,/مش متحقق/);
  assert.equal(data.sources.length,1);assert.ok(data.sources[0].url.includes('HireReady'));
 });
-test('generic student eligibility includes programs without confirming admission',async()=>{
+test('student audience discovery lists all programmes and labels graduate-only programmes',async()=>{
  const {data}=await ask({question:'المنح المخصصة للطلبة'},{plans:plan('get_eligibility',{audience:'students'})});
- assert.match(data.answer,/Summer Training/);assert.doesNotMatch(data.answer,/HireReady/);
+ assert.match(data.answer,/Summer Training/);
+ assert.match(data.answer,/HireReady/);
+ assert.match(data.answer,/Career Launch/);
+ assert.match(data.answer,/الخريجين.*5 سنوات/);
+ assert.match(data.answer,/مش مخصص للطلبة الحاليين/);
  assert.match(data.answer,/مش تأكيد قبول/);
+ assert.equal(data.sources.length,programList.length);
 });
 test('ambiguous track asks program-specific choices and choice carries only correct track',async()=>{
  const open=await ask({question:'هل Network Security مفتوح؟'});
@@ -914,7 +919,7 @@ test('application subjects resolve catalog alternatives and keep both typed and 
  assert.ok(other.data.choices.some(c=>c.title.includes('DevOps')));
 });
 
-test('audience and verified funding persist across scope changes without inheriting a previous track',async()=>{
+test('audience discovery includes every published audience while funding remains a separate filter',async()=>{
  let state=(await ask({question:'عايز اقدم odoo'},{plans:plan('get_application_steps',{topic:'Odoo'})})).data.state;
  const again=await ask({question:'odoo',state});
  assert.equal(again.trace.calls.understanding,0);
@@ -927,13 +932,14 @@ test('audience and verified funding persist across scope changes without inherit
    const {data,trace}=await ask({question,state},{plans});
    state=data.state;
    assert.deepEqual(trace.calls,{understanding:1,generation:0,verification:0});
-   assert.equal(data.sources.length,3);
+   assert.equal(data.sources.length,state.audience==='students'?4:3);
    assert.match(data.answer,/Upskilling/);
    assert.match(data.answer,/Creativa/);
    assert.doesNotMatch(data.answer,/ERP|Odoo/);
    if(state.audience==='students'){
      assert.match(data.answer,/Summer Training/);
-     assert.doesNotMatch(data.answer,/HireReady/);
+     assert.match(data.answer,/HireReady/);
+     assert.match(data.answer,/مش مخصص للطلبة الحاليين/);
    }else{
      assert.equal(state.audience,'graduates');
      assert.match(data.answer,/HireReady/);
@@ -944,7 +950,7 @@ test('audience and verified funding persist across scope changes without inherit
  assert.match(old.data.answer,/HireReady/);
  const english=await ask({question:'Which scholarships are available to students?'},{plans:plan('get_eligibility',{audience:'students',funded:true})});
  assert.match(english.data.answer,/Summer Training/);
- assert.doesNotMatch(english.data.answer,/HireReady/);
+ assert.match(english.data.answer,/HireReady/);
 });
 
 test('equivalent plans execute independently of wording and language',async()=>{
@@ -1000,8 +1006,10 @@ test('flat provider filters resolve funded audience discovery without generated 
    const data=await res.json();
    assert.equal(res.headers.get('x-nti-model-calls'),'1,0,0');
    assert.equal(data.state.audience,audience);
-   assert.equal(data.sources.length,3);
-   assert.match(data.answer,audience==='graduates'?/HireReady/:/Summer Training/);
+   assert.equal(data.sources.length,audience==='graduates'?3:4);
+   assert.match(data.answer,/HireReady/);
+   assert.match(data.answer,audience==='graduates'?/الخريجين/:/مش مخصص للطلبة الحاليين/);
+   assert.match(data.answer,/Summer Training/);
  }
 });
 
