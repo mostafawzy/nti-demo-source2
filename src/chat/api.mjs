@@ -1,15 +1,18 @@
 import {browseRequest, catalogTurn, findNamedTrack} from "../catalog.mjs";
 import {buildMessages, generalMessages, routingMessages} from "./prompt.mjs";
 const official = 'https://www.nti.sci.eg';
-export function sourceLink(value, routes) {
+export function sourceLink(value, routes, baseOrigin = '') {
   try {
     const url = new URL(value, official);
     if (url.origin !== official) return null;
     url.searchParams.sort();
     const key = url.pathname + url.search;
-    // Keep every NTI source on the current Pages origin. The static mirror
-    // serves mapped routes and mirrored HTML paths; never send chat links to nti.sci.eg.
-    return key + url.hash;
+    const localPath = key + url.hash;
+    // Reliability responses use the request origin so preview links stay on
+    // the active Pages deployment rather than the canonical NTI website.
+    if (baseOrigin) return new URL(localPath, baseOrigin).href;
+    return Object.hasOwn(routes, key) && routes[key].startsWith('/') && !routes[key].startsWith('//')
+      ? localPath : url.href;
   } catch {
     return null;
   }
