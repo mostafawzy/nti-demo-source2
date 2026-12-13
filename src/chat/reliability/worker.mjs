@@ -293,7 +293,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     // Resolve short service/action queries against the existing official corpus.
     // This prevents a known NTI facility from being answered as generic DIY advice.
     const serviceAction=/\b(?:(?:i want|i need|i'd like|looking)\s+to\s+|need to\s+)(?:make|build|design|fabricate|manufacture|prototype)\b|(?:عايز|عاوزه|عايزه|عاوز|محتاج|محتاجه)\s+(?:اعمل|أعمل|اصمم|أصمم|اصنع|أصنع|انفذ|أنفذ|اطبع|أطبع)/iu.test(q);
-    const shortServiceQuery=q.split(/\s+/u).length<=3&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.applicant;
+    const shortServiceQuery=q.split(/\s+/u).length<=3&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.applicant&&!route.applicationIntent&&!route.catalog&&!route.browse;
     let r, serviceMatches=[];
     if((serviceAction||shortServiceQuery)&&!route.compound){
       try{
@@ -301,7 +301,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         serviceMatches=relatedServiceHits(r.payloads??[],q,q);
       }catch{}
     }
-    const forceService=serviceMatches.length>0;
+    const forceService=serviceAction||serviceMatches.length>0;
     const wantedKind=forceService?'services':requestedEntityKind(q);
     // A bare, uniquely named program is a catalog request, not a general definition.
     // Existing pending application/registration flows take precedence.
