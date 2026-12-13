@@ -4,7 +4,7 @@ import {assembleResponse} from '../src/chat/reliability/response-assembly.mjs';
 
 const presentReply=reply=>({...reply});
 const makeTurns=turns=>turns.slice(-8);
-const findEntity=id=>id==='track-1'?{id}:null;
+const findEntity=id=>id==='track-1'?{id,program:{id:'program-1'}}:null;
 const base={
   reply:{answer:'Grounded answer',sources:[],selection:'track-1'},
   lang:'en',question:'Tell me about this track',greeted:false,active:[],
