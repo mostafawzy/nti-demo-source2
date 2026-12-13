@@ -17,11 +17,11 @@ import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverview
 import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
 import {institutionalReply,programDuration} from './institutional.mjs';
 import {applicationDirectory,applicationReply} from './applications.mjs';
+import {trackIdsFromList,programIdsFromList,safeSources} from './response-assembly.mjs';
 
 export const VERSION='reliability-performance-v3';
 export const HOST='fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
-const CONTACT='https://www.nti.sci.eg/contact_us.html';
 const UNKNOWN={ar:'المصادر المتاحة مش كفاية عشان أأكد الإجابة.',en:'The available NTI sources don’t verify that answer.'};
 const SOCIAL={ar:'أهلاً بيك! أقدر أساعدك في برامج المعهد والمسارات وشروط التقديم.',en:'Hello! I can help you explore NTI programs, tracks and how to apply.'};
 const OUT={ar:'ده برّه نطاق مساعد المعهد. أقدر أساعدك في برامج NTI وخدماته.',en:'That’s outside my scope. I can help with NTI programs and services.'};
@@ -53,34 +53,6 @@ const missing=(ar,disposition='insufficient_evidence')=>({
   answer:fallbackText[disposition][ar?'ar':'en'],sources:[],selection:'',refused:true,disposition
 });
 const safeMessage=s=>redact(s).slice(0,500);
-const sourceKey=s=>new URL(s.url,CONTACT).href;
-const trackIdsFromList=reply=>{
-  const key=value=>{try{const u=new URL(value,CONTACT);u.searchParams.sort();return u.pathname+u.search+u.hash;}catch{return '';}};
-  const urls=(reply?.trackList?.groups??[]).flatMap(g=>g.tracks??[]).map(t=>key(t.url)).filter(Boolean);
-  return uniq(tracks.filter(t=>urls.includes(key(t.url))).map(t=>t.id));
-};
-const programIdsFromList=reply=>{
-  const ids=new Set(trackIdsFromList(reply));
-  return uniq(tracks.filter(t=>ids.has(t.id)).map(t=>t.program.id));
-};
-const safeSources=(rows,origin,routes)=>{
-  const seen=new Set(),out=[];
-  for(const source of rows){
-    let url='';
-    if(official(source?.url))url=sourceLink(source.url,routes,origin)??'';
-    else{
-      try{
-        const u=new URL(source?.url,origin);
-        if(u.origin===origin&&official(u.pathname+u.search+u.hash))url=u.href;
-      }catch{}
-    }
-    if(!url)continue;
-    const row={...source,url},key=sourceKey(row);
-    if(seen.has(key))continue;
-    seen.add(key);out.push(row);
-  }
-  return out;
-};
 async function readBody(request){
   const reader=request.body?.getReader();const decoder=new TextDecoder();let text='',size=0;
   while(reader){const next=await reader.read();if(next.done)break;size+=next.value.byteLength;
