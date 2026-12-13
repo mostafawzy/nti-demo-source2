@@ -25,7 +25,7 @@ const devops=tracks.find(t=>t.title==='DevOps Engineer'),pcb={title:'PCB Lab',ur
 const result=(hits=[])=>({hits,mode:'hybrid',timings_ms:{},errors:[],result_status:hits.length?'ok':'no_results'});
 async function ask(body,{plans,answer,verification,rr,bindings=env,origin=nti}={}){
  const trace=[], q=[],prompts=[];
- const response=await reliabilityAsk(request(body),bindings,{},{
+ const response=await reliabilityAsk(request(body,{},origin),bindings,{},{
   log:x=>trace.push(x),getRetriever:async()=>rr??{retrieve:async(query,options)=>{q.push([query,options]);return result([pcb]);}},
   model:async(ai,m,messages)=>{
     prompts.push(messages);
