@@ -9,7 +9,6 @@ import {validateUnderstanding,parseState,keyboardCandidate} from '../src/chat/re
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
 import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog} from '../src/chat/reliability/facts.mjs';
 import {comparisonAction,resolveActions} from '../src/chat/reliability/routing.mjs';
-import {requestRetrieval} from '../src/chat/reliability/retrieval.mjs';
 import {tracks,programList,entity,portalList} from '../src/chat/semantic/entities.mjs';
 import {applicantEligibility} from '../src/chat/track-eligibility.mjs';
 import {Retriever} from '../src/chat/baseline/retrieval.mjs';
