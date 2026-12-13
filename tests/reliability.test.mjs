@@ -953,6 +953,39 @@ test('audience discovery includes every published audience while funding remains
  assert.match(english.data.answer,/HireReady/);
 });
 
+
+test('apply intent resolves a subject through the training catalog, not the facilities index',async()=>{
+ for(const question of ['عايز اقدم security','عايز اقدم AI','I want to apply for security']){
+   const {data,trace}=await ask({question},{bindings:{}});
+   assert.equal(trace.actions[0].tool,'get_application_steps',question);
+   assert.ok(data.trackList||data.choices?.length,JSON.stringify(data).slice(0,500));
+   assert.ok(data.sources.length>0);
+   assert.doesNotMatch(data.answer,/laborator(?:y|ies)|معامل الأمن/iu);
+   assert.equal(trace.calls.generation,0);
+ }
+ const odoo=await ask({question:'عايز اقدم odoo'},{bindings:{}});
+ assert.equal(odoo.trace.actions[0].tool,'get_application_steps');
+ assert.equal(odoo.data.choices.length,2);
+ assert.ok(odoo.data.choices.every(c=>/Odoo/i.test(c.title)));
+});
+
+test('ProGIG laptop financing is distinct from free training scholarships',async()=>{
+ for(const question of ['منح شراء لابتوب','تمويل اللابتوب','laptop financing','ProGIG']){
+   const {data,trace}=await ask({question},{bindings:{}});
+   assert.equal(trace.actions[0].tool,'get_funding',question);
+   assert.match(data.answer,/ProGIG/iu);
+   assert.match(data.answer,/65,000/);
+   assert.match(data.answer,/16%/);
+   assert.match(data.answer,/50%/);
+   assert.match(data.answer,/24 months|سنتان/);
+   assert.match(data.answer,/مش منحة مجانية|not a free scholarship/);
+   assert.ok(data.sources.some(s=>s.url.includes('/ProGIG/')));
+ }
+ const scholarships=await ask({question:'المنح المخصصة للطلبة'},{plans:plan('get_eligibility',{audience:'students',funded:true})});
+ assert.doesNotMatch(scholarships.data.answer,/ProGIG/);
+ assert.equal(scholarships.data.sources.length,4);
+});
+
 test('equivalent plans execute independently of wording and language',async()=>{
  const plans=plan('get_application_steps',{topic:'Odoo'});
  for(const question of ['نفسي ألحق بدفعة أودو الجاية، أبدأ منين؟','Where do I submit my Odoo paperwork?','عايز أبدأ الـ application بتاع Odoo']){
