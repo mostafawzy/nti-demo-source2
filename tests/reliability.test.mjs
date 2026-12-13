@@ -1162,7 +1162,7 @@ test('a subject, funding and audience constrain the same catalog search across t
 test('address questions use retrieval and preserve source provenance',async()=>{
  const addressChunk={title:'NTI Contact Us — New Capital',url:nti+'/contact_us.html',
    text:'New Capital branch address: B04 knowledge City.',chunk_id:'contact-new-capital',
-   program_id:null,score:0.91};
+   program_id:null,metadata:{location_evidence:true},score:0.91};
  let retrievedQuery='';
  const rr={payloads:[],retrieve:async(query)=>{retrievedQuery=query;return result([addressChunk]);}};
  const {trace,q,data}=await ask({question:'عنوان فرع العاصمة'},{
