@@ -408,6 +408,17 @@ test('unscoped explicit application request gives official program paths, withou
  assert.equal(trace.calls.understanding,0);
 });
 
+test('applying to a named program returns its application page without asking the program name again',async()=>{
+ for(const question of ['عايز أقدم HireReady','I want to apply to HireReady']){
+  const {data,trace}=await ask({question},{bindings:{}});
+  assert.notEqual(data.disposition,'clarification_required',question);
+  assert.equal(data.choices.length,0,question);
+  assert.ok(data.sources.some(source=>source.url.includes('/dey/')),JSON.stringify(data.sources));
+  assert.doesNotMatch(data.answer,/Which do you mean: HireReady|تقصد أنهي اختيار: HireReady/u);
+  assert.equal(trace.calls.understanding,0);
+  assert.equal(trace.calls.generation,0);
+ }
+});
 test('singular track lookup and topic connector variants reuse generic catalog ranking',async()=>{
  const dev=await ask({question:'تراك devops'},{bindings:{}});
  assert.ok(dev.data.trackList.groups.flatMap(g=>g.tracks).some(t=>t.title==='DevOps Engineer'));
