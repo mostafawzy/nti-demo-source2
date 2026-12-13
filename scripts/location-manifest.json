@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "source_url": "https://www.nti.sci.eg/contact_us.html",
+  "expected": {
+    "nti_premises": 3,
+    "creativa_hub": 14
+  },
+  "locations": [
+    {
+      "id": "nti-premises-nasr-city",
+      "kind": "nti_premises",
+      "name": "Nasr City",
+      "aliases": [
+        "مدينة نصر"
+      ]
+    },
+    {
+      "id": "nti-premises-smart-village",
+      "kind": "nti_premises",
+      "name": "Smart Village",
+      "aliases": [
+        "القرية الذكية"
+      ]
+    },
+    {
+      "id": "nti-premises-new-capital",
+      "kind": "nti_premises",
+      "name": "New Capital",
+      "aliases": [
+        "العاصمة الجديدة",
+        "العاصمة الادارية"
+      ]
+    },
+    {
+      "id": "creativa-nti-giza",
+      "kind": "creativa_hub",
+      "name": "NTI Giza"
+    },
+    {
+      "id": "creativa-nti-monufia",
+      "kind": "creativa_hub",
+      "name": "NTI Monufia"
+    },
+    {
+      "id": "creativa-nti-mansoura",
+      "kind": "creativa_hub",
+      "name": "NTI Mansoura"
+    },
+    {
+      "id": "creativa-nti-alexandria",
+      "kind": "creativa_hub",
+      "name": "NTI Alexandria"
+    },
+    {
+      "id": "creativa-nti-bani-sweif",
+      "kind": "creativa_hub",
+      "name": "NTI Bani sweif"
+    },
+    {
+      "id": "creativa-nti-minya",
+      "kind": "creativa_hub",
+      "name": "NTI Minya"
+    },
+    {
+      "id": "creativa-nti-qena",
+      "kind": "creativa_hub",
+      "name": "NTI Qena"
+    },
+    {
+      "id": "creativa-nti-sohag",
+      "kind": "creativa_hub",
+      "name": "NTI Sohag"
+    },
+    {
+      "id": "creativa-nti-aswan",
+      "kind": "creativa_hub",
+      "name": "NTI Aswan"
+    },
+    {
+      "id": "creativa-nti-new-valley",
+      "kind": "creativa_hub",
+      "name": "NTI New Valley"
+    },
+    {
+      "id": "creativa-nti-banha",
+      "kind": "creativa_hub",
+      "name": "NTI Banha"
+    },
+    {
+      "id": "creativa-nti-port-said",
+      "kind": "creativa_hub",
+      "name": "NTI Port Said"
+    },
+    {
+      "id": "creativa-nti-fayoum",
+      "kind": "creativa_hub",
+      "name": "NTI Fayoum"
+    },
+    {
+      "id": "creativa-nti-asyut",
+      "kind": "creativa_hub",
+      "name": "NTI Asyut"
+    }
+  ]
+}
