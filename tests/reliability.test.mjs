@@ -1344,6 +1344,7 @@ test('general educational questions receive a direct answer without NTI retrieva
    plans:{topicChange:true,actions:[{tool:'explain_concept',ids:[],query:'',conversation:answer}]},
    bindings:{}
  });
+ assert.equal(trace.actions[0]?.tool,'explain_concept');
  assert.equal(data.response_mode,'general');
  assert.equal(data.disposition,'general_explanation');
  assert.equal(data.answer,answer);
