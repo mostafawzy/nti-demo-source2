@@ -283,6 +283,11 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         if(listed?.trackList?.groups.length)return finishExact({tool:'search_catalog',entities:knownPrograms,topic:q,reply:listed});
       }
     }
+    // Resolve verified funding facts before loading the retriever or planner.
+    if(!browseTrack&&!directTrackEvidence.length&&!route.status&&!route.applicant&&!route.compound){
+      const institutional=institutionalReply(q,knownPrograms,ar,resolve,{hadTrack:route.tracks.length>0,allowFunding:true});
+      if(institutional?.tool==='get_funding')return finishExact({...institutional,entities:knownPrograms});
+    }
     // Resolve short service/action queries against the existing official corpus.
     // This prevents a known NTI facility from being answered as generic DIY advice.
     const serviceAction=/\b(?:(?:i want|i need|i'd like|looking)\s+to\s+|need to\s+)(?:make|build|design|fabricate|manufacture|prototype)\b|(?:عايز|عاوزه|عايزه|عاوز|محتاج|محتاجه)\s+(?:اعمل|أعمل|اصمم|أصمم|اصنع|أصنع|انفذ|أنفذ|اطبع|أطبع)/iu.test(q);
@@ -394,12 +399,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         trace.actions.push({tool:'find_location',evidenceId:location.fact.id,outcome:'supported'});
         return finish(location.reply,lang,input,turn.greeted);
       }
-    }
-    // Resolve verified institutional funding facts before invoking the planner.
-    // This keeps short, answerable questions out of the multi-stage RAG path.
-    if(!forceService&&!browseTrack&&!directTrackEvidence.length&&!route.status&&!route.applicant){
-      const institutional=institutionalReply(q,knownPrograms,ar,resolve,{hadTrack:route.tracks.length>0,allowFunding:true});
-      if(institutional?.tool==='get_funding')return finishExact({...institutional,entities:knownPrograms});
     }
     let plan,steps;
     if(forceService){
