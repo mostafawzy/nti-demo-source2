@@ -25,7 +25,7 @@ const planFor={
  status:'get_registration_status',status_hire:'get_registration_status',status_summer:'get_registration_status',
  network_status:'get_registration_status',network_follow:'get_registration_status',schedule:'get_registration_status',cadence:'get_registration_status',
  students:'get_eligibility',eligibility:'get_eligibility',policy:'get_eligibility',inadmission:'get_eligibility',
- location:'find_location', offscope:'out_of_scope',social:'social',clarify:'clarify',apply:'get_application_steps',
+ location:'find_location', offscope:'out_of_scope',social:'social',farewell:'social',clarify:'clarify',apply:'get_application_steps',
  programs:'list_programs',summer:'list_program_tracks',all_hire:'list_program_tracks',duration_follow:'get_track_details',
  browse_content:'get_track_details',prereq:'get_track_details',prereq_missing:'get_track_details',
  catalog:'search_catalog',ai:'search_catalog',ai_scope:'search_catalog',devops:'search_catalog',keyboard:'search_catalog',

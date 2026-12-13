@@ -44,9 +44,10 @@ test('branch addresses are already present in the existing indexed corpus; no ne
   assert.equal(isLocationQuestion(question),true,question);
  assert.equal(isLocationQuestion('عايز اقدم AI For Business'),false);
  assert.equal(isLocationQuestion('Where do I submit my Odoo paperwork?'),false);
- const contact=kb.payloads.filter(row=>String(row.url??'').includes('/contact_us.html')).map(row=>row.text??'').join('\\n');
+ const contact=readFileSync(new URL('../src/chuncks.jsonl',import.meta.url),'utf8').split('\\n').filter(Boolean)
+  .map(line=>JSON.parse(line)).filter(row=>String(row[2]??'').includes('/contact_us.html')).map(row=>row[1]??'').join('\\n');
  assert.match(contact,/New Capital[\s\S]*B04[\s\S]*knowledge City/i);
- assert.match(contact,/NTI Qena[\\s\\S]*جامعة جنوب الوادي/);
+ assert.match(contact,/NTI Qena[\s\S]*جامعة جنوب الوادي/);
 });
 
 test('deployed Worker entry hands off to the experimental reliability pipeline',async()=>{
