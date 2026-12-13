@@ -78,7 +78,10 @@ export function parseState(raw,legacy=[]){
   const source=Array.isArray(safe.turns)?safe.turns:Array.isArray(legacy)?legacy.map(user=>({user})):[];
   const turns=conversationTurns(source);
   const rawChoices=Array.isArray(safe.choices)?safe.choices:Array.isArray(safe.pending_state?.options)?safe.pending_state.options:[];
-  const choiceIds=unique(rawChoices.slice(0,40).map(entity).filter(x=>isTrack(x)||isProgram(x)).map(e=>e.id));
+  const explicitChoiceIds=unique(rawChoices.slice(0,40).map(entity).filter(x=>isTrack(x)||isProgram(x)).map(e=>e.id));
+  const resultPrograms=Array.isArray(resultSet.programs)?unique(resultSet.programs.slice(0,40).map(entity).filter(isProgram).map(e=>e.id)):[];
+  const choiceIds=explicitChoiceIds.length?explicitChoiceIds:
+    resultPrograms.length?unique(tracks.filter(track=>resultPrograms.includes(track.program.id)).map(track=>track.id)).slice(0,40):[];
   const programIds=unique([...(Array.isArray(safe.programIds)?safe.programIds:[]),...activePrograms])
     .slice(0,40).map(entity).filter(isProgram).map(e=>e.id);
   const resultSet=safe.result_set&&typeof safe.result_set==='object'&&!Array.isArray(safe.result_set)?safe.result_set:{};
