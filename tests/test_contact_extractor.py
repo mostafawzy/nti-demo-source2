@@ -11,11 +11,11 @@ class ContactChunkExtractionTests(unittest.TestCase):
         )
         html = (
             '<fieldset><legend>Nasr City</legend><div><i class="fa-location-dot"></i>'
-            '<span>Nasr City</span>5 Mahmoud El Miligui Street</div></fieldset>'
+            '<span>Address:</span>5 Mahmoud El Miligui Street</div></fieldset>'
             '<fieldset><legend>Smart Village</legend><div><i class="fa-location-dot"></i>'
-            '<span>Smart Village</span>KM 28 Cairo Alexandria Desert Road</div></fieldset>'
+            '<span>Address:</span>KM 28 Cairo Alexandria Desert Road</div></fieldset>'
             '<fieldset><legend>New Capital</legend><div><i class="fa-location-dot"></i>'
-            '<span>New Capital</span>B04 Knowledge City</div></fieldset>'
+            '<span>Address:</span>B04 Knowledge City</div></fieldset>'
             '<fieldset><legend>Creativa</legend>' + cards + '</fieldset>'
         )
         parser = ContactChunks()
