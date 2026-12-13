@@ -21,7 +21,6 @@ const simpleTrackStatus=remainder=>/\b(?:open|closed)\b|مفتوح|مغلق|مق
 const applicantGuard=q=>/\b(?:eligib\w*|qualify|previous scholarship|second scholarship|can i apply|who can apply|requirements|conscription|military service)\b|شروط|ينفع اقدم|اقدر اقدم|منحه (?:تانيه|ثانيه)|منحه من قبل|خريج|طلبه|طلاب|(?:^| )(?:جيش|تجنيد|الخدمه العسكريه)(?: |$)/u.test(q);
 const applicationIntentGuard=q=>/\b(?:i want to apply|i need to apply|i would like to apply|how (?:do|can) i apply|apply (?:for|to)|enroll (?:in|for)|register (?:for|in))\b|(?:^| )(?:عايز|عايزه|عاوزه|عاوز|محتاج|اريد|نفسي) اقدم(?: |$)|(?:^| )ازاي اقدم(?: |$)|(?:^| )التقديم على(?: |$)/u.test(q);
 const applicationTopic=q=>normalization(q).replace(/^(?:انا\s+)?(?:i want to apply(?: for| to)?|i need to apply(?: for| to)?|i would like to apply(?: for| to)?|how (?:do|can) i apply(?: for| to)?|apply(?: for| to)?|enroll(?: in| for)?|register(?: for| in)?|عايزه? اقدم(?: على| في| ل)?|عاوزه? اقدم(?: على| في| ل)?|عاوز اقدم(?: على| في| ل)?|محتاج اقدم(?: على| في| ل)?|اريد اقدم(?: على| في| ل)?|نفسي اقدم(?: على| في| ل)?|ازاي اقدم(?: على| في| ل)?|التقديم على|التقديم في)\s*/u,'').replace(/^(?:(?:the )?(?:track|course|program)|تراك|مسار|كورس|برنامج)\s+/u,'').trim();
-const deviceFinancingGuard=q=>(/\b(?:laptops?|computers?)\b|لابتوب|لاب توب|كمبيوتر/u.test(q)&&/\b(?:financ\w*|loan|grant|scholarship|fund\w*|purchase|buy|support|assistance|installments?)\b|تمويل|قرض|منح|منحه|شراء|دعم|مساعده|تقسيط/u.test(q))||/\bprogig\b|pro gig|بروجيج|برو جيج/u.test(q);
 
 const catalogGuard=q=>/\b(?:tracks?|courses?|programs?|catalog)\b|تراك(?:ات)?|مسار(?:ات)?|برامج|كورس(?:ات)?|الدورات/u.test(q);
 const comparisonIntent=q=>/\b(?:compare|vs|versus|difference between)\b|الفرق بين|يفرق بين|اختلاف بين|قارن|(?:^| )مقارنه(?: |$)/u.test(q);
@@ -105,8 +104,6 @@ export function resolveActions(route,plan,{browseTrack,state,field,wantedKind,di
   const scoped=tool=>[{tool,query:q,ids:plan?[]:ids,followUp:actions.some(a=>a.followUp)}];
   if((status||trackStatus)&&(!plan||!compound)&&!actions.some(a=>a.tool==='get_registration_status'))
     return scoped('get_registration_status');
-  if(route.deviceFinancing&&!status&&!compound)
-    return [{tool:'get_funding',query:q,ids:plan?[]:ids,followUp:false}];
   if(route.applicationIntent&&!applicant&&!status&&!compound)
     return [{tool:'get_application_steps',query:q,topic:applicationTopic(q),ids:plan?[]:ids,followUp:false}];
   if(!plan&&applicant&&!compound&&field!=='prerequisites')
@@ -130,10 +127,6 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
     let plan=direct?{topicChange:!previousTracks.some(t=>t.id===target?.id),actions:[
       {tool:field==='curriculum'||field==='prerequisites'&&!missingTechnical?'get_track_details':'get_eligibility',ids:[target.id],
         query:missingTechnical?'Who may apply for '+shortTrack(target)+'? Summarize the published applicant audience only.':q,followUp:!namedTracks.length}]}:null;
-    if(!plan&&route.deviceFinancing){
-      plan={topicChange:true,actions:[{tool:'get_funding',ids:[],query:q}]};
-      trace.localPlan='device_financing';
-    }
     if(!plan&&route.applicationIntent&&!route.applicant&&!route.status&&!route.compound){
       plan={topicChange:true,actions:[{tool:'get_application_steps',ids:[],query:q,topic:applicationTopic(q)}]};
       trace.localPlan='application_intent';
