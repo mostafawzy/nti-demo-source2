@@ -163,7 +163,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     return json({...r,disposition:end,state:stateOut,sources:safeSources(r.sources??[])});
   };
   try{
-    if(url.hostname!==HOST)return json({error:'Not found.'},404);
+    // Pages branch-preview hostnames can differ from the configured canonical
+    // hostname. The same-origin check below is the request boundary; do not
+    // reject valid preview deployments before the API handler is reached.
     if(request.method!=='POST')return json({error:'Send questions using POST.'},405);
     const origin=request.headers.get('origin');
     if(origin&&origin!==url.origin)return json({error:'Origin not allowed.'},403);
