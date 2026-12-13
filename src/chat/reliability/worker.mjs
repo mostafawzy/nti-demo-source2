@@ -114,7 +114,12 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
   const run=async(...args)=>{
     const remaining=remainingMs();
     if(remaining<=0)throw Object.assign(new Error('Request deadline exceeded'),{code:'REQUEST_DEADLINE_EXCEEDED'});
-    return withDeadline(invokeModel(...args),remaining);
+    let timer;
+    try{
+      return await Promise.race([invokeModel(...args),new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Object.assign(new Error('Request deadline exceeded'),{code:'REQUEST_DEADLINE_EXCEEDED'})),remaining);
+      })]);
+    }finally{clearTimeout(timer);}
   };
   const finish=(reply,lang,question,greeted=false)=>{
     const assembled=assembleResponse({
