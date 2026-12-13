@@ -35,20 +35,28 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
       const guarantees=row.guarantees?.[lang]??[];
       const docs=row.documents?.[lang]??{};
       const requestedDetails=/\b(?:details?|documents?|paperwork|guarant(?:ee|or)|requirements?|conditions?)\b|تفاصيل|المستندات|الاوراق|الضمانات|الضامن|الشروط/u.test(q);
+      const rateSources=Array.isArray(row.annualRateSources)?row.annualRateSources:[];
+      const uniqueRates=[...new Set(rateSources.map(source=>source.ratePercent).filter(Number.isFinite))];
+      const rateConflict=uniqueRates.length>1;
+      const rateDescription=rateConflict
+        ?local(ar,
+          'فيه اختلاف بين مصدرين رسميين: صفحة المبادرة بتذكر عائد سنوي '+rateSources[0].ratePercent+'%، بينما ملف محددات التمويل PDF بيذكر '+rateSources[1].ratePercent+'%. الأفضل تتأكد من النسبة مع NTI أو بنك ناصر قبل الاعتماد عليها.',
+          'The official sources disagree: the main ProGIG page lists '+rateSources[0].ratePercent+'% annually, while the linked financing PDF lists '+rateSources[1].ratePercent+'%. Confirm the applicable rate with NTI or Nasser Social Bank before relying on it.')
+        :local(ar,'بعائد سنوي '+row.annualRatePercent+'%','at '+row.annualRatePercent+'% annually');
       const answer=ar?[
         'ProGIG مبادرة من NTI وبنك ناصر لتمويل شراء لابتوب بعائد، وليست منحة مجانية.',
-        'التمويل يصل إلى '+money+' جنيه، بعائد سنوي '+row.annualRatePercent+'% ولمدة سنتين، مع خصم '+row.adminFeeDiscountPercent+'% من المصروفات الإدارية.',
+        'التمويل يصل إلى '+money+' جنيه، '+rateDescription+' ولمدة سنتين، مع خصم '+row.adminFeeDiscountPercent+'% من المصروفات الإدارية.',
         'المبادرة مخصصة لشراء لابتوب واحد كحد أقصى للمستفيد. المستفيدون: '+row.beneficiaries.ar+'.',
         ...(requestedDetails?['الضمانات المنشورة: '+guarantees.join('؛ ')+'.','مستندات العميل: '+(docs.customer??[]).join('؛ ')+'.','مستندات الضامن: '+(docs.guarantor??[]).join('؛ ')+'.']:[]),
         'راجع المصدر الرسمي للتفاصيل؛ المعلومات دي لا تؤكد إن التقديم مفتوح حاليًا.'
       ].join('\n\n'):[
         'ProGIG is an NTI and Nasser Social Bank initiative offering interest-bearing laptop financing, not a free scholarship.',
-        'Financing is up to EGP '+money+', at '+row.annualRatePercent+'% annually for '+row.durationMonths+' months, with a '+row.adminFeeDiscountPercent+'% administrative-fee discount.',
+        'Financing is up to EGP '+money+', '+rateDescription+' for '+row.durationMonths+' months, with a '+row.adminFeeDiscountPercent+'% administrative-fee discount.',
         'It covers one laptop per beneficiary. Eligible beneficiaries: '+row.beneficiaries.en+'.',
         ...(requestedDetails?['Published guarantees: '+guarantees.join('; ')+'.','Customer documents: '+(docs.customer??[]).join('; ')+'.','Guarantor documents: '+(docs.guarantor??[]).join('; ')+'.']:[]),
         'Check the official source for details; this does not confirm that applications are currently open.'
       ].join('\n\n');
-      return {tool:'get_funding',reply:{answer,sources:[{title:row.name,url:resolve(row.url)}],
+      return {tool:'get_funding',reply:{answer,sources:[{title:row.name,url:resolve(row.url)},...rateSources.filter(source=>source.url&&source.url!==row.url).map(source=>({title:source.title??row.name,url:resolve(source.url)}))],
         refused:false,selection:'',disposition:'supported'},factIds:[row.id+':financing']};
     }
   }
