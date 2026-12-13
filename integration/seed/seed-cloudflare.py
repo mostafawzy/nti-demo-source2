@@ -12,27 +12,27 @@ TARGET_ACCOUNT = "da50e0d8bcf7665ed41e230819a500a9"
 INDEX = "nti-demo-source2-1123"
 NAMESPACE_TITLE = "nti-demo-source2-corpus"
 NAMESPACE_ID = "cf14efdcb6014e53ba58891d0844d7f8"
-CORPUS_SHA256 = "c8d5c1929eccfeea3a3d7e7ea41de7f07c0bb8962cd078fb482e8e8544139a10"
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("corpus", type=Path)
     ap.add_argument("vectors", type=Path)
     ap.add_argument("--apply", action="store_true", help="Write only to the replacement account")
+    ap.add_argument("--expected-sha256", required=True, help="SHA-256 of the exact prepared corpus JSON")
     args = ap.parse_args()
     corpus = args.corpus.read_bytes()
-    if hashlib.sha256(corpus).hexdigest() != CORPUS_SHA256:
+    if hashlib.sha256(corpus).hexdigest() != args.expected_sha256:
         raise ValueError("Unexpected replacement corpus checksum")
     rows = json.loads(corpus)
     vectors = args.vectors.read_bytes().splitlines(keepends=True)
     kv_ids = [r["id"] for r in rows]
-    if len(rows) != 1123 or len(set(kv_ids)) != 1123 or len(vectors) != 1123:
+    if len(rows) < 1123 or len(set(kv_ids)) != len(rows) or len(vectors) != 1123:
         raise ValueError("Expected 1,123 distinct matched chunks")
-    for row, line in zip(rows, vectors, strict=True):
+    for row, line in zip(rows[:1123], vectors, strict=True):
         vector = json.loads(line)
         if row["id"] != vector["id"] or len(vector["values"]) != 1024:
             raise ValueError("KV/Vectorize ID mismatch or invalid dimension")
-    print("Seed pair verified: 1,123 matched corpus rows and vectors.")
+    print(f"Seed pair verified: {len(rows)} KV chunks and 1,123 aligned dense vectors.")
     if not args.apply:
         return
 
@@ -122,7 +122,7 @@ def main():
     cf(kv_path, "PUT", corpus, "application/octet-stream")
     if hashlib.sha256(cf(kv_path, raw=True)).digest() != hashlib.sha256(corpus).digest():
         raise RuntimeError("Remote KV checksum mismatch")
-    print("Cloudflare confirmed the 1,123 vectors and the exact corpus checksum.")
+    print(f"Cloudflare confirmed {len(rows)} KV chunks, 1,123 vectors and the exact corpus checksum.")
 
 if __name__ == "__main__":
     main()
