@@ -11,7 +11,7 @@ import {Retriever} from '../src/chat/baseline/retrieval.mjs';
 import {corpus} from '../src/chat/baseline/cloudflare.mjs';
 import worker from '../src/worker.mjs';
 
-const host='https://rag-performance-refactor.nti-demo-source2.pages.dev';
+const host='https://fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
 const nti='https://www.nti.sci.eg';
 const root=new URL('../',import.meta.url);
 const raw=gunzipSync(readFileSync(new URL('integration/seed/corpus.json.gz',root))).toString('utf8');
@@ -455,6 +455,39 @@ test('packed comparison keeps both programs on budget and rejects bad evidence I
     ['E99','The other programme guarantees employment.']]},packed,{tool:'compare_tracks',lang:'en'});
  assert.equal(result.accepted.length,1);assert.deepEqual(result.failures,['invalid_evidence_id']);
  assert.ok(packed.reduce((n,r)=>n+Buffer.byteLength(r.text)+95,0)<=4100);
+});
+
+test('evidence packing removes near-duplicate passages while preserving distinct numeric facts',()=>{
+ const rows=[{title:'PCB facility',url:nti+'/pcbfab/',chunk_id:'pcb-near-duplicates',
+  text:'PCB fabrication includes prototype design and assembly for electronic projects. PCB fabrication includes prototype design, assembly, and support for electronic projects. The antenna measurement capability reaches 20 GHz in this laboratory. The antenna measurement capability reaches 30 GHz in this laboratory.'}];
+ const packed=packEvidence(rows,{query:'PCB fabrication and antenna measurement capability',tool:'find_official_service'});
+ assert.equal(packed.filter(row=>/PCB fabrication includes prototype design/i.test(row.text)).length,1);
+ assert.ok(packed.some(row=>/20 GHz/.test(row.text)));
+ assert.ok(packed.some(row=>/30 GHz/.test(row.text)));
+});
+
+test('claim validation collapses paraphrase duplicates but preserves distinct numeric facts',()=>{
+ const shared='PCB fabrication includes prototype design and assembly for electronic projects.';
+ const rows=[
+  {id:'E1',text:shared,anchored:true,factType:'service',url:nti+'/pcbfab/',sourceUrl:nti+'/pcbfab/'},
+  {id:'E2',text:'The antenna measurement capability reaches 20 GHz in this laboratory.',anchored:true,factType:'service',url:nti+'/labs.html',sourceUrl:nti+'/labs.html'},
+  {id:'E3',text:'The antenna measurement capability reaches 30 GHz in this laboratory.',anchored:true,factType:'service',url:nti+'/labs.html',sourceUrl:nti+'/labs.html'}
+ ];
+ const checked=validateClaims({claims:[
+  ['E1',shared],
+  ['E1','PCB fabrication includes prototype design, assembly, and support for electronic projects.'],
+  ['E2','The antenna measurement capability reaches 20 GHz in this laboratory.'],
+  ['E3','The antenna measurement capability reaches 30 GHz in this laboratory.']
+ ]},rows,{tool:'find_official_service',lang:'en'});
+ assert.equal(checked.accepted.length,3);
+ assert.ok(checked.accepted.some(claim=>/20 GHz/.test(claim.text)));
+ assert.ok(checked.accepted.some(claim=>/30 GHz/.test(claim.text)));
+ const comparedRows=[
+  {id:'C1',text:shared,anchored:true,factType:'info',trackId:'track-a',programId:'program-a',url:nti+'/dey/courses4m.php'},
+  {id:'C2',text:shared,anchored:true,factType:'info',trackId:'track-b',programId:'program-b',url:nti+'/dey/courses6m.php'}
+ ];
+ const comparison=validateClaims({claims:[['C1',shared,'purpose'],['C2',shared,'purpose']]},comparedRows,{tool:'compare_tracks',lang:'en'});
+ assert.equal(comparison.accepted.length,2);
 });
 
 test('published English audience is complete, separate from prerequisites, and takes no LLM calls',async()=>{
