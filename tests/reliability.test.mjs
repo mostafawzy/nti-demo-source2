@@ -457,6 +457,15 @@ test('packed comparison keeps both programs on budget and rejects bad evidence I
  assert.ok(packed.reduce((n,r)=>n+Buffer.byteLength(r.text)+95,0)<=4100);
 });
 
+test('evidence packing removes near-duplicate passages while preserving distinct numeric facts',()=>{
+ const rows=[{title:'PCB facility',url:nti+'/pcbfab/',chunk_id:'pcb-near-duplicates',
+  text:'PCB fabrication includes prototype design and assembly for electronic projects. PCB fabrication includes prototype design, assembly, and support for electronic projects. The antenna measurement capability reaches 20 GHz in this laboratory. The antenna measurement capability reaches 30 GHz in this laboratory.'}];
+ const packed=packEvidence(rows,{query:'PCB fabrication and antenna measurement capability',tool:'find_official_service'});
+ assert.equal(packed.filter(row=>/PCB fabrication includes prototype design/i.test(row.text)).length,1);
+ assert.ok(packed.some(row=>/20 GHz/.test(row.text)));
+ assert.ok(packed.some(row=>/30 GHz/.test(row.text)));
+});
+
 test('published English audience is complete, separate from prerequisites, and takes no LLM calls',async()=>{
  const result=await ask({question:'Any prior knowledge for I017?'},{bindings:{}});
  assert.equal(result.data.disposition,'field_not_documented_with_eligibility');
