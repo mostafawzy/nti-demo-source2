@@ -161,10 +161,10 @@ export function eligibility(entities,ar,{applicant=null,audience=null,funded=fal
 }
 const normalizeLocationText=s=>String(s??'').normalize('NFKC').toLowerCase()
   .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
-  .replace(/[\\u064b-\\u065f]/gu,'').replace(/[^\\p{L}\\p{N}]+/gu,' ').trim();
+  .replace(/[\u064b-\u065f]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
 export const isLocationQuestion=question=>
-  /\\b(?:where|address|location|located|site)\\b|فين|اين|عنوان|مقر|يقع|مكان|موقع/u.test(normalizeLocationText(question));
+  /\b(?:where|address|location|located|site)\b|فين|اين|عنوان|مقر|يقع|مكان|موقع/u.test(normalizeLocationText(question));
 
 export function trackFacts(track,field){
   if(!isTrack(track))return [];
