@@ -21,7 +21,7 @@ test('catalog tracks remain available to Arabic curriculum follow-ups',async()=>
     body:JSON.stringify({question:'Odoo'})
   }),env,siteRoutes, {model,log:()=>{}});
   const firstBody=await first.json();
-  assert.equal(first.status,200);
+  assert.equal(first.status,200,JSON.stringify(firstBody));
   assert.ok(firstBody.trackList?.groups?.length>=2,'Odoo discovery should return both program groups');
   for(const track of odooTracks)assert.ok(firstBody.state.ids.includes(track.id),`missing saved track ${track.id}`);
   for(const track of odooTracks)assert.ok(firstBody.state.choices.includes(track.id),`missing offered track ${track.id}`);
