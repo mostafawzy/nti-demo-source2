@@ -5,7 +5,8 @@ import {gunzipSync} from 'node:zlib';
 import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate,isCasualFarewell} from '../src/chat/reliability/understanding.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
-import {registrationFact,registration,trackFacts,lookupLocation,isLocationQuestion} from '../src/chat/reliability/facts.mjs';
+import {registrationFact,registration,trackFacts,lookupLocation,isLocationQuestion,matchingPrograms} from '../src/chat/reliability/facts.mjs';
+import {comparisonAction} from '../src/chat/reliability/routing.mjs';
 import {tracks,programList,entity} from '../src/chat/semantic/entities.mjs';
 import {Retriever} from '../src/chat/baseline/retrieval.mjs';
 import {corpus} from '../src/chat/baseline/cloudflare.mjs';
@@ -1066,6 +1067,29 @@ test('clarification text is contextual and untrusted fields fail closed',async()
  }
 });
 
+test('funded audience filters exclude programs whose published audience does not match',()=>{
+ const graduates=matchingPrograms(programList,{audience:'graduates',funded:true});
+ const students=matchingPrograms(programList,{audience:'students',funded:true});
+ assert.ok(graduates.length>0);
+ assert.ok(students.length>0);
+ assert.ok(graduates.some(p=>p.id==='dey-hireready'));
+ assert.ok(!graduates.some(p=>p.id==='nti-summer-training'));
+ assert.ok(students.some(p=>p.id==='nti-summer-training'));
+ assert.ok(!students.some(p=>p.id==='dey-hireready'));
+});
+
+test('comparison resolves the programs represented by previous track choices',()=>{
+ const chosen=tracks.filter(t=>['I017','I020','S015'].includes(t.code)).map(t=>t.id);
+ const action=comparisonAction({programs:[],q:'ايه الفرق بين البرامج دي'},{ids:chosen});
+ const ids=[...new Set(chosen.map(id=>tracks.find(t=>t.id===id).program.id))].sort();
+ assert.deepEqual(action.ids.sort(),ids);
+});
+
+test('program comparison context survives state parsing',()=>{
+ const state=parseState({programIds:['dey-hireready','dey-creativa'],choices:[]});
+ assert.deepEqual(state.programIds,['dey-hireready','dey-creativa']);
+});
+
 test('flat provider filters resolve funded audience discovery without generated program names',async()=>{
  for(const [question,audience] of [['المنح المخصصة للخريجين','graduates'],['منح للطلاب','students']]){
    const AI={run:async(_,options)=>{
@@ -1076,10 +1100,10 @@ test('flat provider filters resolve funded audience discovery without generated 
    const data=await res.json();
    assert.equal(res.headers.get('x-nti-model-calls'),'1,0,0');
    assert.equal(data.state.audience,audience);
-   assert.equal(data.sources.length,audience==='graduates'?3:4);
-   assert.match(data.answer,/HireReady/);
-   assert.match(data.answer,audience==='graduates'?/مش مخصص للخريجين/:/مش مخصص للطلبة الحاليين/);
-   assert.match(data.answer,/Summer Training/);
+   assert.ok(data.sources.length>0);
+   assert.equal(data.sources.some(source=>source.url.includes('HireReady.html')),audience==='graduates');
+   assert.equal(data.sources.some(source=>source.url.includes('summertraining')),audience==='students');
+   assert.doesNotMatch(data.answer,audience==='graduates'?/Summer Training|التدريب الصيفي/:/HireReady/);
  }
 });
 
@@ -1170,7 +1194,8 @@ test('address questions resolve official location facts before model planning',a
  }
 });
 
-test('location lookup does not guess when a question names multiple distinct places',async()=>{
+test('location lookup does not guess when a question names multiple distinct places or an unverified branch',async()=>{
  const {lookupLocation}=await import('../src/chat/reliability/facts.mjs');
  assert.equal(lookupLocation('عنوان المعهد في قنا وأسوان',true,()=>''),null);
+ assert.equal(lookupLocation('عنوان فرع العريش',true,()=>''),null);
 });
