@@ -99,9 +99,11 @@ function applicationDirectory(ar,resolve){
 function applicationReply(matches,ar,resolve){
   if(matches.length>8)return listCatalog(uniq(matches.map(t=>t.program)),ar,resolve,{filteredTracks:matches});
   if(matches.length>1){
-    return {answer:textFor(ar,'اختار المسار اللي عايز تقدم عليه عشان تشوف صفحة التقديم الخاصة بالبرنامج.','Choose a track to see its program application page.'),
-      choices:matches.map(t=>({id:t.id,title:label(t.program)+' · '+shortTrack(t),kind:'clarification',
-        control:'application_steps',question:shortTrack(t)})),sources:[],refused:false,disposition:'clarification_required'};
+    // Show all matched tracks grouped by their actual source programme. finish()
+    // persists the listed track IDs as choices, so typed and button follow-ups
+    // use the same verified catalogue set.
+    return {...listCatalog(uniq(matches.map(t=>t.program)),ar,resolve,{filteredTracks:matches}),
+      refused:false,disposition:'clarification_required'};
   }
   const t=matches[0],p=t.program,portal=portalList[p.portal];
   const sources=[{title:shortTrack(t),url:resolve(t.url)},{title:label(p),url:resolve(p.registration??p.overview??p.catalog)}];
@@ -506,7 +508,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           catalogTracks(route,action.topic||action.query).filter(t=>!scope.length||scope.some(p=>p.id===t.program.id));
         if(matches.length){
           targets=matches;reply=applicationReply(matches,ar,resolve);
-          if(reply.choices)pending=tool;
+          if(reply.choices||matches.length>1)pending=tool;
         }else if(action.topic){
           reply=clarification(ar,scope);
         }else if(scope.length===1){
