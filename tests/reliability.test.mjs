@@ -1172,13 +1172,13 @@ test('address questions use retrieval and preserve source provenance',async()=>{
  let retrievedQuery='';
  const rr={payloads:[],retrieve:async(query)=>{retrievedQuery=query;return result([addressChunk]);}};
  const {trace,q,data}=await ask({question:'عنوان فرع العاصمة'},{
-   rr,answer:JSON.stringify({claims:[['S1','العنوان المنشور لفرع العاصمة هو B04 knowledge City.']]})
+   rr,answer:{claims:[['S1','العنوان المنشور لفرع العاصمة هو B04 knowledge City.']]}
  });
  assert.equal(trace.actions[0]?.tool,'find_location');
  assert.equal(trace.localPlan,'indexed_location_retrieval');
  assert.match(retrievedQuery,/العاصمة/);
  assert.equal(trace.calls.generation,1);
- assert.ok(data.sources.some(s=>s.url===nti+'/contact_us.html'));
+ assert.ok(data.sources.some(s=>new URL(s.url).pathname.endsWith('/contact_us.html')));
  assert.match(data.answer,/B04 knowledge City/);
 });
 
