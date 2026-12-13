@@ -6,7 +6,7 @@ import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate,isCasualFarewell} from '../src/chat/reliability/understanding.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
 import {registrationFact,registration,trackFacts,lookupLocation,isLocationQuestion,matchingPrograms} from '../src/chat/reliability/facts.mjs';
-import {comparisonAction} from '../src/chat/reliability/routing.mjs';
+import {comparisonAction,resolveActions} from '../src/chat/reliability/routing.mjs';
 import {tracks,programList,entity} from '../src/chat/semantic/entities.mjs';
 import {Retriever} from '../src/chat/baseline/retrieval.mjs';
 import {corpus} from '../src/chat/baseline/cloudflare.mjs';
@@ -1083,9 +1083,14 @@ test('comparison resolves the programs represented by previous track choices',()
  assert.deepEqual(action.ids.sort(),ids);
 });
 
-test('program comparison context survives state parsing',()=>{
+test('program comparison context survives state parsing and action resolution',()=>{
  const state=parseState({programIds:['dey-hireready','dey-creativa'],choices:[]});
  assert.deepEqual(state.programIds,['dey-hireready','dey-creativa']);
+ const actions=resolveActions({q:'ايه الفرق بين البرامج دي',programs:[],compare:true,status:false,
+   trackStatus:false,applicant:false,compound:false},
+   {actions:[{tool:'compare_tracks',ids:[]}]},
+   {browseTrack:null,state,field:null,wantedKind:null,direct:false});
+ assert.deepEqual(actions[0].ids,['dey-hireready','dey-creativa']);
 });
 
 test('flat provider filters resolve funded audience discovery without generated program names',async()=>{
