@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate,isCasualFarewell} from '../src/chat/reliability/understanding.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
-import {registrationFact,registration,trackFacts,lookupLocation,isLocationQuestion,matchingPrograms} from '../src/chat/reliability/facts.mjs';
+import {registrationFact,registration,trackFacts,isLocationQuestion,matchingPrograms} from '../src/chat/reliability/facts.mjs';
 import {comparisonAction,resolveActions} from '../src/chat/reliability/routing.mjs';
 import {tracks,programList,entity} from '../src/chat/semantic/entities.mjs';
 import {Retriever} from '../src/chat/baseline/retrieval.mjs';
@@ -38,23 +38,10 @@ async function ask(body,{plans,answer,verification,rr,bindings=env,origin=nti}={
  return {data:await response.json(),trace:trace[0],q,prompts,status:response.status,version:response.headers.get('x-nti-pipeline')};
 }
 
-test('published location lookup resolves short New Capital and Cairo University names',()=>{
- const resolve=url=>url;
- for(const question of ['عنوان فرع العاصمة','موقع العاصمة','عنوان العاصمة الإدارية']){
-  assert.equal(isLocationQuestion(question),true);
-  const found=lookupLocation(question,true,resolve);
-  assert.ok(found);
-  assert.equal(found.fact.id,'location:new-capital');
-  assert.match(found.reply.answer,/B04 knowledge City/);
- }
- for(const question of ['عنوان فرع جامعة القاهرة','موقع جامعة القاهرة','Cairo University location']){
-  assert.equal(isLocationQuestion(question),true);
-  const found=lookupLocation(question,true,resolve);
-  assert.ok(found);
-  assert.equal(found.fact.id,'location:giza');
-  assert.match(found.reply.answer,/مركز الإبداع التكنولوجي/);
-  assert.ok(found.reply.sources[0].url.includes('/dey/creativa.html'));
- }
+test('branch address questions are routed to indexed evidence, not a parallel directory',()=>{
+ for(const question of ['عنوان فرع العاصمة','موقع العاصمة','عنوان العاصمة الإدارية','عنوان المعهد في قنا','Cairo University location'])
+  assert.equal(isLocationQuestion(question),true,question);
+ assert.equal(isLocationQuestion('عايز اقدم AI For Business'),false);
 });
 
 test('deployed Worker entry hands off to the experimental reliability pipeline',async()=>{
@@ -1178,27 +1165,37 @@ test('a subject, funding and audience constrain the same catalog search across t
 });
 
 
-test('address questions resolve official location facts before model planning',async()=>{
- for(const [question,expected] of [
-  ['عنوان المعهد العاصمة الجديدة','location:new-capital'],
-  ['عنوان المعهد في العاصمة الإدارية','location:new-capital'],
-  ['NTI address in New Capital','location:new-capital'],
-  ['عنوان المعهد في قنا','location:qena']
- ]){
-  const {data,trace}=await ask({question},{bindings:{}});
-  assert.equal(trace.actions[0]?.tool,'find_location',question);
-  assert.equal(trace.actions[0]?.evidenceId,expected,question);
-  assert.equal(trace.calls.understanding,0,question);
-  assert.equal(trace.calls.generation,0,question);
-  assert.equal(data.sources.length,1,question);
-  assert.match(data.sources[0].url,/contact_us\.html/,question);
-  if(expected==='location:new-capital')assert.match(data.answer,/B04 knowledge City/i);
-  if(expected==='location:qena')assert.match(data.answer,/جامعة جنوب الوادي/);
- }
+test('address questions use retrieval and preserve source provenance',async()=>{
+ const addressChunk={title:'NTI Contact Us — New Capital',url:nti+'/contact_us.html',
+   text:'New Capital branch address: B04 knowledge City.',chunk_id:'contact-new-capital',
+   program_id:null,score:0.91};
+ let retrievedQuery='';
+ const rr={payloads:[],retrieve:async(query)=>{retrievedQuery=query;return result([addressChunk]);}};
+ const {trace,q,data}=await ask({question:'عنوان فرع العاصمة'},{
+   rr,answer:JSON.stringify({claims:[['S1','العنوان المنشور لفرع العاصمة هو B04 knowledge City.']]})
+ });
+ assert.equal(trace.actions[0]?.tool,'find_location');
+ assert.equal(trace.localPlan,'indexed_location_retrieval');
+ assert.match(retrievedQuery,/العاصمة/);
+ assert.equal(trace.calls.generation,1);
+ assert.ok(data.sources.some(s=>s.url===nti+'/contact_us.html'));
+ assert.match(data.answer,/B04 knowledge City/);
 });
 
-test('location lookup does not guess when a question names multiple distinct places or an unverified branch',async()=>{
- const {lookupLocation}=await import('../src/chat/reliability/facts.mjs');
- assert.equal(lookupLocation('عنوان المعهد في قنا وأسوان',true,()=>''),null);
- assert.equal(lookupLocation('عنوان فرع العريش',true,()=>''),null);
+test('unverified branch addresses fail closed when no indexed chunk supports them',async()=>{
+ const {data,trace}=await ask({question:'عنوان فرع العريش'},{
+   rr:{payloads:[],retrieve:async()=>result([])}
+ });
+ assert.equal(trace.actions[0]?.tool,'find_location');
+ assert.equal(data.refused,true);
+ assert.deepEqual(data.sources,[]);
+});
+
+test('Arabic transliterated farewells are social, not clarification requests',async()=>{
+ assert.equal(isCasualFarewell('باي باي'),true);
+ assert.equal(isCasualFarewell('مع السلامة'),true);
+ assert.equal(isCasualFarewell('باي باي، عنوان فرع العاصمة'),false);
+ const {data}=await ask({question:'باي باي'},{bindings:{}});
+ assert.equal(data.disposition,'social');
+ assert.match(data.answer,/خد راحتك/);
 });
