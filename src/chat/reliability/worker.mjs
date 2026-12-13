@@ -18,6 +18,7 @@ import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
 import {institutionalReply,programDuration} from './institutional.mjs';
 import {applicationDirectory,applicationReply} from './applications.mjs';
 import {trackIdsFromList,programIdsFromList,safeSources} from './response-assembly.mjs';
+import {readJsonBody,withDeadline} from './http.mjs';
 
 export const VERSION='reliability-performance-v3';
 export const HOST='fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
@@ -46,14 +47,7 @@ const missing=(ar,disposition='insufficient_evidence')=>({
   answer:fallbackText[disposition][ar?'ar':'en'],sources:[],selection:'',refused:true,disposition
 });
 const safeMessage=s=>redact(s).slice(0,500);
-async function readBody(request){
-  const reader=request.body?.getReader();const decoder=new TextDecoder();let text='',size=0;
-  while(reader){const next=await reader.read();if(next.done)break;size+=next.value.byteLength;
-    if(size>6144){await reader.cancel();return {status:413};}
-    text+=decoder.decode(next.value,{stream:true});
-  }
-  try{return {body:JSON.parse(text+decoder.decode())};}catch{return {status:400};}
-}
+
 
 function isTrackTitle(input,t){
   const key=input.trim().toLowerCase();
@@ -120,12 +114,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
   const run=async(...args)=>{
     const remaining=remainingMs();
     if(remaining<=0)throw Object.assign(new Error('Request deadline exceeded'),{code:'REQUEST_DEADLINE_EXCEEDED'});
-    let timer;
-    try{
-      return await Promise.race([invokeModel(...args),new Promise((_,reject)=>{
-        timer=setTimeout(()=>reject(Object.assign(new Error('Request deadline exceeded'),{code:'REQUEST_DEADLINE_EXCEEDED'})),remaining);
-      })]);
-    }finally{clearTimeout(timer);}
+    return withDeadline(invokeModel(...args),remaining);
   };
   const finish=(reply,lang,question,greeted=false)=>{
     end=reply.disposition??(reply.refused?'insufficient_evidence':'supported');
@@ -155,7 +144,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     if(request.method!=='POST')return json({error:'Send questions using POST.'},405);
     const origin=request.headers.get('origin');
     if(origin&&origin!==url.origin)return json({error:'Origin not allowed.'},403);
-    const {status,body}=await readBody(request);
+    const {status,body}=await readJsonBody(request);
     trace.stages.request_ms=performance.now()-started;
     if(status)return json({error:status===413?'Question is too long.':'Enter a question.'},status);
     if(!body||typeof body!=='object'||Array.isArray(body))return json({error:'Enter a question.'},400);
