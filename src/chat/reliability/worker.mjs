@@ -173,8 +173,10 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       path='registration_control';active=[selected];return finish(registration([selected],ar),lang,input);
     }
     if(!input)return json({error:'Enter a question.'},400);
-    // Deterministic social fallback is used only when no model binding exists (tests/offline); production intent goes through Gemma.
-    if(!env.AI?.run){const social=socialReply(input);if(social){path='greeting';return finish({answer:social.answer,historyBoundary:true,endConversation:social.endConversation===true,sources:[],refused:false,disposition:'social'},lang,input);}}
+    // Exact conversational intents are deterministic in every environment.
+    // This prevents the planner from turning a clear farewell into a clarification.
+    const social=socialReply(input);
+    if(social){path=social.kind==='farewell'?'farewell':'social';return finish({answer:social.answer,historyBoundary:true,endConversation:social.endConversation===true,sources:[],refused:false,disposition:'social'},lang,input);}
     const turn=splitGreeting(input);
     let q=safeMessage(turn.question);
     const decoded=keyboardCandidate(q);
