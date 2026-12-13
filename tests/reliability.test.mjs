@@ -1166,7 +1166,7 @@ test('address questions use retrieval and preserve source provenance',async()=>{
  let retrievedQuery='';
  const rr={payloads:[],retrieve:async(query)=>{retrievedQuery=query;return result([addressChunk]);}};
  const {trace,q,data}=await ask({question:'عنوان فرع العاصمة'},{
-   rr,answer:{claims:[{source:'E1',text:'New Capital branch address: B04 knowledge City.'}]}
+   rr,answer:{claims:[['E1','العنوان المنشور لفرع العاصمة هو B04 knowledge City.']]},verification:{supported:[1]}
  });
  assert.equal(trace.actions[0]?.tool,'find_location');
  assert.equal(trace.localPlan,'indexed_location_retrieval');
