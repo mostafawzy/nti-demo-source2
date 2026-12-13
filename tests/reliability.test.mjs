@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
+import {budgets} from '../src/chat/reliability/budgets.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate} from '../src/chat/reliability/understanding.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
 import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog} from '../src/chat/reliability/facts.mjs';
