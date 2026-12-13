@@ -270,9 +270,13 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     if(contextual&&previousTracks.length>1&&!route.compound&&!route.status){
       path='track_field';active=previousTracks;
       if(field==='curriculum'){
-        const replies=previousTracks.map(t=>browse(t,ar,resolve));
-        return finish({answer:replies.map(x=>x.answer).join('\n\n'),sources:replies.flatMap(x=>x.sources??[]),
-          refused:false,disposition:'supported'},lang,input,turn.greeted);
+        const rows=previousTracks.map(track=>({track,evidence:trackCurriculumEvidence(track)}));
+        if(rows.every(row=>row.evidence.length)){
+          return finish({answer:rows.map(({track,evidence})=>shortTrack(track)+'\n'+evidence.map(x=>x.text).join('\n')).join('\n\n'),
+            sources:rows.map(({track})=>({title:shortTrack(track),url:resolve(track.url)})),
+            refused:false,disposition:'supported'},lang,input,turn.greeted);
+        }
+        return finish(clarification(ar,previousTracks),lang,input,turn.greeted);
       }
       if(field==='duration'){
         const replies=previousTracks.map(t=>({track:t,reply:trackDuration(t,ar,resolve)})).filter(x=>x.reply);
