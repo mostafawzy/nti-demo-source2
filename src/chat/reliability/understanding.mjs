@@ -70,15 +70,42 @@ export function conversationTurns(source){
 
 export function parseState(raw,legacy=[]){
   const safe=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
-  const ids=Array.isArray(safe.ids)?unique(safe.ids.slice(0,40).map(entity).filter(x=>isTrack(x)||isProgram(x)).map(e=>e.id)):[];
+  const active=safe.active&&typeof safe.active==='object'&&!Array.isArray(safe.active)?safe.active:{};
+  const activeTracks=Array.isArray(active.tracks)?unique(active.tracks.slice(0,40).map(entity).filter(isTrack).map(e=>e.id)):[];
+  const activePrograms=Array.isArray(active.programs)?unique(active.programs.slice(0,40).map(entity).filter(isProgram).map(e=>e.id)):[];
+  const legacyIds=Array.isArray(safe.ids)?unique(safe.ids.slice(0,40).map(entity).filter(x=>isTrack(x)||isProgram(x)).map(e=>e.id)):[];
+  const ids=unique([...activePrograms,...activeTracks,...legacyIds]).slice(0,40);
   const source=Array.isArray(safe.turns)?safe.turns:Array.isArray(legacy)?legacy.map(user=>({user})):[];
   const turns=conversationTurns(source);
   const choiceIds=Array.isArray(safe.choices)?unique(safe.choices.slice(0,40).map(entity).filter(x=>isTrack(x)||isProgram(x)).map(e=>e.id)):[];
-  const programIds=Array.isArray(safe.programIds)?unique(safe.programIds.slice(0,40).map(entity).filter(isProgram).map(e=>e.id)):[];
-  // Do not accept new profile facts from the planner. Only use a user-stated value when a follow-up needs it.
+  const programIds=unique([...(Array.isArray(safe.programIds)?safe.programIds:[]),...activePrograms])
+    .slice(0,40).map(entity).filter(isProgram).map(e=>e.id);
+  const resultSet=safe.result_set&&typeof safe.result_set==='object'&&!Array.isArray(safe.result_set)?safe.result_set:{};
+  const filters=resultSet.filters&&typeof resultSet.filters==='object'&&!Array.isArray(resultSet.filters)?resultSet.filters:{};
+  const pendingState=safe.pending_state&&typeof safe.pending_state==='object'?safe.pending_state:
+    safe.pending&&typeof safe.pending==='object'?safe.pending:{};
+  const pendingAction=typeof safe.pending==='string'?safe.pending:pendingState.action;
+  const pending=['get_registration_status','get_application_steps'].includes(pendingAction)?pendingAction:null;
+  const operation=['directory','entity_facts','eligibility','application','compare','search','converse',
+    'search_catalog','get_eligibility','get_registration_status','get_application_steps'].includes(resultSet.operation)?resultSet.operation:null;
+  const resultFilters={
+    ...(filters.audience&&['students','graduates'].includes(filters.audience)?{audience:filters.audience}:{}),
+    ...(typeof filters.funded==='boolean'?{funded:filters.funded}:{})
+  };
+  const result_set={
+    operation,
+    filters:resultFilters,
+    data_version:typeof resultSet.data_version==='string'?bounded(resultSet.data_version,80):null,
+    count:Number.isInteger(resultSet.count)&&resultSet.count>=0&&resultSet.count<=10000?resultSet.count:null
+  };
+  const audience=['students','graduates'].includes(resultFilters.audience)?resultFilters.audience:
+    ['students','graduates'].includes(safe.audience)?safe.audience:null;
+  const funded=typeof resultFilters.funded==='boolean'?resultFilters.funded:safe.funded===true;
+  // Never trust client-supplied profile facts; rebuild applicant context from user turns.
   const applicant=[...turns].reverse().map(t=>applicantEligibility(t.user)).find(Boolean)??null;
-  return {ids,turns,choices:choiceIds,programIds,pending:['get_registration_status','get_application_steps'].includes(safe.pending)?safe.pending:null,
-    audience:['students','graduates'].includes(safe.audience)?safe.audience:null,funded:safe.funded===true,
+  return {v:2,active:{programs:activePrograms,tracks:activeTracks},result_set,
+    pending_state:{action:pending,missing:Array.isArray(pendingState.missing)?pendingState.missing.filter(x=>typeof x==='string').slice(0,8):[],
+      options:choiceIds},profile:{},ids,turns,choices:choiceIds,programIds,pending,audience,funded,
     topic:bounded(safe.topic,90),applicant};
 }
 export function plannerMessages(input,state,route){
