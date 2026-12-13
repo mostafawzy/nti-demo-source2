@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {socialReply} from '../src/chat/api.mjs';
 import {analyzeQuestion} from '../src/chat/reliability/routing.mjs';
+import {validateUnderstanding} from '../src/chat/reliability/understanding.mjs';
 
 test('clear Arabic and English farewells are recognized as conversation endings', () => {
   for (const question of ['باي', 'مع السلامة', 'سلام يا عم', 'Bye', 'goodbye', 'see you later']) {
@@ -26,4 +27,23 @@ test('three-program Arabic comparison remains a comparison with all named progra
   assert.equal(route.programs.length, 3);
   assert.equal(route.compare, true);
   assert.equal(route.bareComparison, true);
+});
+
+
+test('social planner replies are normalized into conversation, not treated as retrieval queries', () => {
+  const input = 'نشوفك بعدين';
+  const plan = validateUnderstanding({
+    topicChange: true,
+    actions: [{
+      tool: 'social',
+      ids: [],
+      query: 'مع السلامة يا فندم، أشوفك على خير',
+      endConversation: true
+    }]
+  }, input, {ids: [], choices: []}, analyzeQuestion(input));
+
+  assert.ok(plan);
+  assert.equal(plan.actions[0].conversation, 'مع السلامة يا فندم، أشوفك على خير');
+  assert.equal(plan.actions[0].query, input);
+  assert.equal(plan.actions[0].endConversation, true);
 });
