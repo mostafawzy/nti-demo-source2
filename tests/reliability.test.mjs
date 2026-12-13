@@ -5,7 +5,8 @@ import {gunzipSync} from 'node:zlib';
 import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
 import {budgets} from '../src/chat/reliability/budgets.mjs';
 import {requestRetrieval} from '../src/chat/reliability/retrieval.mjs';
-import {validateUnderstanding,parseState,keyboardCandidate} from '../src/chat/reliability/understanding.mjs';
+import {validateUnderstanding,parseState,keyboardCandidate,discoveryPlan} from '../src/chat/reliability/understanding.mjs';
+import {socialReply} from '../src/chat/api.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
 import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog,assessTrackEligibility,eligibility} from '../src/chat/reliability/facts.mjs';
 import {analyzeQuestion,comparisonAction,resolveActions,guardConversation} from '../src/chat/reliability/routing.mjs';
@@ -195,16 +196,11 @@ test('a service action matching an official facility routes to its source, not g
     assert.ok(data.sources.some(s=>s.url.includes('/pcbfab/')));
   }
 });
-test('a bare PCB topic resolves to the official facility rather than a generic definition',async()=>{
- const facility={title:'PCB Design and Fabrication Facility',url:nti+'/pcbfab/',
-   text:'PCB fabrication includes prototype design and assembly.',chunk_id:'PCB-bare-fixture',
-   entityType:'facility',metadata:{program_type:'facility'}};
- const rr={payloads:[facility],retrieve:async()=>result([facility])};
- const {data,trace}=await ask({question:'PCB'},{rr,
-   answer:{claims:[['E1','PCB fabrication includes prototype design and assembly.']]}});
- assert.equal(trace.actions[0].tool,'find_official_service');
- assert.match(data.answer,/prototype design/);
- assert.ok(data.sources.some(s=>s.url.includes('/pcbfab/')));
+test('a bare PCB concept is not forced into the NTI facility route',async()=>{
+ const {data,trace}=await ask({question:'دائرة PCB'},{plans:plan('explain_concept',{conversation:'دائرة PCB هي لوحة إلكترونية مطبوعة بتربط المكونات الإلكترونية.'})});
+ assert.equal(trace.actions[0].tool,'explain_concept');
+ assert.match(data.answer,/لوحة إلكترونية مطبوعة/);
+ assert.equal(data.sources.length,0);
 });
 
 test('scholarship eligibility does not inherit program neither explicit nor follow-up',async()=>{
@@ -1398,4 +1394,44 @@ test('graduate faculty statements are retained for track-specific evidence check
  const computing=applicantEligibility('انا خريج حاسبات ايه البرامج اللي ممكن اقدم عليها');
  assert.equal(computing.type,'graduate');
  assert.equal(computing.faculty,'حاسبات');
+});
+
+
+test('Arabic farewells are handled as social turns',()=>{
+ for(const q of ['مع السلامة','سلام','في أمان الله','إلى اللقاء','باي','goodbye','see you later']){
+  const reply=socialReply(q);
+  assert.ok(reply,q);
+  assert.match(reply.answer,/مع السلامة|Goodbye/);
+ }
+});
+
+test('Arabic scholarship discovery preserves audience and funded filters',()=>{
+ for(const q of ['المنح الخاصة بالخريجين','منح الخريجين']){
+  const result=discoveryPlan({audience:'none',funded:false,followUp:false,topic:''},q);
+  assert.equal(result.actions[0].audience,'graduates');
+  assert.equal(result.actions[0].funded,true);
+ }
+ for(const q of ['المنح الخاصة بالطلبة','منح للطلاب']){
+  const result=discoveryPlan({audience:'none',funded:false,followUp:false,topic:''},q);
+  assert.equal(result.actions[0].audience,'students');
+  assert.equal(result.actions[0].funded,true);
+ }
+});
+
+test('general practical how-to questions can use the general explanation operation',async()=>{
+ const {data,trace}=await ask({question:'طريقة عمل المسقعة'},{plans:plan('explain_concept',{conversation:'لتحضير المسقعة، قطّع الباذنجان واقليه أو اشوه ثم أضف صلصة الطماطم والفلفل.'})});
+ assert.equal(trace.actions[0].tool,'explain_concept');
+ assert.match(data.answer,/الباذنجان/);
+ assert.equal(data.disposition,'general_explanation');
+});
+
+test('location matching uses branch identity and city, never road-name fragments',()=>{
+ const cairo=locationReply('مقر القاهرة',true,url=>url);
+ assert.equal(cairo.completeness.returned,1);
+ assert.match(cairo.answer,/Nasr City/);
+ const university=locationReply('مقر جامعة القاهرة',true,url=>url);
+ assert.equal(university,null);
+ const qena=locationReply('مقر قنا',true,url=>url);
+ assert.equal(qena.completeness.returned,1);
+ assert.match(qena.answer,/جامعة جنوب الوادي/);
 });
