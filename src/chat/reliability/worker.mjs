@@ -714,6 +714,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
   }finally{
     const completed={...trace,path,outcome:end,totalMs:Math.round(performance.now()-started)};
     try{await persistTrace(env,completed);}catch{}
-    try{const {question:privateQuestion,answer:privateAnswer,sources:privateSources,...diagnostic}=completed;log(diagnostic);}catch{}
+    try{const {question:privateQuestion,answer:privateAnswer,sources:privateSources,modelInputs:privateModelInputs,...diagnostic}=completed;log(diagnostic);}catch{}
   }
 }
