@@ -42,7 +42,7 @@ export function registration(entities,ar){
   const facts=scope.map(registrationFact);
   const answer=ar
     ?'ما أقدرش أؤكد حالة التقديم الحالية من نسخة الكتالوج؛ الحالة ممكن تتغير. راجع صفحة التقديم الرسمية للتأكد.'
-    :'I can’t confirm the current registration status from a catalog snapshot; it may have changed. Check the official application page for the current status.';
+    :'I can’t confirm the current registration status from a catalog snapshot; it may have changed. Check the official applications page for the current status.';
   return {answer,
     sources:facts.flatMap((f,i)=>f.url?[{title:label(scope[i]),url:f.url}]:[]),
     selection:entities.length===1?entities[0].id:'',refused:false,
