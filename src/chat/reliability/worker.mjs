@@ -150,7 +150,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       ['compose',trace.stages.generation_ms],['verify',trace.stages.verification_ms],['checks',trace.stages.local_validation_ms]].filter(([,v])=>Number.isFinite(v)).map(([k,v])=>k+';dur='+Math.round(v)).join(', ')}});
   let resetHistory=false,path='invalid',end='validation_error',state,active=[],nextTopic='',pending=null;
   let audienceFilter=null;
-  const resolve=value=>sourceLink(value,routes);
+  const resolve=value=>sourceLink(value,routes,url.origin);
   const run=modelRunner(env,model,trace);
   const finish=(reply,lang,question,greeted=false)=>{
     end=reply.disposition??(reply.refused?'insufficient_evidence':'supported');
