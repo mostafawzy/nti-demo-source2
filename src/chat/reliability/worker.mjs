@@ -452,7 +452,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       if(tool==='explain_concept'){
         reply={answer:action.conversation,sources:[],refused:false,disposition:'general_explanation'};
       }else if(tool==='social'||tool==='out_of_scope'){
-        reply={answer:action.conversation||(tool==='social'?SOCIAL[lang]:OUT[lang]),sources:[],historyBoundary:true,endConversation:tool==='social'&&action.endConversation===true,refused:false,disposition:tool};
+        const socialFallback=tool==='social'?socialReply(q):null;
+        reply={answer:socialFallback?.answer||action.conversation||(tool==='social'?SOCIAL[lang]:OUT[lang]),sources:[],historyBoundary:true,endConversation:tool==='social'&&(action.endConversation===true||socialFallback?.endConversation===true),refused:false,disposition:tool};
       }else if(tool==='clarify')reply=targets.length?clarification(ar,targets):{...clarification(ar),
         answer:action.conversation||textFor(ar,'ممكن توضّح قصدك؟ ممكن تكتب اسم البرنامج أو التراك لو بتسأل عن حاجة في المعهد.','Could you clarify? If it’s about NTI, a program or track name may help.')};
       else if(tool==='get_funding'){

@@ -160,6 +160,20 @@
     } catch { return null; }
   }
 
+  function appendBidiText(node,text) {
+    const value=String(text??'');
+    const pattern=/[A-Za-z][A-Za-z0-9+#._-]*/g;
+    let start=0;
+    for(const match of value.matchAll(pattern)){
+      node.append(document.createTextNode(value.slice(start,match.index)));
+      const isolated=document.createElement('bdi');
+      isolated.dir='ltr'; isolated.className='nti-chat-ltr'; isolated.textContent=match[0];
+      node.append(isolated);
+      start=match.index+match[0].length;
+    }
+    node.append(document.createTextNode(value.slice(start)));
+  }
+
   function renderTrackList(container, data) {
     if (typeof data?.intro !== 'string' || typeof data?.note !== 'string' ||
         !Array.isArray(data.groups) || !data.groups.length) return false;
