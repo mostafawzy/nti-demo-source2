@@ -27,7 +27,7 @@ export function applicantEligibility(question,{profileStatement=false}={}){
   if(grad&&(profileStatement||eligibility.test(q)||listing.test(q)))return {type:'graduateYears',years:Number(grad[1]??grad[2])};
   if(/(?:^|\s)(?:انا\s+)?(?:خريج|متخرج|اتخرجت|تخرجت)(?:\s|$)|\b(?:i am|i'm) (?:a )?graduate\b|\bgraduated from\b/iu.test(q)){
     const stop='ممكن|ينفع|اقدر|هل|ايه|what|which|can|may|could|apply|programs?|tracks?';
-    const arabicFaculty=q.match(new RegExp('(?:خريج|متخرج|اتخرجت|تخرجت)\\s+(?:من\\s+)?(.+?)(?=\\s+(?:'+stop+')\\b|$)','u'));
+    const arabicFaculty=q.match(new RegExp('(?:خريج|متخرج|اتخرجت|تخرجت)\\s+(?:من\\s+)?(.+?)(?=\\s+(?:'+stop+')(?:\\s|$)|$)','u'));
     const englishFaculty=q.match(/(?:graduate of|graduated from)\s+(.+?)(?=\s+(?:what|which|can|may|could|apply|programs?|tracks?)\b|$)/iu);
     const faculty=(arabicFaculty?.[1]??englishFaculty?.[1]??'').trim();
     return {type:'graduate',...(faculty?{faculty}:{})};

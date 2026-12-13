@@ -45,7 +45,7 @@ test('branch addresses are already present in the existing indexed corpus; no ne
  assert.equal(isLocationQuestion('عايز اقدم AI For Business'),false);
  assert.equal(isLocationQuestion('Where do I submit my Odoo paperwork?'),false);
  const contact=kb.payloads.filter(row=>String(row.url??'').includes('/contact_us.html')).map(row=>row.text??'').join('\\n');
- assert.match(contact,/New Capital[\\s\\S]*B04[\\s\\S]*knowledge City/i);
+ assert.match(contact,/New Capital[\s\S]*B04[\s\S]*knowledge City/i);
  assert.match(contact,/NTI Qena[\\s\\S]*جامعة جنوب الوادي/);
 });
 
@@ -625,7 +625,7 @@ test('comparison formatting pairs the same axis and flags mismatched axes',()=>{
 
 test('farewells are understood by the planner instead of a hardcoded phrase list',async()=>{
  for(const q of ['عاي انام','كان يوم طويل، هقوم أرتاح شوية','I am heading off','باي باي']){
-  const result=await ask({question:q},{plans:plan('social',{conversation:'خد راحتك، ولو احتجت حاجة أنا معاك.'}),bindings:{}});
+  const result=await ask({question:q},{plans:plan('social',{conversation:'خد راحتك، ولو احتجت حاجة أنا معاك.'})});
   assert.equal(result.data.disposition,'social',q);
   assert.equal(result.data.sources.length,0);
   assert.equal(result.trace.calls.understanding,1);
@@ -1191,7 +1191,7 @@ test('unverified branch addresses fail closed when no indexed chunk supports the
 });
 
 test('assistant identity questions receive a natural model-authored reply',async()=>{
- const {data}=await ask({question:'مين اللي عملك؟'},{plans:plan('social',{conversation:'أنا مساعد ذكاء اصطناعي طوّرته OpenAI.'}),bindings:{}});
+ const {data}=await ask({question:'مين اللي عملك؟'},{plans:plan('social',{conversation:'أنا مساعد ذكاء اصطناعي طوّرته OpenAI.'})});
  assert.equal(data.disposition,'social');
  assert.match(data.answer,/OpenAI/);
  assert.deepEqual(data.sources,[]);

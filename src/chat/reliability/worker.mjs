@@ -638,10 +638,10 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           reply=missing(ar,reason);
         }
         if(shortUnclearCandidate&&reply.refused&&['search_knowledge','search_catalog'].includes(tool)
-           &&reply.disposition==='insufficient_evidence'&&!route.status&&!action.followUp&&!targets.length){
+           &&reply?.disposition==='insufficient_evidence'&&!route.status&&!action.followUp&&!targets.length){
           reply={...clarification(ar),answer:action.conversation||textFor(ar,'ممكن توضّح قصدك؟','Could you clarify what you mean?')};
         }
-        if(tool==='get_eligibility'&&reply.disposition==='insufficient_evidence'&&targets.length===1){
+        if(tool==='get_eligibility'&&reply?.disposition==='insufficient_evidence'&&targets.length===1){
           const e=targets[0];const verified=official(e.url??e.overview);
           reply={...reply,answer:textFor(ar,'ما لقيتش الشرط ده بشكل واضح في الشروط المنشورة لـ '+label(e)+'. الأفضل تتأكد من صفحة البرنامج قبل التقديم.',
             'I couldn’t verify that specific condition in the published requirements for '+label(e)+'. Check the official program page before applying.'),
