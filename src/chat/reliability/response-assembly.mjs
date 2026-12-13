@@ -83,7 +83,7 @@ export function assembleResponse({
   };
   const stateOut=response.historyBoundary?null:{
     v:2,active:{programs:activePrograms,tracks:activeTracks},
-    result_set:{operation,filters,programs:listedPrograms,query:nextTopic||'',data_version:response.data_version??null,
+    result_set:{operation,filters,programs:programIds,query:nextTopic||'',data_version:response.data_version??null,
       count:Number.isInteger(response.completeness?.returned)?response.completeness.returned:
         (listedTracks.length||choices.length)},
     pending_state:{action:pending,missing:[],options:choices},
