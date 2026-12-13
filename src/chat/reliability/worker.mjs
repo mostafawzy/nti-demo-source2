@@ -11,7 +11,7 @@ import {catalogScope,catalogSubjectReply,isCatalogBrowse} from '../catalog-searc
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
 import {callModel,conversationTurns,parseState,keyboardCandidate,redact} from './understanding.mjs';
-import {browse,eligibility,isTrack,isProgram,label,listCatalog,isLocationQuestion,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison,matchingPrograms} from './facts.mjs';
+import {browse,eligibility,isTrack,isProgram,label,listCatalog,isLocationQuestion,locationReply,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison,matchingPrograms} from './facts.mjs';
 import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits} from './evidence.mjs';
 
 import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
@@ -406,6 +406,14 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       steps=[{action,independent:false,offered:[],targets:[],scope:[],filtered:false}];
       trace.localPlan='matched_official_service';
     }else if(isLocationQuestion(q)&&!route.compound&&!directTrackEvidence.length&&!browseTrack){
+      const directory=locationReply(q,ar,resolve);
+      if(directory){
+        path='location_directory';resetHistory=true;active=[];pending=null;nextTopic='';
+        trace.localPlan='structured_contact_directory';
+        trace.actions.push({tool:'list_locations',returned:directory.completeness.returned,
+          expected:directory.completeness.expected,complete:directory.completeness.complete});
+        return finish(directory,lang,input,turn.greeted);
+      }
       const action={tool:'find_location',ids:[],query:q,followUp:false};
       plan={topicChange:true,actions:[action]};
       steps=[{action,independent:false,offered:[],targets:[],scope:[],filtered:false}];
