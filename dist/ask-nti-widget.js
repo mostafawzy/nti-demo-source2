@@ -369,7 +369,10 @@
     input.focus();
   };
 
-  panel.querySelectorAll('.chat-suggestions button').forEach(button => { button.onclick=()=>ask(button.textContent,button.textContent); });
+  panel.querySelectorAll('.chat-suggestions button').forEach(button => {
+    const control=button.dataset?.ntiControl??''; const id=button.dataset?.ntiChoice??'';
+    button.onclick=()=>ask(button.textContent,button.textContent,id,control==='browse',control);
+  });
   form.onsubmit = event => {
     event.preventDefault();
     if (active || !input.value.trim()) return;
