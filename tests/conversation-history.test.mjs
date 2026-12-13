@@ -33,5 +33,7 @@ test('catalog tracks remain available to Arabic curriculum follow-ups',async()=>
   assert.equal(second.status,200);
   assert.equal(secondBody.disposition,'supported');
   for(const track of odooTracks)assert.ok(secondBody.answer.includes(track.title),`answer omitted ${track.title}`);
+  assert.match(secondBody.answer,/Python Development/i,'HireReady curriculum should come from its own track evidence');
+  assert.match(secondBody.answer,/Communication & Presentation Skills/i,'ERP Functional curriculum should include its soft-skills section');
   assert.ok(secondBody.sources.length>=2,'each contextual track should retain its official source');
 });
