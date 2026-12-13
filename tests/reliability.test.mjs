@@ -255,6 +255,17 @@ test('official governorate directory evidence can support a branch listing',()=>
  assert.equal(rows[0].locationDirectory,true);
  assert.equal(result.accepted.length,1);
 });
+
+test('a programme governorate page does not prove a physical NTI branch address',()=>{
+ const source={...pcb,title:'Governorate: North Sinai (Arish)',url:nti+'/eta/courseshuloc.php?centerID=17',
+   text:'Governorate: North Sinai (Arish)\\nHCIA-Security',chunk_id:'eta-arish-course-list',section_type:'info'};
+ const rows=selectEvidence([source],[]);
+ const claim='NTI has a physical branch in Arish.';
+ const result=validateClaims({status:'supported',claims:[{text:claim,quote:'Governorate: North Sinai (Arish)',source:'S1'}]},rows,{tool:'find_location'});
+ assert.equal(rows[0].locationDirectory,false);
+ assert.equal(result.accepted.length,0);
+ assert.ok(result.failures.includes('no_address_or_directory_evidence'));
+});
 test('trace covers validation failures, fast paths, and context without raw personal data',async()=>{
  const {trace,data}=await ask({question:'رحب على aaaa@private.example 01234567890'},{plans:plan('social')});
  assert.equal(data.message_id,trace.id);
