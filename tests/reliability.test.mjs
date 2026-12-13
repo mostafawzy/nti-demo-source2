@@ -351,7 +351,7 @@ test('exact existence request answers identity, not assumed registration',async(
 test('real indexed contact directory is retrievable for branch and hub location questions',async()=>{
  const contactRows=kb.payloads.filter(row=>String(row.url??'').includes('contact_us.html'));
  assert.ok(contactRows.length, 'Contact Us page is absent from the loaded corpus');
- assert.ok(contactRows.some(row=>row.section_type==='address'), JSON.stringify(contactRows.map(row=>({url:row.url,title:row.title,section_type:row.section_type,text:String(row.text??'').slice(0,180)}))));
+ assert.ok(contactRows.some(row=>/NTI Qena|قنا/u.test(String(row.text??''))), 'Qena entry is absent from indexed Contact Us chunks');
  const retrieve=requestRetrieval({stages:{}});
  for(const question of ['عنوان فرع القاهرة','مقر المعهد في قنا','عنوان مركز كرياتيفا في العاصمة الجديدة']){
    const diag={};
