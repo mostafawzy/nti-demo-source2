@@ -4,6 +4,14 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const script = readFileSync(new URL('../dist/ask-nti-widget.js', import.meta.url), 'utf8');
+const widgetMarkup = readFileSync(new URL('../src/widget.mjs', import.meta.url), 'utf8');
+test('fixed chat suggestions and input labels are Arabic',()=>{
+  for(const text of ['تصفح البرامج والمسارات','إيه مسارات HireReady؟','إزاي أسجل دخول أو أعمل حساب؟',
+    'هل التقديم مفتوح حاليًا في أي مسار؟','اكتب سؤالك هنا'])assert.ok(widgetMarkup.includes(text),text);
+  for(const text of ['Browse programs and tracks','What tracks does HireReady offer?',
+    'How do I sign in or sign up?','Are any tracks open for registration?'])assert.ok(!widgetMarkup.includes(text),text);
+});
+
 const track = 'dey-hireready/306/track-5130da982fa9e751c363';
 const buttons = [
   { title:'Entry requirements', id:track, question:'What are the entry requirements?' },

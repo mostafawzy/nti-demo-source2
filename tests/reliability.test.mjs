@@ -70,6 +70,36 @@ test('returns complete catalog directly, independent of model and Top-K',async()
    assert.equal(trace.calls.understanding,0);
  }
 });
+test('bare official program aliases return only their own tracks without model calls',async()=>{
+  const summer=await ask({question:'التدريب الصيفي'},{bindings:{}});
+  assert.deepEqual(summer.data.trackList.groups.flatMap(g=>g.tracks.map(t=>t.url)).sort(),
+    tracks.filter(t=>t.program.id==='nti-summer-training').map(t=>t.url).sort());
+  const state={ids:['nti-summer-training'],turns:[{user:'التدريب الصيفي',assistant:'دي المسارات المدرجة للبرنامج.'}]};
+  const odoo=await ask({question:'odoo',state},{bindings:{}});
+  assert.deepEqual(odoo.data.trackList.groups.flatMap(g=>g.tracks.map(t=>t.url)).sort(),
+    tracks.filter(t=>t.program.id==='nti-erp-courses').map(t=>t.url).sort());
+  assert.equal(odoo.trace.language,'ar');
+  assert.deepEqual(odoo.data.state.ids,['nti-erp-courses']);
+  assert.equal(odoo.data.state.turns.length,1);
+  assert.equal(odoo.data.state.turns[0].user,'odoo');
+  for(const trace of [summer.trace,odoo.trace]){
+    assert.equal(trace.calls.understanding,0);
+    assert.equal(trace.calls.generation,0);
+  }
+});
+test('a service action matching an official facility routes to its source, not generic how-to advice',async()=>{
+  const facility={title:'PCB Design and Fabrication Facility',url:nti+'/pcbfab/',
+    text:'PCB fabrication includes prototype design and assembly.',chunk_id:'PCB-fixture',
+    entityType:'facility',metadata:{program_type:'facility'}};
+  const rr={payloads:[facility],retrieve:async()=>result([facility])};
+  for(const question of ['عايز أعمل PCB','I want to make a PCB']){
+    const {data,trace}=await ask({question},{rr,
+      answer:{claims:[['E1','PCB fabrication includes prototype design and assembly.']]}});
+    assert.equal(trace.actions[0].tool,'find_official_service');
+    assert.match(data.answer,/prototype design/);
+    assert.ok(data.sources.some(s=>s.url.includes('/pcbfab/')));
+  }
+});
 test('scholarship eligibility does not inherit program neither explicit nor follow-up',async()=>{
  const {data}=await ask({question:'اخدت منحة من قبل هل في فرصة احصل علي منحة ثانية',state:{ids:[creativa.id]}},
    {plans:plan('get_eligibility',{ids:[creativa.key]})});

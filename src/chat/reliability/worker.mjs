@@ -179,7 +179,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     state=parseState(body.state,body.recentUserTurns);
     const prev=state.turns?.at(-1);
     const bareTechnical=/^[A-Za-z][A-Za-z0-9+#.-]{1,20}$/u.test(input)&&
-      (/^[A-Z][A-Z\d+#.-]{1,16}$/u.test(input)||exactTracks(input).length||
+      (/^[A-Z][A-Z\d+#.-]{1,16}$/u.test(input)||exactTracks(input).length||exactPrograms(input).length||
         catalogSubjectReply(input,()=>'',{registrationNote:false})?.trackList);
     const selectionTurn=body.control==='application_steps'||body.control==='browse'||body.browseTracks===true;
     const previousArabic=/\p{Script=Arabic}/u.test(prev?.assistant||prev?.user||'');
@@ -258,7 +258,33 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         if(listed?.trackList?.groups.length>1)return finishExact({tool:'search_catalog',entities:knownPrograms,topic:q,reply:listed});
       }
     }
-    const wantedKind=requestedEntityKind(q);
+    // Resolve short service/action queries against the existing official corpus.
+    // This prevents a known NTI facility from being answered as generic DIY advice.
+    const serviceAction=/\b(?:(?:i want|i need|i'd like|looking)\s+to\s+|need to\s+)(?:make|build|design|fabricate|manufacture|prototype)\b|(?:عايز|عاوزه|عايزه|عاوز|محتاج|محتاجه)\s+(?:اعمل|أعمل|اصمم|أصمم|اصنع|أصنع|انفذ|أنفذ|اطبع|أطبع)/iu.test(q);
+    const shortServiceQuery=q.split(/\s+/u).length<=3&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.applicant;
+    let r, serviceMatches=[];
+    if((serviceAction||shortServiceQuery)&&!route.compound){
+      try{
+        r=await getRetriever(env);
+        serviceMatches=relatedServiceHits(r.payloads??[],q,q);
+      }catch{}
+    }
+    const forceService=serviceMatches.length>0;
+    const wantedKind=forceService?'services':requestedEntityKind(q);
+    // A bare, uniquely named program is a catalog request, not a general definition.
+    // Existing pending application/registration flows take precedence.
+    if(!state.pending&&!state.audience&&!route.compound&&!route.status&&!route.applicant&&
+       route.programs.length===1&&!route.remainder&&!route.tracks.length){
+      const reply=listCatalog(route.programs,ar,resolve);
+      if(reply){
+        const programId=route.programs[0].id;
+        resetHistory=![...state.ids,...state.choices].some(id=>{
+          const prior=entity(id);
+          return prior&&(prior.program?.id??prior.id)===programId;
+        });
+        path='list_program_tracks';active=route.programs;return finish(reply,lang,input,turn.greeted);
+      }
+    }
 
     const previousTracks=uniq([...state.ids,...state.choices]).map(entity).filter(isTrack);
     if(knownPrograms.length||namedTracks.length){
@@ -333,11 +359,19 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       trace.actions.push({tool:path,entityIds:active.map(e=>e.id),evidenceId:exact.evidenceId,factIds:exact.factIds,outcome:exact.reply.disposition??'supported'});
       return finish(exact.reply,lang,input,turn.greeted);
     }
-    const {plan,steps}=await compilePlan({
-      route,state,browseTrack,field,wantedKind,trace,run:env.AI?.run?run:null,
-      direct:directTrackEvidence.length>0,target,previousTracks,missingTechnical,
-      personal:!!applicantEligibility(q)||requirementDimension(route.normalized)
-    });
+    let plan,steps;
+    if(forceService){
+      const action={tool:'find_official_service',ids:[],query:q,topic:q,entityKind:'services',followUp:false};
+      plan={topicChange:true,actions:[action]};
+      steps=[{action,independent:false,offered:[],targets:[],scope:[],filtered:false}];
+      trace.localPlan='matched_official_service';
+    }else{
+      ({plan,steps}=await compilePlan({
+        route,state,browseTrack,field,wantedKind,trace,run:env.AI?.run?run:null,
+        direct:directTrackEvidence.length>0,target,previousTracks,missingTechnical,
+        personal:!!applicantEligibility(q)||requirementDimension(route.normalized)
+      }));
+    }
     if(!browseTrack&&!directTrackEvidence.length){
       const single=plan?.actions.length===1?plan.actions[0]:null;
       if(!plan||single&&['get_funding','get_registration_status','search_catalog'].includes(single.tool)){
@@ -354,7 +388,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     trace.understanding=plan?'validated':trace.understandingFailure??'invalid_or_missing';
     path=directTrackEvidence.length?'track_field':plan?'semantic':'fallback';
     const result=[];
-    let r;
     const retrieve=requestRetrieval(trace);
     for(const step of steps){
       const t=performance.now();
@@ -470,9 +503,12 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         const retrievalQuery=action.query||q;
         const topic=action.topic||retrievalQuery;
         const budget=budgets(q,{targets,tool,parts:steps.length});
-        const {hits,evidence:retrieved,failed}=directTrackEvidence.length
+        const {hits:retrievedHits,evidence:retrieved,failed}=directTrackEvidence.length
           ?{hits:[],evidence:directTrackEvidence,failed:false}
           :await retrieve(r,{targets,tool,q,retrievalQuery,topic,diag,budget});
+        const hits=forceService&&tool==='find_official_service'
+          ?[...new Map([...retrievedHits,...serviceMatches].map(hit=>[hit.chunk_id??hit.id,hit])).values()]
+          :retrievedHits;
         let evidence=retrieved;
         if(tool==='find_official_service'&&kind==='services'){
           const broad=broadServiceHits(r.payloads??[]);
