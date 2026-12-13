@@ -244,6 +244,17 @@ test('location snippet needs a street or address proof, not a governorate headin
  const rows=selectEvidence([{...pcb,text:'Creativa has offices in the Menoufia governorate.'}],[]);
  assert.equal(validateClaims({status:'supported',claims:[{text:rows[0].text,quote:rows[0].text,source:'S1'}]},rows,{tool:'find_location'}).accepted.length,0);
 });
+
+test('official governorate directory evidence can support a branch listing',()=>{
+ const source={...pcb,title:'Creativa governorate directory',url:nti+'/dey/creativa.html',
+   text:'Tracks by Governorate\\nGovernorate: Qena\\nQena is listed in the Creativa governorate directory.',
+   chunk_id:'creativa-governorate-directory',section_type:'info'};
+ const rows=selectEvidence([source],[]);
+ const claim='Qena is listed in the Creativa governorate directory.';
+ const result=validateClaims({status:'supported',claims:[{text:claim,quote:claim,source:'S1'}]},rows,{tool:'find_location'});
+ assert.equal(rows[0].locationDirectory,true);
+ assert.equal(result.accepted.length,1);
+});
 test('trace covers validation failures, fast paths, and context without raw personal data',async()=>{
  const {trace,data}=await ask({question:'رحب على aaaa@private.example 01234567890'},{plans:plan('social')});
  assert.equal(data.message_id,trace.id);
@@ -1162,6 +1173,35 @@ test('a subject, funding and audience constrain the same catalog search across t
  }
 });
 
+
+test('location retrieval and graduate faculty discovery receive a broad, evidence-scoped search',async()=>{
+ const location=await ask({question:'مقر المعهد في العاصمة الجديدة'},{
+   rr:{payloads:[],retrieve:async()=>result([])}
+ });
+ assert.equal(location.trace.actions[0]?.tool,'find_location');
+ assert.equal(location.q[0][1].top_k,14);
+
+ const faculty=await ask({question:'أنا خريج آداب، إيه المسارات المناسبة ليا؟'},{
+   rr:{payloads:[],retrieve:async()=>result([])}
+ });
+ assert.equal(faculty.trace.localPlan,'graduate_faculty_discovery');
+ assert.equal(faculty.trace.actions[0]?.tool,'get_eligibility');
+ assert.ok(faculty.trace.actions[0]?.programScope?.length>0);
+ assert.equal(faculty.q[0][1].top_k,12);
+ assert.equal(faculty.data.refused,true);
+});
+
+test('short Egyptian greeting, farewell and identity messages are handled directly',async()=>{
+ const greeting=await ask({question:'هاي'});
+ assert.equal(greeting.data.disposition,'social');
+ assert.match(greeting.data.answer,/أهلاً/);
+ const farewell=await ask({question:'باي'});
+ assert.equal(farewell.data.disposition,'social');
+ assert.match(farewell.data.answer,/مع السلامة/);
+ const identity=await ask({question:'اسمك ايه'});
+ assert.equal(identity.data.disposition,'social');
+ assert.match(identity.data.answer,/Ask NTI/);
+});
 
 test('address questions use retrieval and preserve source provenance',async()=>{
  const addressChunk={title:'NTI Contact Us — New Capital',url:nti+'/contact_us.html',
