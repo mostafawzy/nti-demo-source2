@@ -19,11 +19,11 @@ const kb=await corpus({get:async()=>raw});
 const r=new Retriever({payloads:kb.payloads,embedQuery:async()=>Array(1024).fill(0),denseSearch:async()=>[]});
 const env={AI:{run(){}},NTI_INDEX:{query(){},describe:async()=>({vectorCount:1123})},NTI_CORPUS:{get:async()=>raw}};
 const plan=(tool,args={})=>({topicChange:!args.followUp,actions:[{tool,ids:[],query:'',...args}]});
-const request=(body,opts={})=>new Request(host+'/api/ask',{method:'POST',body:JSON.stringify(body),...opts});
+const request=(body,opts={},origin=nti)=>new Request(origin+'/api/ask',{method:'POST',body:JSON.stringify(body),...opts});
 const hire=entity('dey-hireready'),creativa=entity('dey-creativa');
 const devops=tracks.find(t=>t.title==='DevOps Engineer'),pcb={title:'PCB Lab',url:nti+'/pcbfab/',text:'PCB fabrication includes prototype design and assembly. Contact PCB@nti.sci.eg.',chunk_id:'PCB-fixture',score:0.031};
 const result=(hits=[])=>({hits,mode:'hybrid',timings_ms:{},errors:[],result_status:hits.length?'ok':'no_results'});
-async function ask(body,{plans,answer,verification,rr,bindings=env}={}){
+async function ask(body,{plans,answer,verification,rr,bindings=env,origin=nti}={}){
  const trace=[], q=[],prompts=[];
  const response=await reliabilityAsk(request(body),bindings,{},{
   log:x=>trace.push(x),getRetriever:async()=>rr??{retrieve:async(query,options)=>{q.push([query,options]);return result([pcb]);}},
@@ -49,6 +49,16 @@ test('deployed Worker entry hands off to the experimental reliability pipeline',
  assert.equal((await worker.fetch(new Request(host+'/api/ask'),env)).status,405);
 
 });
+test('all chatbot citations stay on the active Pages origin, including application links',async()=>{
+ const topic=await ask({question:'odoo'},{bindings:{},origin:host});
+ assert.ok(topic.data.sources.length>0);
+ assert.ok(topic.data.sources.every(s=>s.url.startsWith(host+'/')));
+ const status=await ask({question:'هل التقديم HireReady مفتوح؟'},{bindings:{},origin:host});
+ assert.ok(status.data.sources.length>0);
+ assert.ok(status.data.sources.every(s=>s.url.startsWith(host+'/')));
+ assert.ok(status.data.sources.some(s=>s.url.includes('/dey/cat4m.php')));
+});
+
 test('registration answers use recorded catalog status without claiming a live check',async()=>{
  const closed=tracks.find(t=>t.closed===true),open=tracks.find(t=>t.closed===false);
  const closedFact=registrationFact(closed),openFact=registrationFact(open);
