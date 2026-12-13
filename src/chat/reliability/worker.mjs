@@ -155,6 +155,8 @@ function exactFast(route,ar,resolve,state){
 }
 export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,log=record=>console.info(JSON.stringify(record)),model=callModel}={}){
   const url=new URL(request.url), started=performance.now(), id=crypto.randomUUID();
+  const deadline=started+25000;
+  const remainingMs=()=>Math.max(0,deadline-performance.now());
   const trace={id,pipeline:VERSION,model:MODEL,actions:[],format:[],calls:{understanding:0,generation:0,verification:0},stages:{},usage:[]};
   const json=(body,status=200)=>Response.json({message_id:id,...body},{status,headers:{
     'cache-control':'no-store','x-nti-pipeline':VERSION,'x-request-id':id,
@@ -169,7 +171,17 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
   let resetHistory=false,path='invalid',end='validation_error',state,active=[],nextTopic='',pending=null;
   let audienceFilter=null;
   const resolve=value=>sourceLink(value,routes,url.origin);
-  const run=modelRunner(env,model,trace);
+  const invokeModel=modelRunner(env,model,trace);
+  const run=async(...args)=>{
+    const remaining=remainingMs();
+    if(remaining<=0)throw Object.assign(new Error('Request deadline exceeded'),{code:'REQUEST_DEADLINE_EXCEEDED'});
+    let timer;
+    try{
+      return await Promise.race([invokeModel(...args),new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Object.assign(new Error('Request deadline exceeded'),{code:'REQUEST_DEADLINE_EXCEEDED'})),remaining);
+      })]);
+    }finally{clearTimeout(timer);}
+  };
   const finish=(reply,lang,question,greeted=false)=>{
     end=reply.disposition??(reply.refused?'insufficient_evidence':'supported');
     const r=present(reply,lang==='ar',greeted);
@@ -468,8 +480,13 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     trace.understanding=plan?'validated':trace.understandingFailure??'invalid_or_missing';
     path=directTrackEvidence.length?'track_field':plan?'semantic':'fallback';
     const result=[];
-    const retrieve=requestRetrieval(trace);
+    const retrieve=requestRetrieval(trace,deadline);
     for(const step of steps){
+      if(remainingMs()<=0){
+        trace.deadlineExceeded=true;
+        result.push(missing(ar,'temporary_system_failure'));
+        break;
+      }
       const t=performance.now();
       const {action,independent,offered,scope,filtered}=step;
       let targets=step.targets;
