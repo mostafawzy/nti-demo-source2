@@ -38,8 +38,9 @@ class ContactChunks(HTMLParser):
             self.in_span = False
         elif tag == "div" and self.location:
             address = " ".join(" ".join(self.address).split())
-            if self.branch and address:
-                self.rows.append((self.branch, address))
+            branch = self.label.strip() or self.branch
+            if branch and address:
+                self.rows.append((branch, address))
             self.location = False
 
     def handle_data(self, data):
@@ -56,8 +57,10 @@ def main():
     output = Path(sys.argv[2])
     parser = ContactChunks()
     parser.feed(source.read_text(encoding="utf-8"))
-    if len(parser.rows) < 10:
-        raise ValueError(f"Expected at least 10 published location rows, found {len(parser.rows)}")
+    # The published Contact Us page currently contains three NTI premises
+    # and fourteen Creativa hubs. A changed count requires source review.
+    if len(parser.rows) != 17:
+        raise ValueError(f"Expected 17 published location rows (3 premises + 14 hubs), found {len(parser.rows)}")
     seen = set()
     with output.open("w", encoding="utf-8") as f:
         for branch, address in parser.rows:
