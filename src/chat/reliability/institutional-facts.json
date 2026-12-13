@@ -205,7 +205,19 @@
           ]
         }
       },
-      "evidence": "NTI page states the beneficiary category, maximum financing amount, annual rate, term, administrative-fee discount, laptop-only/one-device limit, guarantees and applicant/guarantor documents."
+      "evidence": "NTI page states the beneficiary category, maximum financing amount, annual rate, term, administrative-fee discount, laptop-only/one-device limit, guarantees and applicant/guarantor documents.",
+      "annualRateSources": [
+        {
+          "ratePercent": 16,
+          "title": "ProGIG initiative page",
+          "url": "https://www.nti.sci.eg/ProGIG/"
+        },
+        {
+          "ratePercent": 14,
+          "title": "Laptop financing limits PDF",
+          "url": "https://www.nti.sci.eg/ProGIG/labtop.pdf"
+        }
+      ]
     }
   ]
 }
