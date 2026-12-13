@@ -284,7 +284,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }
     }
     // Resolve verified funding facts before loading the retriever or planner.
-    if(!browseTrack&&!directTrackEvidence.length&&!route.status&&!route.applicant&&!route.compound){
+    if(!browseTrack&&!route.status&&!route.applicant&&!route.compound){
       const institutional=institutionalReply(q,knownPrograms,ar,resolve,{hadTrack:route.tracks.length>0,allowFunding:true});
       if(institutional?.tool==='get_funding')return finishExact({...institutional,entities:knownPrograms});
     }
