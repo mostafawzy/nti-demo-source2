@@ -4,7 +4,7 @@ import {budgets} from './budgets.mjs';
 import {requestRetrieval} from './retrieval.mjs';
 import {catalogTracks,analyzeQuestion,exactPrograms,exactTracks,personalApplicationStatus,ordinalIndex,trackField,shortFollowUp,requirementDimension} from './routing.mjs';
 import {compilePlan} from './orchestrator.mjs';
-import {sourceLink} from '../api.mjs';
+import {sourceLink,socialReply} from '../api.mjs';
 import {entity,programList,portalList,tracks} from '../semantic/entities.mjs';
 import {applicantEligibility} from '../track-eligibility.mjs';
 import {catalogScope,catalogSubjectReply,isCatalogBrowse} from '../catalog-search.mjs';
@@ -173,6 +173,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       path='registration_control';active=[selected];return finish(registration([selected],ar),lang,input);
     }
     if(!input)return json({error:'Enter a question.'},400);
+    // Deterministic social fallback is used only when no model binding exists (tests/offline); production intent goes through Gemma.
+    if(!env.AI?.run){const social=socialReply(input);if(social){path='greeting';return finish({answer:social.answer,historyBoundary:true,endConversation:social.endConversation===true,sources:[],refused:false,disposition:'social'},lang,input);}}
     const turn=splitGreeting(input);
     let q=safeMessage(turn.question);
     const decoded=keyboardCandidate(q);

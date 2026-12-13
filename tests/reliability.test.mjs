@@ -247,7 +247,7 @@ test('scope selected only for a follow-up, not new topic or general greeting',as
  const other=await ask({question:'عمل دائرة PCB',state},{plans:plan('find_official_service',{query:'PCB fabrication',ids:[devops.key]})});
  assert.equal(other.q[0][1].filters.initiative_id,undefined);
  assert.ok(!other.data.state.ids.includes(devops.id));
- const hello=await ask({question:'أهلا',state});
+ const hello=await ask({question:'أهلا',state},{plans:plan('social',{conversation:'أهلاً بيك! أنا NTI Assistant.',endConversation:false})});
  assert.equal(hello.data.state,null);
 });
 test('two entities run distinct retrieval without pulling program filters across subquestions',async()=>{
@@ -1345,15 +1345,15 @@ test('general concept answers stay outside NTI retrieval when no institutional s
 });
 
 test('short Egyptian greeting, farewell and identity messages are handled directly',async()=>{
- const greeting=await ask({question:'هاي'});
+ const greeting=await ask({question:'هاي'},{plans:plan('social',{conversation:'أهلاً بيك!',endConversation:false})});
  assert.equal(greeting.data.disposition,'social');
  assert.match(greeting.data.answer,/أهلاً/);
- const farewell=await ask({question:'باي'});
+ const farewell=await ask({question:'باي'},{plans:plan('social',{conversation:'مع السلامة، يومك سعيد.',endConversation:true})});
  assert.equal(farewell.data.disposition,'social');
  assert.match(farewell.data.answer,/مع السلامة/);
- const identity=await ask({question:'اسمك ايه'});
+ const identity=await ask({question:'اسمك ايه'},{plans:plan('social',{conversation:'أنا NTI Assistant، مساعد المعهد.',endConversation:false})});
  assert.equal(identity.data.disposition,'social');
- assert.match(identity.data.answer,/Ask NTI/);
+ assert.match(identity.data.answer,/NTI Assistant/);
 });
 
 test('known address questions use complete structured records before retrieval',async()=>{
