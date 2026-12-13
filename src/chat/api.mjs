@@ -128,7 +128,7 @@ export function socialReply(question) {
   const arabic = /[\p{Script=Arabic}]/u.test(text);
   const howAreYou = /^(?:(?:hi|hello|hey|اهلا|مرحبا|السلام عليكم|هاي) )?(?:how are (?:you|u)|how are you doing|how s it going|ازيك|عامل ايه|عامله ايه|اخبارك ايه|كيف حالك)$/u.test(text);
   const greeting = /^(?:hi|hello|hey|good morning|good evening|hey there|السلام عليكم|اهلا|مرحبا|هاي|صباح الخير|مساء الخير)$/u.test(text);
-  const farewell = /^(?:باي|bye)$/u.test(text);
+  const farewell = /^(?:باي|سلام|مع السلامه|في امان الله|اشوفك لاحقا|الى اللقاء|bye|goodbye|good bye|see you|see you later|take care)$/u.test(text);
   const identity = /^(?:اسمك|اسمك ايه|انت مين|مين انت|what is your name|what s your name|who are you)$/u.test(text);
   const thanks = /^(?:thanks|thank you|شكرا|متشكر|تسلم)$/u.test(text);
   if (!greeting && !howAreYou && !thanks && !farewell && !identity) return null;
