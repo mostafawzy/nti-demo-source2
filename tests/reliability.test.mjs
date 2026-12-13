@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate} from '../src/chat/reliability/understanding.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
-import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,matchingPrograms,listCatalog} from '../src/chat/reliability/facts.mjs';
+import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog} from '../src/chat/reliability/facts.mjs';
 import {comparisonAction,resolveActions} from '../src/chat/reliability/routing.mjs';
 import {requestRetrieval} from '../src/chat/reliability/retrieval.mjs';
 import {tracks,programList,entity,portalList} from '../src/chat/semantic/entities.mjs';
@@ -766,6 +766,15 @@ test('bare technical acronym preserves Arabic conversation language but explicit
  assert.equal(eng.trace.language,'en');
 });
 
+test('Agentic AI curriculum keeps every published evidence group within its dedicated budget',()=>{
+ const track=tracks.find(t=>t.code==='I017');
+ const rows=trackCurriculumEvidence(track);
+ assert.equal(rows.length,20);
+ const budget=budgets('What does the Agentic AI Developer curriculum cover?',{tool:'track_curriculum',targets:[track]});
+ const packed=packEvidence(rows,{query:'Agentic AI Developer curriculum modules',tool:'track_curriculum',targets:[track],budget});
+ assert.equal(new Set(packed.map(row=>row.chunkId)).size,20);
+ assert.equal(packed.length,20);
+});
 test('an explicit contextual content question uses the selected track snapshot before planning or search',async()=>{
  const d=tracks.find(t=>t.code==='I016');
  const test=await ask({question:'What does this track cover?',selection:d.id,browseTracks:true,
