@@ -1,5 +1,4 @@
 import institutional from './institutional-facts.json' with {type:'json'};
-import contactDirectory from './locations.json' with {type:'json'};
 import snapshots from '../generated-track-snapshots.json' with {type:'json'};
 import {programList,tracks,ORIGIN} from '../semantic/entities.mjs';
 import rules from '../generated-program-eligibility.json' with {type:'json'};
@@ -162,29 +161,10 @@ export function eligibility(entities,ar,{applicant=null,audience=null,funded=fal
 }
 const normalizeLocationText=s=>String(s??'').normalize('NFKC').toLowerCase()
   .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
-  .replace(/[\u064b-\u065f]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  .replace(/[\\u064b-\\u065f]/gu,'').replace(/[^\\p{L}\\p{N}]+/gu,' ').trim();
 
 export const isLocationQuestion=question=>
-  /\b(?:where|address|location|located|site)\b|فين|اين|عنوان|مقر|يقع|مكان|موقع/u.test(normalizeLocationText(question));
-
-export function lookupLocation(question,ar,resolve){
-  const normalized=normalizeLocationText(question);
-  const text=' '+normalized+' ';
-  const matches=contactDirectory.records.flatMap(record=>
-    record.aliases.map(alias=>({record,alias:normalizeLocationText(alias)}))
-      .filter(match=>match.alias&&(text.includes(' '+match.alias+' ')||text.includes(' و'+match.alias+' '))));
-  // Repeated aliases for the same record are harmless; different places are
-  // ambiguous and must not be guessed.
-  const places=[...new Map(matches.map(match=>[match.record.id,match.record])).values()];
-  if(places.length!==1)return null;
-  const p=places[0];
-  const mapped=p.factType==='map_location';
-  const lead=ar
-    ?(mapped?'الموقع الظاهر على خريطة المعهد: ':'العنوان المنشور على صفحة المعهد: ')
-    :(mapped?'The location shown on NTI’s campus map: ':'NTI’s published address for '+p.name+': ');
-  return {fact:p,reply:{answer:lead+p.evidenceText,
-    sources:[{title:ar?(mapped?'صفحة مواقع كرياتيفا':'صفحة عناوين المعهد'):(mapped?'NTI Creativa Locations':'NTI Contact and Locations'),url:resolve(p.sourceUrl)}],selection:'',refused:false}};
-}
+  /\\b(?:where|address|location|located|site)\\b|فين|اين|عنوان|مقر|يقع|مكان|موقع/u.test(normalizeLocationText(question));
 
 export function trackFacts(track,field){
   if(!isTrack(track))return [];
