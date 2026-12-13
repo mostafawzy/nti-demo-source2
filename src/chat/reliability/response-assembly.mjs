@@ -58,8 +58,7 @@ export function assembleResponse({
   ]).slice(0,40);
   const ids=unique([
     ...active.map(item=>item.id),
-    ...(findEntity(response.selection)?[response.selection]:[]),
-    ...listedTracks
+    ...(findEntity(response.selection)?[response.selection]:[])
   ]).slice(0,40);
   const programIds=listedPrograms.length
     ?listedPrograms
@@ -84,13 +83,13 @@ export function assembleResponse({
   };
   const stateOut=response.historyBoundary?null:{
     v:2,active:{programs:activePrograms,tracks:activeTracks},
-    result_set:{operation,filters,data_version:response.data_version??null,
+    result_set:{operation,filters,programs:listedPrograms,query:nextTopic||'',data_version:response.data_version??null,
       count:Number.isInteger(response.completeness?.returned)?response.completeness.returned:
         (listedTracks.length||choices.length)},
     pending_state:{action:pending,missing:[],options:choices},
     profile:{},topic:nextTopic,turns,
-    // Temporary v1 aliases keep existing clients and sessions working during migration.
-    ...audienceFilter,ids,choices,programIds,pending
+    // Minimal v1 aliases: active entity IDs and filters only. v1 input sessions remain accepted.
+    ...audienceFilter,ids,pending
   };
   const responseMode=response.response_mode??(
     response.historyBoundary||path==='social'?'conversation':
