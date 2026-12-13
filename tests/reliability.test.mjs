@@ -989,7 +989,7 @@ test('ProGIG laptop financing is distinct from free training scholarships',async
    assert.match(data.answer,/65,000/);
    assert.match(data.answer,/16%/);
    assert.match(data.answer,/50%/);
-   assert.match(data.answer,/24 months|سنتان/);
+   assert.match(data.answer,/24 months|سنتين|سنتان/);
    assert.match(data.answer,/مش منحة مجانية|not a free scholarship/);
    assert.doesNotMatch(data.answer,/Published guarantees|مستندات العميل|الضمانات المنشورة/);
    assert.ok(data.sources.some(s=>s.url.includes('/ProGIG/')));
