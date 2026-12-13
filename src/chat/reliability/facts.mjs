@@ -1,5 +1,6 @@
 import institutional from './institutional-facts.json' with {type:'json'};
 import locationKnowledge from './locations.json' with {type:'json'};
+export const locationDataVersion=locationKnowledge.data_version;
 import snapshots from '../generated-track-snapshots.json' with {type:'json'};
 import {programList,tracks,ORIGIN} from '../semantic/entities.mjs';
 import rules from '../generated-program-eligibility.json' with {type:'json'};
