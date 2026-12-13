@@ -47,7 +47,7 @@ export function registrationAvailability(question,selection,resolve,{selectedCou
       : (ar?'حالة التقديم لمسار '+title+' مش مؤكدة في الكتالوج.':'The catalog does not confirm whether registration for '+title+' is open.');
     return {answer:answer+' '+note,sources:[
       {title:ar?'تفاصيل المسار':'Track details',url:resolve(track.url)},
-      ...programLinks([id.split('/')[0]],undefined,{registration:true})
+      ...programLinks([id.split('/')[0]],resolve,{registration:true})
     ].filter(s=>s.url),selection:id};
   }
 
@@ -76,5 +76,5 @@ export function registrationAvailability(question,selection,resolve,{selectedCou
     }
   }
   lines.push(note);
-  return {answer:lines.join('\n'),sources:programLinks(ids,undefined,{registration:true}),selection:''};
+  return {answer:lines.join('\n'),sources:programLinks(ids,resolve,{registration:true}),selection:''};
 }
