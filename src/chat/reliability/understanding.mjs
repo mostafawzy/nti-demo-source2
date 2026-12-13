@@ -41,8 +41,8 @@ export function isCasualFarewell(raw){
   const q=String(raw??'').normalize('NFKC').toLowerCase().replace(/[أإآ]/gu,'ا').replace(/ة/gu,'ه')
     .replace(/[\u064b-\u065f\u0640]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   if(/[؟?]/u.test(raw)||q.split(' ').length>12||
-    /\b(?:nti|apply|account|training|track|course|registration|how|why|when)\b|معهد|تقديم|تسجيل|تدريب|تراك|كورس|محاضره|حساب|صفحه|تطبيق|موعد|ازاي|امتي|ايه|ليه/u.test(q))return false;
-  const farewell=/\b(?:good ?night|bye|see you later)\b|تصبح على خير|مع السلامه|اشوفك بعدين/u;
+    /\b(?:nti|apply|account|training|track|course|registration|how|why|when)\b|معهد|تقديم|تسجيل|تدريب|تراك|كورس|محاضره|حساب|صفحه|تطبيق|موعد|عنوان|مقر|مكان|موقع|فين|اين|ازاي|امتي|ايه|ليه/u.test(q))return false;
+  const farewell=/\b(?:good ?night|bye|see you later)\b|تصبح على خير|مع السلامه|اشوفك بعدين|باي باي|باي/u;
   const leave=/\b(?:i (?:need|want) to (?:sleep|rest)|i(?: m| am) (?:heading off|going to (?:bed|sleep)))\b|(?:^| )(?:هقوم )?(?:ه)?(?:انام|ارتاح)(?: |$)|(?:^| )هقفل(?: دلوقتي| شويه|$)/u;
   return farewell.test(q)||leave.test(q);
 }
