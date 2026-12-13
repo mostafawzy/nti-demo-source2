@@ -1,0 +1,69 @@
+import {budgets} from './budgets.mjs';
+import {entity,programList} from '../semantic/entities.mjs';
+import {discoveryMessages,discoveryPlan,plannerMessages,selectEntities,validateUnderstanding} from './understanding.mjs';
+import {isProgram,isTrack,shortTrack,matchingPrograms} from './facts.mjs';
+import {applicantEligibility} from '../track-eligibility.mjs';
+import {comparisonAction,resolveActions} from './routing.mjs';
+
+export async function compilePlan({route,state,browseTrack,field,wantedKind,trace,run,direct,target,previousTracks,missingTechnical,personal}){
+    const {q,programs:knownPrograms,named:namedTracks}=route;
+    let plan=direct?{topicChange:!previousTracks.some(t=>t.id===target?.id),actions:[
+      {tool:field==='curriculum'||field==='prerequisites'&&!missingTechnical?'get_track_details':'get_eligibility',ids:[target.id],
+        query:missingTechnical?'Who may apply for '+shortTrack(target)+'? Summarize the published applicant audience only.':q,followUp:!namedTracks.length}]}:null;
+    const applicant=applicantEligibility(q);
+    if(!plan&&applicant?.type==='graduate'&&applicant.faculty&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.compound){
+      plan={topicChange:true,actions:[{tool:'get_eligibility',ids:[],query:q,audience:'graduates',followUp:false}]};
+      trace.localPlan='graduate_faculty_discovery';
+    }
+    if(!plan&&route.applicationIntent&&!route.applicant&&!route.status&&!route.compound){
+      plan={topicChange:true,actions:[{tool:'get_application_steps',ids:[],query:q,topic:applicationTopic(q)}]};
+      trace.localPlan='application_intent';
+    }
+    if(!plan&&!browseTrack&&!state.pending&&route.bareComparison){
+      trace.localPlan='program_comparison';
+      plan={topicChange:true,actions:[comparisonAction(route)]};
+    }
+    if(!plan&&run)try{
+      const discovery=(route.applicant||state.audience&&route.browse)&&!route.status&&!route.compound&&!browseTrack&&!knownPrograms.length&&
+        !namedTracks.length&&!personal;
+      if(discovery){
+        const raw=await run('understanding',discoveryMessages(q,state),128);
+        plan=discoveryPlan(raw,q)??validateUnderstanding(raw,q,state,route);
+        if(plan)trace.localPlan='audience_filter';
+      }
+      if(!plan){
+        const budget=budgets(q,{targets:knownPrograms,parts:route.compound?2:1});
+        const raw=await run('understanding',plannerMessages(q,state,route),budget.planner);
+        plan=validateUnderstanding(raw,q,state,route);
+        if(!plan)trace.understandingFailure=raw?'invalid_plan':trace.format.at(-1)?.status??'empty';
+      }
+    }catch(error){trace.understandingFailure=error.truncated?'output_truncated':'provider_error';}
+    const actions=resolveActions(route,plan,{browseTrack,state,field,wantedKind,direct});
+    const steps=actions.map(original=>{
+      const action={...original};
+      const independent=actions.length>1&&['search_catalog','search_knowledge','get_track_details','find_official_service','find_location'].includes(action.tool);
+      let targets=selectEntities(action,q,state,route);
+      if(independent)targets=action.ids.map(entity).filter(Boolean);
+      if(action.scope!=='all'&&browseTrack&&!route.tracks.length&&!knownPrograms.length&&!['social','out_of_scope'].includes(action.tool))
+        targets=[browseTrack];
+      const offered=action.scope!=='all'&&action.followUp&&state.pending&&state.choices.length?state.choices.map(entity).filter(Boolean):[];
+      if(offered.length){
+        const explicit=targets.filter(isProgram);
+        const scoped=state.pending==='get_registration_status'?offered.filter(x=>explicit.some(p=>x.program?.id===p.id)):[];
+        if(scoped.length===1){targets=scoped;action.tool=state.pending;}
+      }
+      if(plan?.topicChange===false&&action.followUp&&targets.length){
+        const specific=targets.filter(isTrack);
+        if(specific.length)targets=specific;
+      }
+      const programs=[...new Set(targets.map(e=>e.program??e))].filter(isProgram);
+      const filtered=action.tool==='search_catalog'&&!!(action.audience||action.funded);
+      const audienceEligibility=action.tool==='get_eligibility'&&!!(action.audience||action.funded);
+      const facultyDiscovery=action.tool==='get_eligibility'&&applicant?.type==='graduate'&&!!applicant.faculty&&!knownPrograms.length&&!namedTracks.length;
+      // Faculty suitability is a track-level question. Search all programme scopes
+      // for explicit track evidence instead of excluding programmes via broad rules.
+      const scope=facultyDiscovery?programList:filtered||audienceEligibility?matchingPrograms(programs,action):programs;
+      return {action,independent,offered,targets,scope,filtered};
+    });
+    return {plan,steps};
+}
