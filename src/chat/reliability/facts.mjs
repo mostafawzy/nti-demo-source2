@@ -181,6 +181,7 @@ export function locationReply(question,ar,resolve){
   if(premises.length)sections.push((ar?'مقار المعهد الرئيسية':'NTI premises')+' ('+premises.length+')\\n'+premises.map(render).join('\\n\\n'));
   if(hubs.length)sections.push((ar?'مراكز إبداع مصر الرقمية (Creativa)':'Creativa Digital Egypt Innovation Hubs')+' ('+hubs.length+')\\n'+hubs.map(render).join('\\n\\n'));
   const source=locationKnowledge.source_url;
+  if(allRequested)sections.unshift(ar?'دي كل العناوين المنشورة في صفحة المعهد: 17 موقعًا (3 مقار رئيسية و14 مركز Creativa).':'All 17 locations published on the Contact Us page (3 NTI premises and 14 Creativa hubs).');
   return {answer:sections.join('\\n\\n'),sources:[{title:ar?'صفحة عناوين المعهد الرسمية':'Official NTI Contact Us page',url:resolve(source)}],
     refused:false,disposition:'supported',completeness:{expected:rows.length,returned:matched.length,complete:matched.length===rows.length},
     data_version:locationKnowledge.data_version};
