@@ -69,6 +69,8 @@ test('structured Contact Us directory returns all 17 premises and Creativa hubs'
  assert.match(capital.answer,/B04 knowledge City/);
  const {data,trace,q}=await ask({question:'عناوين فروع المعهد'},{bindings:{}});
  assert.equal(trace.actions[0].tool,'list_locations');
+ assert.equal(data.response_mode,'complete');
+ assert.equal(data.completeness.complete,true);
  assert.equal(trace.calls.generation,0);
  assert.equal(q.length,0);
  assert.match(data.answer,/17/);
@@ -76,7 +78,9 @@ test('structured Contact Us directory returns all 17 premises and Creativa hubs'
 test('deployed Worker entry hands off to the experimental reliability pipeline',async()=>{
  const response=await worker.fetch(request({question:'Hello!'}),{});
  assert.equal(response.headers.get('x-nti-pipeline'),VERSION);
- assert.equal((await response.json()).disposition,'social');
+ const greeting=await response.json();
+ assert.equal(greeting.disposition,'social');
+ assert.equal(greeting.response_mode,'conversation');
  const status=await worker.fetch(new Request(host+'/preview-status'),env);
  assert.equal((await status.json()).activePipeline,VERSION);
  for(const other of ['https://nti-demo-source2.pages.dev','https://rag-confidence-experiment.nti-demo-source2.pages.dev']){
