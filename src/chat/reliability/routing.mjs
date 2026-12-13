@@ -62,7 +62,12 @@ export function analyzeQuestion(q){
 }
 
 export function comparisonAction({programs,q},action){
-  return {tool:'compare_tracks',ids:programs.map(p=>p.id),followUp:false,
+  const explicit=programs;
+  const contextual=(action?.ids??[]).map(entity).filter(x=>isProgram(x)||isTrack(x))
+    .map(x=>isTrack(x)?x.program:x);
+  const selected=explicit.length?explicit:contextual;
+  const uniquePrograms=[...new Map(selected.map(p=>[p.id,p])).values()];
+  return {tool:'compare_tracks',ids:uniquePrograms.map(p=>p.id),followUp:false,
     query:action?.query&&action.query!==q?action.query:'program objectives training audience eligibility duration delivery format'};
 }
 
@@ -108,8 +113,10 @@ export function resolveActions(route,plan,{browseTrack,state,field,wantedKind,di
     return [{tool:'get_application_steps',query:q,topic:applicationTopic(q),ids:plan?[]:ids,followUp:false}];
   if(!plan&&applicant&&!compound&&field!=='prerequisites')
     return scoped('get_eligibility');
-  if(compare&&(single||route.bareComparison)&&actions.every(a=>['compare_tracks','search_knowledge','search_catalog','get_eligibility','get_track_details'].includes(a.tool)))
-    return [comparisonAction(route,single)];
+  if(compare&&(single||route.bareComparison)&&actions.every(a=>['compare_tracks','search_knowledge','search_catalog','get_eligibility','get_track_details'].includes(a.tool))){
+    const contextualIds=single?.ids?.length?single.ids:state.programIds;
+    return [comparisonAction(route,{...single,ids:contextualIds})];
+  }
   if(direct||status||applicant)return actions.slice(0,MAX_ACTIONS);
   return actions.slice(0,MAX_ACTIONS).map(action=>{
     if(action.audience||action.funded)return action;
