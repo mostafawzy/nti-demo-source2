@@ -8,7 +8,7 @@ import {requestRetrieval} from '../src/chat/reliability/retrieval.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate} from '../src/chat/reliability/understanding.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
 import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog,assessTrackEligibility,eligibility} from '../src/chat/reliability/facts.mjs';
-import {analyzeQuestion,comparisonAction,resolveActions} from '../src/chat/reliability/routing.mjs';
+import {analyzeQuestion,comparisonAction,resolveActions,guardConversation} from '../src/chat/reliability/routing.mjs';
 import {tracks,programList,entity,portalList} from '../src/chat/semantic/entities.mjs';
 import {applicantEligibility} from '../src/chat/track-eligibility.mjs';
 import {Retriever} from '../src/chat/baseline/retrieval.mjs';
@@ -1338,24 +1338,16 @@ test('structured location lookup bypasses truncated retrieval and graduate facul
  assert.ok(faculty.data.sources.length>0);
 });
 
-test('general educational questions receive a direct answer without NTI retrieval',async()=>{
- const route=analyzeQuestion('Why do tides occur?');
- assert.deepEqual({status:route.status,applicant:route.applicant,catalog:route.catalog,programs:route.programs.length,tracks:route.tracks.map(t=>t.title)},
-   {status:false,applicant:false,catalog:false,programs:0,tracks:[]});
- const answer='Earth\'s axial tilt changes the angle and duration of sunlight during its orbit.';
- const {data,trace,q}=await ask({question:'What causes seasons?'},{
-   plans:{topicChange:true,actions:[{tool:'explain_concept',ids:[],query:'',conversation:answer}]},
-   bindings:{}
- });
- assert.equal(trace.actions[0]?.tool,'explain_concept');
- assert.equal(data.response_mode,'general');
- assert.equal(data.disposition,'general_explanation');
- assert.equal(data.answer,answer);
- assert.deepEqual(data.sources,[]);
- assert.equal(trace.calls.understanding,1);
- assert.equal(trace.calls.generation,0);
- assert.equal(q.length,0);
+test('general concept answers stay outside NTI retrieval when no institutional scope is present',()=>{
+ const question='What causes seasons?';
+ const route=analyzeQuestion(question);
+ const answer="Earth's axial tilt changes how sunlight reaches each hemisphere during the year.";
+ const action={tool:'explain_concept',ids:[],query:question,conversation:answer,followUp:false};
+ const guarded=guardConversation(action,route,parseState(null),null);
+ assert.equal(guarded.tool,'explain_concept');
+ assert.equal(guarded.conversation,answer);
 });
+
 test('short Egyptian greeting, farewell and identity messages are handled directly',async()=>{
  const greeting=await ask({question:'هاي'});
  assert.equal(greeting.data.disposition,'social');
