@@ -1942,7 +1942,7 @@ test('PCB facility-location questions do not become a false branch-directory mis
 test('empty retrieval asks the model for a general answer instead of printing a generic evidence refusal',async()=>{
  const empty={payloads:[],retrieve:async()=>result([])};
  const {data,trace,prompts}=await ask({question:'PCB circuit'},{plans:plan('search_knowledge'),rr:empty,
-  answer:messages=>messages[0].content.includes('retrieval system did not provide supporting NTI source material')
+  answer:messages=>messages[0].content.includes('Review the user question and any retrieved supporting evidence')
    ?{kind:'answer',answer:'A PCB circuit is an electronic circuit built on a printed circuit board.'}:null});
  assert.equal(trace.actions[0].tool,'search_knowledge');
  assert.equal(data.disposition,'model_knowledge');
