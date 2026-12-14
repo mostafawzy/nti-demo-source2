@@ -220,7 +220,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const applicationRequest=route.applicationIntent&&!route.compound&&!route.status;
     const shortUnknown=!knownPrograms.length&&!namedTracks.length&&q.trim().split(/\s+/u).length===1;
     const applicationContinuation=(state.pending==='get_application_steps'||state.result_set.operation==='application')&&(bareTechnical||route.catalog||namedTracks.length>0);
-    const semanticDecisionNeeded=!route.audienceOnly&&!exactCatalog&&!applicationRequest&&!localTrackFact&&
+    const semanticDecisionNeeded=!route.audienceOnly&&!applicationRequest&&!localTrackFact&&
       !route.bareComparison&&!shortUnknown&&!applicationContinuation&&(
         route.compound||(knownPrograms.length>0&&!!route.remainder)||(namedTracks.length>0&&!!route.remainder)||
         (state.turns.length>0&&(knownPrograms.length>0||namedTracks.length>0))||
