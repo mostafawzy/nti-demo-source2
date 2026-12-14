@@ -21,6 +21,7 @@ import {assembleResponse,trackIdsFromList} from './response-assembly.mjs';
 import {readJsonBody} from './http.mjs';
 import {persistTrace} from './trace-store.mjs';
 import {resolveEvidenceTask,selectResponseStrategy} from './task-resolution.mjs';
+import {isInteractionCandidate} from './interaction-gate.mjs';
 
 export const VERSION='reliability-performance-v4-intent-first';
 export const HOST='fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
@@ -251,6 +252,17 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     const route=analyzeQuestion(q);
     const {programs:knownPrograms,named:namedTracks}=route;
+    // Classify plain declarative utterances before retrieval. This prevents
+    // incidental vector hits from turning everyday statements into RAG
+    // insufficiency failures; NTI/training questions remain on the RAG path.
+    if(isInteractionCandidate(q,route,{bareTechnical})){
+      const interaction=await resolveInteraction(q,lang);
+      if(interaction){
+        path='interaction_'+interaction.kind;active=[];pending=null;nextTopic='';resetHistory=true;
+        trace.actions.push({tool:interaction.kind,stage:'pre_retrieval',reason:'non_question_utterance'});
+        return finish(interactionResponse(interaction),lang,input,turn.greeted);
+      }
+    }
     const selectedTrackContext=[...state.ids,...state.choices].some(id=>isTrack(entity(id)));
     const localTrackFact=!!trackField(route.remainder||q)&&(namedTracks.length>0||selectedTrackContext);
     const availabilityQuestion=/\b(?:available|availability|open|closed)\b|متاحه?|متوفره?|مفتوحه?|مقفوله?|مغلقه?/u.test(q);
