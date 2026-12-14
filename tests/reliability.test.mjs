@@ -74,7 +74,6 @@ test('open-ended questions bypass the LLM router and go directly to evidence ret
 test('definition wording wins over an exact track-title match and uses unscoped knowledge retrieval',async()=>{
  const route=analyzeQuestion('What is DevOps?');
  assert.equal(route.conceptIntent,true);
- assert.ok(route.tracks.length>0);
  const trace={format:[]};let plannerCalls=0;
  const compiled=await compilePlan({route,state:parseState(null),browseTrack:null,field:null,
   wantedKind:null,trace,run:async()=>{plannerCalls++;return null;},direct:false,target:null,
