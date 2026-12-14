@@ -25,14 +25,17 @@ const traceId=trace=>trace.eval_id??trace.golden_id??trace.id??'';
 const traceBody=trace=>trace.trace??trace;
 const behaviorFromDisposition=disposition=>({supported:'answer',partially_supported:'partial_answer',insufficient_evidence:'abstain',clarification_required:'ask_clarification'}[disposition]??null);
 function chunksFromTrace(trace){
-  const body=traceBody(trace),chunks=new Set();
+  const body=traceBody(trace),ordered=[];
+  const add=id=>{if(id&&!ordered.includes(String(id)))ordered.push(String(id));};
   for(const action of body.actions??[]){
-    for(const row of action.retrieval??[]){
-      for(const hit of row.selected??[])if(hit.chunk_id)chunks.add(String(hit.chunk_id));
+    if(Array.isArray(action.reranking?.top)&&action.reranking.top.length){
+      for(const hit of action.reranking.top)add(hit.chunk_id);
+    }else{
+      for(const row of action.retrieval??[])for(const hit of row.selected??[])add(hit.chunk_id);
     }
-    for(const row of action.evidence??[])if(row.chunk)chunks.add(String(row.chunk));
+    for(const row of action.evidence??[])add(row.chunk);
   }
-  return chunks;
+  return ordered;
 }
 export function evaluateGoldenTraces(dataset,traces=[],{k=10}={}){
   const byId=new Map(),byQuestion=new Map();
@@ -44,14 +47,14 @@ export function evaluateGoldenTraces(dataset,traces=[],{k=10}={}){
   const rows=dataset.map(item=>{
     const trace=byId.get(item.id)??byQuestion.get(normalize(item.question));
     const expected=new Set(item.supporting_chunks.map(chunk=>String(chunk.chunk_id)).filter(Boolean));
-    const found=trace?chunksFromTrace(trace):new Set();
-    const top=[...found].slice(0,k);
+    const found=trace?chunksFromTrace(trace):[];
+    const top=found.slice(0,k);
     const overlap=top.filter(id=>expected.has(id)).length;
     const actualDisposition=trace?(traceBody(trace).disposition??traceBody(trace).response?.disposition??null):null;
     const actualBehavior=behaviorFromDisposition(actualDisposition);
-    return {id:item.id,matched:!!trace,expected:expected.size,retrieved:found.size,
+    return {id:item.id,matched:!!trace,expected:expected.size,retrieved:found.length,
       recallAtK:expected.size?overlap/expected.size:item.answerability==='answerable'?0:null,
-      missing:[...expected].filter(id=>!found.has(id)),expectedBehavior:item.expected_behavior,
+      missing:[...expected].filter(id=>!found.includes(id)),expectedBehavior:item.expected_behavior,
       actualDisposition,actualBehavior,behaviorMatch:actualBehavior?actualBehavior===item.expected_behavior:null};
   });
   const matched=rows.filter(row=>row.matched);
