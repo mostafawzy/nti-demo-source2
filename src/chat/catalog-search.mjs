@@ -3,7 +3,7 @@ import {mentionedCoursePrograms} from '../catalog.mjs';
 
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670\u0640]/gu,'')
   .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}+#]+/gu,' ').trim();
-const itemWords=/\b(?:courses?|tracks?|programs?|training|scholarships?|workshops?)\b|كورس(?:ات)?|مسارات?|تراك(?:ات)?|برامج|برنامج|دور(?:ات|ه)|منح(?:ه)?|تدريب/u;
+const itemWords=/\b(?:courses?|tracks?|programs?|programmes?|training|scholarships?|workshops?)\b|كورس(?:ات)?|مسارات?|تراك(?:ات)?|برامج|برنامج|دور(?:ات|ه)|منح(?:ه)?|تدريب/u;
 const details=/\b(?:compare|versus|vs|difference|best|duration|hours?|eligib\w*|requirements?|prerequisites?|fees?|prices?|schedule|curriculum|content|cover|included|includes|syllabus|topics?|registration|register|sign up|apply|deadline|costs?|paid|free|open|closed|links?|urls?|websites?)\b|الفرق|قارن|افضل|احسن|مده|مدته|مدتها|مدتهم|قد ايه|ساعه|شروط|متطلبات|مواعيد|التقديم|التسجيل|مفتوح|مقفول|محتوي|تكلفه|رسوم|بفلوس|مجاني|موجود في منح|روابط|الروابط|رابط|لينك|\b(?:this|that) (?:track|course)\b|التراك ده|الكورس ده|المسار ده/u;
 const programNames={
   'dey-hireready':['HireReady','Hire Ready','هاير ريدي'],
