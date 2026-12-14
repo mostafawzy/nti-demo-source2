@@ -86,6 +86,38 @@ test('location tool combines the verified directory with original-query knowledg
   assert.ok(result.evidence.some(item=>item.evidenceType==='structured_location_directory'));
 });
 
+test('wrong tool selection is cross-checked against an independent original-query chunk search',async()=>{
+  const calls=[];
+  const tools=registry({
+    originalQuery:'إيه الفرق بين HireReady و Upskilling و Creativa؟',
+    retrieve:async(query,program)=>{
+      calls.push({query,program:program?.id??null});
+      return [{id:'comparison-chunk',title:'Programme comparison',text:'HireReady and Upskilling and Creativa have different eligibility requirements and delivery modes.',source:{url:resolve('/dey/HireReady.html')}}];
+    }
+  });
+  // Simulate a planner incorrectly classifying a substantive comparison as learning help.
+  const result=await tools.execute('general_help',{kind:'learning'});
+  assert.equal(result.type,'general_help');
+  assert.ok(result.independent_retrieval);
+  assert.equal(result.independent_retrieval.query,'إيه الفرق بين HireReady و Upskilling و Creativa؟');
+  assert.equal(result.independent_retrieval.evidence[0].id,'comparison-chunk');
+  assert.equal(result.independent_retrieval.comparison.status,'possible_tool_misroute');
+  assert.ok(calls.some(call=>call.query==='إيه الفرق بين HireReady و Upskilling و Creativa؟'&&call.program===null));
+});
+
+test('tool output and independent chunks are both preserved for downstream evidence comparison',async()=>{
+  const tools=registry({
+    originalQuery:'What is the HireReady duration?',
+    retrieve:async(query,program)=>[{id:'duration-chunk',title:'HireReady duration',text:'Each track has a duration of four months.',source:{url:resolve('/dey/HireReady.html')}}]
+  });
+  const result=await tools.execute('search_knowledge',{query:'HireReady duration'});
+  assert.equal(result.type,'knowledge');
+  assert.ok(result.evidence.length>0);
+  assert.equal(result.independent_retrieval.evidence_count,1);
+  assert.equal(result.independent_retrieval.evidence[0].id,'duration-chunk');
+  assert.equal(result.independent_retrieval.comparison.requires_model_review,true);
+});
+
 test('each registry owns its own request state',async()=>{
   const firstState={question:'first request'};
   const secondState={question:'second request'};
