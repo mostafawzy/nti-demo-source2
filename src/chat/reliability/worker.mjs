@@ -527,10 +527,10 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         reply={answer:action.conversation,sources:[],refused:false,disposition:'general_explanation'};
       }else if(tool==='social'||tool==='out_of_scope'){
         let conversational=action.conversation;
-        if(!conversational&&env.AI?.run){
+        if((tool==='out_of_scope'||!conversational)&&env.AI?.run){
           try{
             const drafted=await run('generation',conversationMessages(q,lang,tool),budgets(q).generation([]));
-            conversational=safeConversationText(drafted?.answer);
+            conversational=safeConversationText(drafted?.answer)||conversational;
           }catch(error){
             diag.conversationGenerationFailure=error.truncated?'output_truncated':'provider_error';
           }
