@@ -109,9 +109,10 @@ test('invalid decisions fail closed and final decisions return the answer', asyn
 });
 
 test('step budget prevents unbounded model/tool loops', async () => {
+  let queryNumber=0;
   const result=await runAgent({
     request:'x',
-    decide:async()=>({action:'tools',calls:[{name:'lookup',arguments:{q:'x'}}]}),
+    decide:async()=>({action:'tools',calls:[{name:'lookup',arguments:{q:String(queryNumber++)}}]}),
     execute:async()=>({ok:true}),
     maxSteps:2
   });
