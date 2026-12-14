@@ -6,6 +6,7 @@ import {resolveEvidenceTask,selectResponseStrategy} from '../src/chat/reliabilit
 import {parseGoldenDataset,evaluateGoldenTraces} from '../src/chat/reliability/golden-evaluation.mjs';
 import {entity} from '../src/chat/semantic/entities.mjs';
 import {budgets} from '../src/chat/reliability/budgets.mjs';
+import {isInteractionCandidate} from '../src/chat/reliability/interaction-gate.mjs';
 
 test('targeted retrieval always performs an unfiltered candidate pass before scoped recall',async()=>{
   const program=entity('dey-hireready');
@@ -62,4 +63,15 @@ test('golden JSONL validation rejects duplicate IDs and computes supporting-chun
     JSON.stringify({id:'G',question:'a',answerability:'answerable',expected_behavior:'answer',supporting_chunks:[]}),
     JSON.stringify({id:'G',question:'b',answerability:'answerable',expected_behavior:'answer',supporting_chunks:[]})
   ].join('\n')),/Duplicate golden ID/);
+});
+
+test('pre-retrieval interaction gate catches ordinary statements but leaves NTI and learning requests to RAG',()=>{
+  assert.equal(isInteractionCandidate('عايز انام'),true);
+  assert.equal(isInteractionCandidate('عايز اكل'),true);
+  assert.equal(isInteractionCandidate('مساء الخير'),true);
+  assert.equal(isInteractionCandidate('عايز كورسات AI'),false);
+  assert.equal(isInteractionCandidate('عاوز اتعلم رقص'),false);
+  assert.equal(isInteractionCandidate('pro gig'),false);
+  assert.equal(isInteractionCandidate('Cisco'),false,{bareTechnical:true});
+  assert.equal(isInteractionCandidate('What are the locations?'),false);
 });
