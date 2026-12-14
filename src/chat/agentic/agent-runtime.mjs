@@ -1,4 +1,5 @@
 import { runAgent } from './agent-loop.mjs';
+import { buildEvidenceLedger } from './evidence-ledger.mjs';
 
 const FINAL_TOOL = Object.freeze({
   type: 'function',
@@ -111,24 +112,6 @@ export function createAgentDecider({ ai, model, maxTokens = 520 }) {
   };
 }
 
-function collectEvidence(observations, maxEvidence) {
-  const found = [];
-  for (const observation of observations) {
-    if (observation?.type !== 'tool_result') continue;
-    const value = observation.value;
-    for (const item of value?.evidence ?? []) {
-      if (!item?.source?.url || typeof item.text !== 'string' || !item.text.trim()) continue;
-      found.push(item);
-    }
-  }
-  const unique = new Map();
-  for (const item of found) {
-    const key = item.chunk_id ?? item.id ?? JSON.stringify([item.source.url, item.title, item.text]);
-    if (!unique.has(key)) unique.set(key, item);
-    if (unique.size >= maxEvidence) break;
-  }
-  return [...unique.values()];
-}
 
 /**
  * Runs one request-scoped research turn. Initial broad retrieval is mandatory
@@ -171,15 +154,19 @@ export async function runAgenticResearch({
   if (agent.status === 'clarify') {
     return { status: 'clarify', answer: agent.question, sources: [], evidence: [], agent };
   }
-  const evidence = collectEvidence(observations, maxEvidence);
+  const ledger = buildEvidenceLedger(observations, { maxEvidence });
+  const evidence = ledger.evidence;
   const generated = await generate({
     request, context, evidence, observations,
+    evidenceLedger: ledger,
     agentStatus: agent.status,
     agentSummary: agent.answer ?? ''
   });
   return {
     ...generated,
     evidence,
+    evidenceLedger: ledger.summary,
+    conflicts: ledger.conflicts,
     agent,
     partial: agent.status !== 'final'
   };
