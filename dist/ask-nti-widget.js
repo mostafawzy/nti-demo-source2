@@ -170,7 +170,7 @@
 
   function sourceKey(url) {
     if (!url) return '';
-    const path=url.pathname.replace(/\\/index\\.html?$/i,'/').replace(/\\/+$/,'')||'/';
+    const path=url.pathname.replace(/\/index\.html?$/i,'/').replace(/\/+$/,'')||'/';
     return path+url.search+url.hash;
   }
 
