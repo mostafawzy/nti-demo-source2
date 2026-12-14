@@ -15,7 +15,7 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
       plan={topicChange:true,actions:[{tool:'get_eligibility',ids:[],query:q,audience:'graduates',followUp:false}]};
       trace.localPlan='graduate_faculty_discovery';
     }
-    if(!plan&&route.conceptIntent&&route.tracks.length){
+    if(!plan&&route.conceptIntent){
       plan={topicChange:true,actions:[{tool:'search_knowledge',ids:[],query:q,topic:'',followUp:false}]};
       trace.localPlan='concept_knowledge';
     }
@@ -45,7 +45,7 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
       route.applicant||route.applicationIntent||route.compare||state.pending||state.audience||state.ids.length>0||state.choices.length>0||personal;
     // Explicit course/program discovery is a deterministic catalog operation.
     // Keep semantic planning for audience filters, personal eligibility and mixed intents.
-    if(!plan&&route.catalog&&!route.applicant&&!route.applicationIntent&&!route.status&&!route.trackStatus&&
+    if(!plan&&route.browse&&!route.applicant&&!route.applicationIntent&&!route.status&&!route.trackStatus&&
        !route.compound&&!state.pending&&!state.audience&&!state.ids.length&&!state.choices.length&&!applicant&&!personal&&
        !knownPrograms.length&&!namedTracks.length&&!/\\b(?:students?|undergraduates?|graduates?|alumni)\\b|الطلبه|الطلاب|الطالبات|الخريجين|خريجات|خريجين|للطلاب|للطلبه|للخريجين|للخريجات/u.test(q)){
       plan={topicChange:true,actions:[{tool:'search_catalog',ids:[],query:q,topic:q,followUp:false}]};

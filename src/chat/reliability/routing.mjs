@@ -25,7 +25,7 @@ const withoutNames=(catalogText,tracks)=>{
   for(const part of phrases)text=text.replaceAll(' '+part+' ',' ');
   return text.trim();
 };
-const statusGuard=remainder=>/\b(?:when (?:does|do|will|can)|next intake|deadline|accepting applications|registration status|still open|open for enrollment|open for registration|registration open|open now|currently (?:open|closed))\b|(?:متاحه?|متوفره?|مفتوحه?|بيفتح|بتفتح|كل قد ايه|مقفوله?|مغلقه?|ميعاد|موعد|هتفتح|هيفتح|هتتفتح)(?:\s|$)|(?:التسجيل|التقديم).*?(?:امتي|متى|دلوقتي|حاليا)|(?:امتي|متى).*?(?:التقديم|التسجيل)/iu.test(remainder);
+const statusGuard=remainder=>/\b(?:when (?:does|do|will|can)|next intake|deadline|accepting applications|registration status|still open|open for enrollment|open for registration|registration open|open now|currently (?:open|closed))\b|(?:مفتوحه?|بيفتح|بتفتح|كل قد ايه|مقفوله?|مغلقه?|ميعاد|موعد|هتفتح|هيفتح|هتتفتح)(?:\s|$)|(?:التسجيل|التقديم).*?(?:امتي|متى|دلوقتي|حاليا)|(?:امتي|متى).*?(?:التقديم|التسجيل)/iu.test(remainder);
 const simpleTrackStatus=remainder=>/\b(?:open|closed)\b|مفتوح|مغلق|مقفول/u.test(remainder);
 const applicantGuard=q=>/\b(?:eligib\w*|qualify|previous scholarship|second scholarship|can i apply|who can apply|requirements|conscription|military service)\b|شروط|ينفع اقدم|اقدر اقدم|منحه (?:تانيه|ثانيه)|منحه من قبل|خريج|طلبه|طلاب|(?:^| )(?:جيش|تجنيد|الخدمه العسكريه)(?: |$)/u.test(q);
 const applicationIntentGuard=q=>/\b(?:i want to apply|i need to apply|i would like to apply|how (?:do|can) i apply|apply (?:for|to)|enroll (?:in|for)|register (?:for|in))\b|(?:^| )(?:عايز|عايزه|عاوزه|عاوز|محتاج|اريد|نفسي) اقدم(?: |$)|(?:^| )ازاي اقدم(?: |$)|(?:^| )التقديم على(?: |$)/u.test(q);
@@ -77,7 +77,7 @@ export function analyzeQuestion(q){
   const bareComparison=compare&&!tracks.length&&!applicant&&
     /^(?:compare(?:\s+and)*|vs|versus|(?:what is the )?difference between(?:\s+and)*|(?:ايه |ما )?الفرق بين(?:\s+و)*|قارن بين(?:\s+و)*)$/u.test(remainder);
   return {q,normalized,browse,programs,tracks,named,remainder,status,applicant,applicationIntent,compare,bareComparison,
-    conceptIntent:conceptIntentGuard(normalized)&&!catalogGuard(normalized),
+    conceptIntent:conceptIntentGuard(normalized)&&!catalogGuard(normalized)&&!!catalogSubjectReply(q,()=>'',{registrationNote:false})?.trackList?.groups.length,
     trackStatus:!!tracks.length&&simpleTrackStatus(remainder),catalog:catalogGuard(normalized),compound:compound(q,remainder)};
 }
 
