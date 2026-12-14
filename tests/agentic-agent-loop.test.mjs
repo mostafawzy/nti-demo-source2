@@ -2,6 +2,44 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runAgent} from '../src/chat/agentic/agent-loop.mjs';
 
+
+test('agent loop validates tool names and arguments through the registry before execution',async()=>{
+  const executed=[];
+  const registry={
+    has:name=>name==='search_knowledge',
+    validate:(name,args)=>{
+      if(name!=='search_knowledge'||typeof args.query!=='string'||!args.query.trim()||Object.keys(args).some(k=>k!=='query'))
+        throw Object.assign(new Error('Invalid registered tool call'),{code:'INVALID_TOOL_ARGUMENTS'});
+    },
+    execute:async(name,args)=>{executed.push({name,args});return {type:'knowledge'};}
+  };
+  const result=await runAgent({
+    request:'What does NTI offer?',
+    registry,
+    decide:async()=>({action:'tools',calls:[
+      {name:'search_knowledge',arguments:{query:'NTI programmes'}},
+      {name:'unregistered_tool',arguments:{}},
+      {name:'search_knowledge',arguments:{query:'',extra:true}}
+    ]}),
+    maxSteps:1
+  });
+  assert.equal(result.status,'step_budget_exhausted');
+  assert.equal(result.toolCalls,1);
+  assert.equal(executed.length,1);
+  assert.equal(result.observations.filter(x=>x.type==='tool_validation_error').length,2);
+});
+
+test('agent loop fails closed when every proposed tool is rejected by the registry',async()=>{
+  const result=await runAgent({
+    request:'Find NTI locations',
+    registry:{has:()=>false,validate:()=>{},execute:async()=>{throw new Error('must not execute');}},
+    decide:async()=>({action:'tools',calls:[{name:'unsafe',arguments:{}}]}),
+    maxSteps:2
+  });
+  assert.equal(result.status,'tool_validation_failed');
+  assert.equal(result.toolCalls,0);
+});
+
 test('agent can inspect retrieval and call another tool in a later iteration', async () => {
   const decisions = [];
   const calls = [];
