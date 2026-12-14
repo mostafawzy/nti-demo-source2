@@ -682,7 +682,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         }
       }
       if(!reply){
-        if(!env.AI?.run||(!directTrackEvidence.length&&(!env.NTI_INDEX?.query||!env.NTI_CORPUS?.get))){
+        if(!r&&(!env.AI?.run||(!directTrackEvidence.length&&(!env.NTI_INDEX?.query||!env.NTI_CORPUS?.get)))){
           diag.outcome='missing_bindings';result.push(missing(ar,'temporary_system_failure'));continue;
         }
         if(!directTrackEvidence.length&&!r){

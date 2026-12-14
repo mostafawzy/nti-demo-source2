@@ -127,7 +127,7 @@ export function resolveActions(route,plan,{browseTrack,state,field,wantedKind,di
   const actions=plan?.actions.map(a=>resolveContext(guardConversation(a,route,state,browseTrack),state))??[{tool:'search_knowledge',ids,query:q,topic:browseTrack?state.topic:''}];
   const single=actions.length===1?actions[0]:null;
   const scoped=tool=>[{tool,query:q,ids:plan?[]:ids,followUp:actions.some(a=>a.followUp)}];
-  if((status||trackStatus)&&(!plan||!compound)&&!actions.some(a=>a.tool==='get_registration_status'))
+  if((status||trackStatus)&&(!plan||!compound)&&!actions.some(a=>a.tool==='get_registration_status')&&!actions.some(a=>a.tool==='search_catalog'))
     return scoped('get_registration_status');
   if(route.applicationIntent&&!applicant&&!status&&!compound)
     return [{tool:'get_application_steps',query:q,topic:applicationTopic(q),ids:plan?[]:ids,followUp:false}];
