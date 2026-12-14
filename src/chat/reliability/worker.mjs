@@ -268,7 +268,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       const eligible=matchingPrograms(programList,{audience:'students',funded:false});
       const details=eligibility(eligible,ar,{audience:'students'});
       if(details){
-        path='student_program_directory';resetHistory=true;active=eligible;pending=null;nextTopic='';
+        path='student_program_directory';resetHistory=true;active=eligible;pending=null;nextTopic='';audienceFilter={audience:'students',funded:false};
         const follow=ar?'تحب تعرف تفاصيل أنهي برنامج أو مجال تدريبي؟':'Which programme or training field would you like to explore?';
         const choices=eligible.map(p=>({title:label(p),id:p.id,kind:'clarification',control:'browse'}));
         return finish({...details,answer:details.answer+'\n\n'+follow,choices,selection:'browse'},lang,input,turn.greeted);
