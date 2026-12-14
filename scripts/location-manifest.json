@@ -11,7 +11,9 @@
       "kind": "nti_premises",
       "name": "Nasr City",
       "aliases": [
-        "مدينة نصر"
+        "مدينة نصر",
+        "القاهرة",
+        "Cairo main premises"
       ],
       "city": "Cairo",
       "city_ar": "القاهرة"
@@ -21,7 +23,9 @@
       "kind": "nti_premises",
       "name": "Smart Village",
       "aliases": [
-        "القرية الذكية"
+        "القرية الذكية",
+        "القاهرة",
+        "Cairo main premises"
       ],
       "city": "Giza",
       "city_ar": "الجيزة"
@@ -32,7 +36,9 @@
       "name": "New Capital",
       "aliases": [
         "العاصمة الجديدة",
-        "العاصمة الادارية"
+        "العاصمة الادارية",
+        "القاهرة",
+        "Cairo main premises"
       ],
       "city": "New Capital",
       "city_ar": "العاصمة الجديدة"
