@@ -69,7 +69,7 @@ test('nearest-location requests ask for an area instead of silently falling into
 
 
 test('unknown cities never fall back to every NTI headquarters', () => {
-  for (const question of ['مقر المعهد في العريش', 'مقر المعهد في طنطا']) {
+  for (const question of ['مقر المعهد في العريش', 'مقر المعهد في طنطا', 'عناوين المعهد في طنطا']) {
     const reply = locationReply(question, true, value => value);
     assert.equal(reply.disposition, 'not_found', question);
     assert.equal(reply.completeness.returned, 0, question);
