@@ -260,7 +260,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const exactCatalog=route.catalog&&!route.audience&&!route.compound&&!route.applicant&&!route.status&&!availabilityQuestion;
     const applicationRequest=route.applicationIntent&&!route.compound&&!route.status;
     const shortUnknown=!knownPrograms.length&&!namedTracks.length&&q.trim().split(/\s+/u).length===1;
-    const shortUnresolvedTerm=shortUnknown&&!bareTechnical&&!trace.keyboardRecovered&&!route.catalog&&!route.status&&!route.trackStatus&&!route.applicant&&!route.applicationIntent&&!state.ids.length&&!state.choices.length&&!state.turns.length;
+    const shortUnresolvedTerm=shortUnknown&&!bareTechnical&&!trace.keyboardRecovered&&!route.catalog&&!route.status&&!route.trackStatus&&!route.applicant&&!route.applicationIntent&&!state.ids.length&&!state.choices.length;
     if(shortUnresolvedTerm){
       const interaction=await resolveInteraction(q,lang);
       if(interaction){
@@ -929,7 +929,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           const unresolvedCatalog=tool==='search_catalog'&&route.catalog&&q.trim().split(/\\s+/u).length<=2&&
             !knownPrograms.length&&!namedTracks.length&&!serviceMatches.length&&!hits.length&&!evidence.length;
           const interactionEligible=tool==='search_knowledge'&&!failed&&!hits.length&&!evidence.length&&
-            !route.catalog&&!route.browse&&!knownPrograms.length&&!namedTracks.length&&!serviceMatches.length&&
+            !route.catalog&&!route.browse&&!route.compound&&!route.conceptIntent&&!knownPrograms.length&&!namedTracks.length&&!serviceMatches.length&&
             !explicitFacilityReference&&!isLocationQuestion(q)&&!route.applicationIntent&&!route.status&&!route.applicant;
           const interaction=interactionEligible?await resolveInteraction(q,lang):null;
           if(interaction){
