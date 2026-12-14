@@ -32,6 +32,7 @@ const applicationIntentGuard=q=>/\b(?:i want to apply|i need to apply|i would li
 export const applicationTopic=q=>normalization(q).replace(/^(?:انا\s+)?(?:i want to apply(?: for| to)?|i need to apply(?: for| to)?|i would like to apply(?: for| to)?|how (?:do|can) i apply(?: for| to)?|apply(?: for| to)?|enroll(?: in| for)?|register(?: for| in)?|عايزه? اقدم(?: على| في| ف| ل)?|عاوزه? اقدم(?: على| في| ف| ل)?|عاوز اقدم(?: على| في| ف| ل)?|محتاج اقدم(?: على| في| ف| ل)?|اريد اقدم(?: على| في| ف| ل)?|نفسي اقدم(?: على| في| ف| ل)?|ازاي اقدم(?: على| في| ف| ل)?|التقديم على|التقديم في|التقديم ف)\s*/u,'').replace(/^(?:(?:the )?(?:track|course|program)|تراك|مسار|كورس|برنامج)\s+/u,'').replace(/^(?:ال\s*)?(?:nti|المعهد)$/u,'').trim();
 
 const catalogGuard=q=>/\b(?:tracks?|courses?|programs?|catalog)\b|تراك(?:ات)?|مسار(?:ات)?|برامج|كورس(?:ات)?|الدورات/u.test(q);
+const conceptIntentGuard=q=>/^(?:what(?:'s| is)\s+|explain(?:\s+the)?\s+|define\s+|meaning of\s+|يعني\s+ايه\s+|اشرح(?:لي)?\s+|ما\s+هو\s+|ما\s+هي\s+|ايه\s+هو\s+|ايه\s+معني\s+|معني\s+)/iu.test(q);
 const comparisonIntent=q=>/\b(?:compare|vs|versus|difference between)\b|الفرق بين|يفرق بين|اختلاف بين|قارن|(?:^| )مقارنه(?: |$)/u.test(q);
 const compound=(q,remainder)=>/\b(?:and|or|versus|vs)\b|(?:^| )او(?: |$)/u.test(remainder)||(q.match(/[؟?]/gu)?.length??0)>1;
 
@@ -75,6 +76,7 @@ export function analyzeQuestion(q){
   const bareComparison=compare&&!tracks.length&&!applicant&&
     /^(?:compare(?:\s+and)*|vs|versus|(?:what is the )?difference between(?:\s+and)*|(?:ايه |ما )?الفرق بين(?:\s+و)*|قارن بين(?:\s+و)*)$/u.test(remainder);
   return {q,normalized,browse:isCatalogBrowse(text),programs,tracks,named,remainder,status,applicant,applicationIntent,compare,bareComparison,
+    conceptIntent:conceptIntentGuard(normalized)&&!catalogGuard(normalized),
     trackStatus:!!tracks.length&&simpleTrackStatus(remainder),catalog:catalogGuard(normalized),compound:compound(q,remainder)};
 }
 
