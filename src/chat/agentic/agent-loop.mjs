@@ -5,7 +5,7 @@ const DEFAULTS = Object.freeze({
   deadlineMs: 18000
 });
 
-const stable = value => JSON.stringify(value, Object.keys(value ?? {}).sort());
+const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object'\n  ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;\nconst stable = value => JSON.stringify(canonical(value));
 const now = () => performance.now();
 
 /**
@@ -43,12 +43,12 @@ export async function runAgent({
   const executed = new Set();
   let toolCalls = 0;
 
-  const snapshot = () => ({
+  const snapshot = step => ({
     request,
     context,
     observations: observations.slice(-maxObservations),
     remaining: {
-      steps: Math.max(0, maxSteps - observations.filter(x => x.stepEnd).length),
+      steps: Math.max(0, maxSteps - step),
       toolCalls: Math.max(0, maxToolCalls - toolCalls),
       milliseconds: Math.max(0, deadline - now())
     }
@@ -60,7 +60,7 @@ export async function runAgent({
 
     let decision;
     try {
-      decision = await decide({ ...snapshot(), step });
+      decision = await decide({ ...snapshot(step), step });
     } catch (error) {
       observations.push({ type: 'decision_error', step, message: safeError(error) });
       return result('decision_failed', { observations, toolCalls, started });
