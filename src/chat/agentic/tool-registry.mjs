@@ -3,10 +3,11 @@ import {locationReply} from '../reliability/facts.mjs';
 import {TOOL_SCHEMAS} from '../semantic/tool-contract.mjs';
 
 const text = {type:'string',minLength:1,maxLength:180};
+const originalQuery = {type:'string',minLength:1,maxLength:500};
 const id = {type:'string',minLength:1,maxLength:140};
 const ids = {type:'array',minItems:1,maxItems:8,items:id};
 const custom = [
-  ['search_knowledge','Retrieve broad official NTI knowledge for a substantive question.',{query:text},['query']],
+  ['search_knowledge','Retrieve broad official NTI knowledge for a substantive question.',{query:originalQuery},['query']],
   ['search_website','Find official NTI website pages and source passages relevant to the query.',{query:text},['query']],
   ['search_policies','Retrieve official cross-programme policies; do not scope away shared rules.',{query:text},['query']],
   ['search_procedures','Retrieve official portal and application procedures.',{query:text},['query']],

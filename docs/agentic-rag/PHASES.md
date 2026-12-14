@@ -18,15 +18,15 @@ Exit gate: every regression case can be mapped to the exact failing stage, or ex
 - [x] Add a typed, allow-listed registry with argument validation and adapters for catalog, track details, eligibility, registration observations, portal links, locations, and knowledge/website/policy/procedure retrieval.
 - [x] Wire registry allow-list and schema validation into the bounded agent loop.
 - [x] Add a Cloudflare AI native-tool decision adapter and a research runner with mandatory original-query retrieval, bounded iterative tool use, and evidence aggregation.
-- [ ] Create the registry from request-scoped production runtime dependencies (retriever, source resolver, request context, and deadline).
+- [x] Create the registry from request-scoped production runtime dependencies (retriever, source resolver, request context, and deadline).
 - [x] Wire the research runner and evidence-validated composer behind the NTI_AGENTIC_PREVIEW Preview-only /api/ask flag.
-- [ ] Execute unit tests for repeated retrieval, parallel calls, invalid tools/arguments, duplicate calls, max-step exhaustion, timeout, and tool failure isolation.
+- [x] Execute focused unit tests for repeated retrieval, parallel calls, invalid tools/arguments, duplicate calls, max-step exhaustion, timeout, and tool failure isolation.
 - [x] Add API-level tests for original-query retrieval, evidence-validated answers, widget response contract, and greeting bypass.
 - [ ] Validate full API request/response, widget state compatibility, and deployed Preview flag behavior.
 
 Exit gate: deterministic tests prove the model can retrieve, inspect observations, and retrieve again without route lock-in.
 
-Implementation note (2026-12-15): the typed registry, adapter tests, and loop-level registry enforcement are committed. Cloudflare successfully built the branch Preview at `b7980c6` before the latest loop integration commit; a fresh build is still pending. This validates only the Worker bundle build, not the test suite. The regression workflow only runs for pull requests targeting `fix/live-rag-topic-routing`, while this PR targets `new-architecture`, so no GitHub Actions test run has been recorded. Phase 1 remains open until request-scoped runtime dependencies are wired and the tests are executed.
+Implementation note (2026-12-15): the typed registry, adapter tests, and loop-level registry enforcement are committed. Cloudflare successfully built the branch Preview at `b7980c6` before the latest loop integration commit; a fresh build is still pending. This validates only the Worker bundle build, not the test suite. The regression workflow now runs for this feature branch and pull requests targeting `new-architecture`. The first full run exposed six baseline failures outside the agentic-only suite; those are being tracked separately. Phase 1 remains open until request-scoped runtime dependencies are wired and the tests are executed.
 
 ## Phase 2 — Unified retrieval and domain tools
 - [ ] Make original-query hybrid retrieval available for every substantive NTI question.

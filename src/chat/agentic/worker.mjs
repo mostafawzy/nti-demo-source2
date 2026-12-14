@@ -69,14 +69,16 @@ export async function agenticAsk(request, env, routes, {
     if (greeted) {
       path = 'social';
       outcome = 'social';
-      const assembled = assembleResponse({
-        reply: { ...greeted, sources: [], refused: false, disposition: 'social', historyBoundary: true },
-        lang, question, greeted: true, active: [], resetHistory: true, state,
-        audienceFilter: null, pending: null, nextTopic: '', path, trace,
-        origin: url.origin, routes, resolveSource: sourceLink, presentReply: present,
-        conversationTurns, entity
+      return json({
+        answer: greeted.answer,
+        sources: [],
+        choices: greeted.choices ?? [],
+        selection: '',
+        refused: false,
+        disposition: 'social',
+        historyBoundary: true,
+        endConversation: greeted.endConversation === true
       });
-      return json(assembled.body);
     }
     if (!env.AI?.run || !env.NTI_INDEX?.query || !env.NTI_CORPUS?.get) {
       outcome = 'temporary_system_failure';
@@ -112,6 +114,12 @@ export async function agenticAsk(request, env, routes, {
           title,
           text: hit.text,
           source: { title, url: sourceUrl },
+          sourceType: hit.source_type ?? hit.sourceType ?? hit.metadata?.source_type ?? 'official_web',
+          evidenceType: hit.evidence_type ?? hit.evidenceType ?? hit.metadata?.evidence_type ?? 'retrieved_chunk',
+          entityScope: hit.entity_scope ?? hit.entityScope ?? hit.metadata?.entity_scope ?? null,
+          factType: hit.fact_type ?? hit.factType ?? hit.metadata?.fact_type ?? null,
+          factKey: hit.fact_key ?? hit.factKey ?? hit.metadata?.fact_key ?? null,
+          factValue: hit.fact_value ?? hit.factValue ?? hit.metadata?.fact_value ?? null,
           score: hit.score,
           retrieval_method: hit.retrieval_method
         };

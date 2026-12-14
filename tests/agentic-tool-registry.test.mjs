@@ -93,3 +93,8 @@ test('each registry owns its own request state',async()=>{
   const second=registry({state:secondState});
   assert.notEqual(first,second);
 });
+
+test('original-query retrieval accepts the full supported user-message length',()=>{
+  const tools=registry();
+  assert.equal(tools.validate('search_knowledge',{query:'x'.repeat(500)}),true);
+});
