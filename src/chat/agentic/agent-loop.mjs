@@ -5,7 +5,9 @@ const DEFAULTS = Object.freeze({
   deadlineMs: 18000
 });
 
-const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object'\n  ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;\nconst stable = value => JSON.stringify(canonical(value));
+const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object'
+  ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;
+const stable = value => JSON.stringify(canonical(value));
 const now = () => performance.now();
 
 /**
