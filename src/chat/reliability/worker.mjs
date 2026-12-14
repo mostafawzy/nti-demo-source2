@@ -353,7 +353,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         trace.contactDirectoryFailure=typeof error?.code==='string'?error.code:'retrieval_failed';
       }
     }
-    if((serviceAction||shortServiceQuery)&&!route.compound&&!isLocationQuestion(q)){
+    if((serviceAction||shortServiceQuery)&&!isLocationQuestion(q)){
       try{
         r=await getRetriever(env);
         serviceMatches=relatedServiceHits(r.payloads??[],q,q);

@@ -19,7 +19,7 @@ const programNames={
 const equivalents=[
   ['artificial intelligence', /\b(?:artificial intelligence|ai|machine learning|deep learning|computer vision|nlp|natural language processing|llms?|large language models?)\b|(?:ال)?ذكاء (?:ال)?اصطناعي|ايه اي|تعلم الاله/u,'ai'],
   ['networking', /\b(?:networks?|networking|ccna|ccnp|datacom|wlan|voip|noc|routing|switching|5g|4g|lte|fttx|o ran)\b|(?:ال)?شبكات|نتورك|نت ورك/u,'network'],
-  ['cybersecurity', /\b(?:cyber security|cybersecurity|security|secops|devsecops|firewalls?|ethical hacking|grc|fortigate|fortinet)\b|الامن السيبراني|امن سيبراني|امن الشبكات|سيكيوريتي|سيكورتي|سيكيورتي/u,'security']
+  ['cybersecurity', /\b(?:cyber security|cybersecurity|security|secops|devsecops|firewalls?|ethical hacking|fortigate|fortinet)\b|الامن السيبراني|امن سيبراني|امن الشبكات|سيكيوريتي|سيكورتي|سيكيورتي/u,'security']
 ];
 const skip=new Set(norm('what which do does list offer offers find show me us see browse get have has any the some a an please in on at of for by from with about and or all more available offered currently now nti dey egypt institute program programs tracks track courses course trainings training catalog scholarship scholarships workshops workshop is are i can you tell my عايز عاوز عايزه عايزه عاوزه انا ممكن اريد ايه ما هي هي في عند فين عن بتاع خاص لي ل عندكم عندكو وريني اعرض هات اذكر اسماء اي كل مجال تخصص ال الـ اعرف إيه ايه ايه؟ طيب طب بس فقط اشوف اطلب متاح متاحه اللي المتاح المتاحه المتوفر المتوفره دلوقتي حاليا مع او و ويني نشوف ب ل بال وال لل ليها لها علاقه علاقة مرتبط مرتبطه ذات صله صلة المعهد المعهد القومي للاتصالات').split(' '));
 const courseTerms=/^(?:(?:ال)?(?:كورس(?:ات)?|تراك(?:ات)?|مسارات?|دور(?:ات|ه)|برامج|برنامج|تدريب(?:ي(?:ة|ه|ين)?)?|منح(?:ه)?))$/u;
@@ -53,7 +53,8 @@ export const catalogScope=question=>scope(question,norm(question));
 const navigationWords=new Set(norm('every all available listed under names متاح متاحه متاحة المتاح المتاحة متوفر متوفرة لبرنامج المدرجة المدرجه تحت بتاعت بتاعه بتاعة هاتلي nti institute national telecommunication المعهد').split(' '));
 export const isCatalogBrowse=value=>{
   const text=norm(String(value??''));
-  return itemWords.test(text)&&!details.test(text)&&
+  const audience=/\\b(?:students?|undergraduates?|graduates?|alumni)\\b|الطلبه|الطلاب|الطالبات|الخريجين|خريجات|خريجين/u.test(text);
+  return !audience&&itemWords.test(text)&&!details.test(text)&&
     rawTerms(text).every(word=>navigationWords.has(word)||navigationWords.has(word.replace(/^ال/u,'')));
 };
 
