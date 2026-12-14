@@ -366,6 +366,28 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const explicitServiceIntent=explicitFacilityReference||(serviceAction&&serviceMatches.length>0);
     const forceService=explicitServiceIntent&&!isLocationQuestion(q);
     const wantedKind=forceService?'services':requestedEntityKind(q);
+    // A named programme can fill the subject slot of the previous requirements question.
+    // Resolve its published audience criteria and catalog registration facts together.
+    const previousQuestion=state.turns.at(-1)?.user??'';
+    const currentRequirement=trackField(q);
+    const previousRequirement=trackField(previousQuestion);
+    const programRequirementField=['requirements','prerequisites'].includes(currentRequirement)||
+      route.programs.length===1&&!route.remainder&&!route.tracks.length&&
+      ['requirements','prerequisites'].includes(previousRequirement);
+    if(route.programs.length===1&&!route.tracks.length&&programRequirementField&&!route.compound){
+      const program=route.programs[0];
+      const criteria=eligibility([program],ar);
+      const status=registration([program],ar);
+      const reply={answer:[criteria?.answer,status.answer].filter(Boolean).join('\\n\\n'),
+        sources:[...(criteria?.sources??[]),...(status.sources??[])],
+        selection:program.id,refused:false,
+        disposition:criteria?.disposition==='supported'?'partially_supported':criteria?.disposition??status.disposition};
+      path='program_requirements';active=[program];resetHistory=!state.ids.includes(program.id);
+      pending=null;nextTopic='requirements';
+      trace.actions.push({tool:'get_eligibility',entityIds:[program.id],source:'published_program_policy'});
+      trace.actions.push({tool:'get_registration_status',entityIds:[program.id],source:'catalog_registration_snapshot'});
+      return finish(reply,lang,input,turn.greeted);
+    }
     // A bare, uniquely named program is a catalog request, not a general definition.
     // Existing pending application/registration flows take precedence.
     if(!state.pending&&!state.audience&&!route.compound&&!route.status&&!route.applicant&&
