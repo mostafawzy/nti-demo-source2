@@ -94,6 +94,9 @@ export function catalogSubjectReply(question,resolve,{subject,programId,discover
   const t=norm(question), ar=language?language==='ar':/\p{Script=Arabic}/u.test(t);
   if(details.test(t)||/\b[DEINSW]\d{3}\b/i.test(t))return null;
   const {ids,text}=scope(question,t);
+  const categoryExact=Object.values(programs).some(program=>
+    Object.values(program.categories??{}).some(category=>norm(category.title)===text)
+  );
   const listing=itemWords.test(text);
   const bare=!listing&&!subject&&/^[\p{L}\p{N}+#]+(?: [\p{L}\p{N}+#]+){0,2}$/u.test(text);
   if(!listing&&!subject&&!bare&&!(discovery&&couldBeCatalogIntent(text)))return null;
@@ -130,7 +133,7 @@ export function catalogSubjectReply(question,resolve,{subject,programId,discover
   const note=registrationNote?(ar?'وجود مسار في القائمة مش معناه إن التقديم مفتوح دلوقتي.':'A track being listed does not mean registration is currently open.') : '';
   return {
     answer:[intro,...groups.map(g=>g.name+'\n'+g.tracks.map(t=>'- '+t.title).join('\n')),note].filter(Boolean).join('\n\n'),
-    trackList:{intro,note,groups},
+    trackList:{intro,note,groups,categoryExact},
     sources:groups.flatMap(g=>g.tracks.map(t=>({title:g.name+' · '+t.title,url:t.url}))).filter(s=>s.url),
     selection:'',catalogScan
   };
