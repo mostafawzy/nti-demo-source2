@@ -433,7 +433,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         path='location_directory';resetHistory=true;active=[];pending=directory.disposition==='clarification_required'&&(/\b(?:nearest|closest|near me)\b|اقرب|الاقرب/u.test(q))?'nearest_location':null;nextTopic='';
         trace.localPlan='structured_contact_directory';
         trace.actions.push({tool:'list_locations',returned:directory.completeness?.returned??0,
-          expected:directory.completeness?.expected??(locationDataVersion?17:0),complete:directory.completeness?.complete??false});
+          expected:directory.completeness?.expected??null,complete:directory.completeness?.complete??false});
         return finish(directory,lang,input,turn.greeted);
       }
       const action={tool:'find_location',ids:[],query:q,followUp:false};
@@ -470,7 +470,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       // A planner must not invent social intent for an isolated word such as
       // "high". Clear social intents were already handled deterministically
       // above by socialReply().
-      if(plan?.actions?.some(action=>action.tool==='social')&&!socialReply(q)){
+      if(plan?.actions?.some(action=>action.tool==='social')&&!socialReply(q)&&q.split(/\s+/u).length===1){
         const replacement={tool:'clarify',ids:[],query:q,topic:'',careerGoal:'',followUp:false,
           conversation:ar?'تقصد إيه بكلمة «'+q+'»؟':'What do you mean by "'+q+'"?'}; 
         const replaced=new Map();
