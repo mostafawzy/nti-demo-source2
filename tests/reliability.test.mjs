@@ -1921,6 +1921,15 @@ test('empty retrieval cannot produce an NTI-supported answer',async()=>{
  assert.deepEqual(data.sources,[]);
 });
 
+test('city aliases do not cross-assign Smart Village or New Capital to Cairo',()=>{
+ const cairo=locationReply('القاهرة',true,url=>url);
+ assert.equal(cairo.completeness.returned,1);
+ assert.match(cairo.answer,/Nasr City/u);
+ assert.doesNotMatch(cairo.answer,/Smart Village|New Capital/u);
+ const giza=locationReply('الجيزة',true,url=>url);
+ assert.ok(giza.answer.includes('Smart Village'));
+ assert.doesNotMatch(giza.answer,/New Capital/u);
+});
 test('nearest premises wording asks for a city without initializing retrieval',async()=>{
  const {data,trace,q,status}=await ask({question:'فين أقرب مقر للمعهد ليا؟'},{bindings:{}});
  assert.equal(status,200);
