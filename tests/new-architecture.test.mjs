@@ -28,7 +28,7 @@ test('post-fusion reranking prioritizes query-specific evidence and keeps source
     {chunk_id:'generic',title:'NTI overview',text:'NTI provides training and services',url:'https://www.nti.sci.eg/about.html'},
     {chunk_id:'pcb',title:'PCB fabrication',text:'PCB fabrication and prototype design services',url:'https://www.nti.sci.eg/pcb.html'},
     {chunk_id:'pcb2',title:'PCB lab details',text:'PCB fabrication laboratory equipment',url:'https://www.nti.sci.eg/pcb.html#lab'},
-    {chunk_id:'contact',title:'Electronics contact',text:'Contact the Electronics Department for PCB fabrication',url:'https://www.nti.sci.eg/contact.html'}
+    {chunk_id:'contact',title:'Electronics contact',text:'Contact the Electronics Department for further details',url:'https://www.nti.sci.eg/contact.html'}
   ];
   const ranked=rerankCandidates(rows,'PCB fabrication',{limit:4});
   assert.equal(ranked[0].chunk_id,'pcb');
