@@ -38,7 +38,7 @@ const clarification=(ar,entities=[],tool='clarify',input='')=>{
       ?textFor(ar,'تقصد أنهي اختيار: '+labels.join('، ')+'؟','Which do you mean: '+labels.join(', ')+'?')
       :textFor(ar,'تقصد أنهي برنامج أو تراك؟ لو لسه بتختار، قولّي المجال اللي مهتم بيه.','Which program or track do you mean? If you’re still exploring, tell me what field interests you.'),
     sources:[],selection:'',refused:false,disposition:'clarification_required',
-    ...(tool==='get_registration_status'&&uniqueEntities.length>0&&uniqueEntities.every(isTrack)
+    ...(tool==='get_registration_status'&&uniqueEntities.every(isTrack)
       ?{choices:uniqueEntities.map(e=>({id:e.id,title:label(e)+' · '+label(e.program),kind:'clarification',control:'registration_status',question:input}))}
       :{})
   };
@@ -440,7 +440,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         return finish(clarification(ar,previousTracks),lang,input,turn.greeted);
     }
     const previousPrograms=uniq([...state.ids,...state.choices]).map(entity).filter(isProgram);
-    if(field==='duration'&&!target&&!previousTracks.length){
+    if(field==='duration'&&!target&&!previousTracks.length&&!route.compound){
       const durationPrograms=knownPrograms.length?knownPrograms:previousPrograms;
       if(durationPrograms.length===1){
         const duration=programDuration(durationPrograms[0].id,ar,resolve);

@@ -79,7 +79,7 @@ export function relatedServiceHits(rows,question,topic){
  const generic=new Set(['course','courses','training','track','tracks','program','programs','scholarship','scholarships','initiative','nti',
   'كورس','كورسات','منح','منحه','برامج','برنامج','موجود','المعهد','عايز','تعلم','اتعلم','تراك','تدريب']);
  const combined=[question,topic].filter(Boolean).join(' ');
- const rawTokens=new Set((combined.toLowerCase().match(/[\\p{L}\\p{N}+#]+/gu)??[]));
+ const rawTokens=new Set((combined.toLowerCase().match(/[a-z0-9\u0600-\u06ff+#]+/gu)??[]));
  const words=[...significant(combined)].filter(w=>!generic.has(w));
  const serviceCategoryTerms=new Set(['lab','labs','laboratory','laboratories','service','services','facility','facilities','department','departments','معمل','معامل','مختبر','مختبرات','خدمه','خدمات','قسم','اقسام']);
  if(rawTokens.size===1&&words.length===1&&!serviceCategoryTerms.has(words[0]))return [];
