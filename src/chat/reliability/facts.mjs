@@ -179,26 +179,26 @@ export const isStudentProgramsRequest=question=>{
 
 export const isContactQuestion=question=>{
   const text=normalizeLocationText(question);
-  return /\\b(?:phone|telephone|tel|call|fax|contact)\\b|(?:رقم.{0,18}(?:تليفون|هاتف|اتصال|تواصل)|(?:تليفون|هاتف|فاكس).{0,18}رقم)/u.test(text);
+  return /\b(?:phone|telephone|tel|call|fax|contact)\b|(?:رقم.{0,18}(?:تليفون|هاتف|اتصال|تواصل)|(?:تليفون|هاتف|فاكس).{0,18}رقم)/u.test(text);
 };
 export function contactReply(question,payloads,ar,resolve){
   if(!isContactQuestion(question))return null;
   const source='https://www.nti.sci.eg/contact_us.html';
   const pages=(payloads??[]).filter(row=>official(row.url)?.split('#')[0]===source);
   if(!pages.length)return null;
-  const text=pages.map(row=>String(row.text??'')).join('\\n\\n');
-  const matches=[...text.matchAll(/(?:telephone|phone|tel)\\s*:\\s*([\\d][\\d\\s-]*?)(?=\\n\\s*(?:fax|address|creativa)\\s*:|\\n\\s*#|$)/giu)];
+  const text=pages.map(row=>String(row.text??'')).join('\n\n');
+  const matches=[...text.matchAll(/(?:telephone|phone|tel)\s*:\s*([\d][\d\s-]*?)(?=\n\s*(?:fax|address|creativa)\s*:|\n\s*#|$)/giu)];
   const entries=matches.map(match=>{
     const before=text.slice(0,match.index);
-    const headings=[...before.matchAll(/(?:^|\\n)([A-Z][A-Za-z ]{2,35})\\s*\\n\\s*Address\\s*:/gu)];
+    const headings=[...before.matchAll(/(?:^|\n)([A-Z][A-Za-z ]{2,35})\s*\n\s*Address\s*:/gu)];
     const heading=headings.at(-1)?.[1]?.trim()??'NTI';
-    const numbers=match[1].match(/\\d{7,}/gu)??[];
+    const numbers=match[1].match(/\d{7,}/gu)??[];
     return {heading,numbers};
   }).filter(row=>row.numbers.length);
   if(!entries.length)return null;
-  const answer=entries.map(row=>row.heading+'\\n'+row.numbers.join(' · ')).join('\\n\\n');
-  return {answer:ar?'أرقام التليفون المنشورة على صفحة التواصل الرسمية:\\n\\n'+answer:
-    'Telephone numbers published on the official Contact Us page:\\n\\n'+answer,
+  const answer=entries.map(row=>row.heading+'\n'+row.numbers.join(' · ')).join('\n\n');
+  return {answer:ar?'أرقام التليفون المنشورة على صفحة التواصل الرسمية:\n\n'+answer:
+    'Telephone numbers published on the official Contact Us page:\n\n'+answer,
     sources:[{title:ar?'صفحة التواصل الرسمية للمعهد':'Official NTI Contact Us page',url:resolve(source)}],
     refused:false,disposition:'supported'};
 }
