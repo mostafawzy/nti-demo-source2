@@ -195,15 +195,11 @@ export function locationReply(question,ar,resolve){
   const outsideCairo=/خارج القاهره|برا القاهره|outside cairo/u.test(normalized);
   if(outsideCairo&&!terms.some(term=>!['القاهره','cairo'].includes(term)))return {answer:ar?'تقصد أنهي محافظة؟ أقدر أجيب لك عنوان مركز Creativa الموجود فيها.':'Which governorate do you mean? I can find the Creativa hub address there.',sources:[],refused:false,disposition:'clarification_required'};
   if(nearest)return {answer:ar?'أكيد أساعدك. إنت في أنهي محافظة أو منطقة؟ عشان أحدد لك أقرب مقر رئيسي أو مركز Creativa من غير ما أخمّن.':'I can help. Which governorate or area are you in? I’ll identify the nearest main NTI premises or Creativa hub without guessing.',sources:[],refused:false,disposition:'clarification_required'};
-  // Cairo is the NTI main-premises directory grouping: Nasr City,
-  // Smart Village and New Capital (all three published NTI premises).
-  const cairoRequested=terms.some(term=>['القاهره','cairo'].includes(term));
-  let matched=cairoRequested?rows.filter(row=>row.kind==='nti_premises'):
-    terms.length?rows.filter(row=>{
-      const addressTail=String(row.address_raw??'').split(/[–—-]/u).at(-1);
-      const haystack=normalizeLocationText([row.name,row.city,row.city_ar,addressTail,...(row.aliases??[])].join(' '));
-      return terms.every(term=>haystack.includes(term));
-    }):[];
+  let matched=terms.length?rows.filter(row=>{
+    const addressTail=String(row.address_raw??'').split(/[–—-]/u).at(-1);
+    const haystack=normalizeLocationText([row.name,row.city,row.city_ar,addressTail,...(row.aliases??[])].join(' '));
+    return terms.every(term=>haystack.includes(term));
+  }):[];
   const explicitAll=/\b(?:all|every)\b|كل|جميع|كافه|كافة|كلها|كلهم/u.test(normalized);
   const allRequested=explicitAll||!terms.length&&(/\b(?:list|addresses|locations|branches|sites)\b|عناوين|فروع|مواقع/u.test(normalized)||/مقار|مقرات/u.test(normalized));
   let directoryFallback=false;
