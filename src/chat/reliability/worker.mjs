@@ -181,19 +181,20 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     if(social&&!continueDirectory){path=social.kind==='farewell'?'farewell':'social';return finish({answer:social.answer,historyBoundary:true,endConversation:social.endConversation===true,sources:[],refused:false,disposition:'social'},lang,input);}
     const turn=splitGreeting(input);
     let q=safeMessage(turn.question);
+    const explicitServiceIntent=/\b(?:nti|national telecommunication institute)\b.{0,50}\b(?:service|facility|lab|laboratory|fabrication|manufacturing)\b|\b(?:service|facility|lab|laboratory)\b.{0,50}\b(?:nti|pcb)\b|خدمات|خدمه|خدمة|معمل|مصنع|تصنيع.{0,30}(?:المعهد|nti|pcb)|(?:المعهد|nti).{0,40}(?:بيقدم|بتقدم|يوفر|خدمات|معمل|تصنيع)/iu.test(q);
     // Location state is reusable only for a location-shaped answer or an
     // explicit new location query. A new subject must start with clean context.
     const locationPending=['nearest_location','location_directory_more'].includes(state.pending);
     const locationAnswer=isLocationFollowUp(q);
-    if(locationPending&&(isLocationQuestion(q)||locationAnswer)){
-      const directory=locationReply(q,ar,resolve);
-      if(directory){
-        path='location_directory';resetHistory=true;active=[];pending=directory.disposition==='not_found'?'location_directory_more':null;nextTopic='';
-        trace.localPlan='nearest_location_follow_up';
-        trace.actions.push({tool:'match_location_from_follow_up',returned:directory.completeness?.returned??0});
-        return finish(directory,lang,input,turn.greeted);
-      }
-    }else if(locationPending&&!continueDirectory){
+    const locationRequest=isLocationQuestion(q)||locationAnswer;
+    const directory=locationPending&&locationRequest?locationReply(q,ar,resolve):null;
+    if(directory&&!(directory.disposition==='not_found'&&explicitServiceIntent)){
+      path='location_directory';resetHistory=true;active=[];pending=directory.disposition==='not_found'?'location_directory_more':null;nextTopic='';
+      trace.localPlan='nearest_location_follow_up';
+      trace.actions.push({tool:'match_location_from_follow_up',returned:directory.completeness?.returned??0});
+      return finish(directory,lang,input,turn.greeted);
+    }
+    if(locationPending&&!continueDirectory&&(!locationRequest||explicitServiceIntent)){
       state={...state,pending:null,pending_state:{...state.pending_state,action:null,options:[]},
         turns:[],topic:'',ids:[],choices:[],programIds:[],active:{programs:[],tracks:[]},
         result_set:{...state.result_set,operation:null,programs:[],query:''},audience:null,funded:false,applicant:null};
@@ -357,7 +358,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         serviceMatches=relatedServiceHits(r.payloads??[],q,q);
       }catch{}
     }
-    const explicitServiceIntent=/\b(?:nti|national telecommunication institute)\b.{0,50}\b(?:service|facility|lab|laboratory|fabrication|manufacturing)\b|\b(?:service|facility|lab|laboratory)\b.{0,50}\b(?:nti|pcb)\b|خدمات|خدمه|خدمة|معمل|مصنع|تصنيع.{0,30}(?:المعهد|nti|pcb)|(?:المعهد|nti).{0,40}(?:بيقدم|بتقدم|يوفر|خدمات|معمل|تصنيع)/iu.test(q);
     // Route explicit facility/service intent to the official service corpus.
     // Technical terms alone remain under semantic planning and evidence selection.
     const forceService=explicitServiceIntent&&!isLocationQuestion(q);
