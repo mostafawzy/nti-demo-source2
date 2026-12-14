@@ -257,8 +257,8 @@ export function discoveryPlan(raw,input){
     Object.keys(raw).some(k=>!['audience','funded','followUp','topic'].includes(k)))return null;
   const text=normalizeDiscoveryText(input);
   const audience=['students','graduates'].includes(raw.audience)?raw.audience:
-    /(?:graduates?|alumni|degree holders|الخريجين|خريجين|الخريجات|خريجات)/u.test(text)?'graduates':
-    /(?:students?|undergraduates?|الطلبه|الطلاب|الطالبات|طلبه|طلاب|طالبات)/u.test(text)?'students':null;
+    /(?:graduates?|alumni|degree holders|الخريجين|خريجين|الخريجات|خريجات|للخريجين|للخريجات)/u.test(text)?'graduates':
+    /(?:students?|undergraduates?|الطلبه|الطلاب|الطالبات|طلبه|طلاب|طالبات|للطلاب|للطلبه)/u.test(text)?'students':null;
   if(!audience)return null;
   const funded=raw.funded||/(?:scholarships?|grants?|funded|free training|منح|المنح|منحه|منحة|مموله|ممول|مجاني|مجانيه|مجانية)/u.test(text);
   return {topicChange:!raw.followUp,actions:[{tool:'get_eligibility',query:redact(input),ids:[],scope:'all',
