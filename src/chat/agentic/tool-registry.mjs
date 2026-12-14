@@ -170,7 +170,7 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
     retrievalCache.set(key,result);
     return result;
   };
-  const executeSemantic=createExecutor({resolve,retrieve:retrieveWithRecallFloor,now});
+  const executeSemantic=createExecutor({resolve,retrieve:retrieveWithRecallFloor,retrieveScoped:retrievePath,now});
 
   function validate(name,args){
     const schema=schemas.get(name);
