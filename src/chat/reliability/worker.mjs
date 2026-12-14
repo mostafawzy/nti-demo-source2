@@ -216,7 +216,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const {programs:knownPrograms,named:namedTracks}=route;
     const selectedTrackContext=[...state.ids,...state.choices].some(id=>isTrack(entity(id)));
     const localTrackFact=!!trackField(route.remainder||q)&&(namedTracks.length>0||selectedTrackContext);
-    const exactCatalog=route.catalog&&!route.audience&&!route.compound&&!route.applicant&&!route.status;
     const applicationRequest=route.applicationIntent&&!route.compound&&!route.status;
     const shortUnknown=!knownPrograms.length&&!namedTracks.length&&q.trim().split(/\s+/u).length===1;
     const applicationContinuation=(state.pending==='get_application_steps'||state.result_set.operation==='application')&&(bareTechnical||route.catalog||namedTracks.length>0);
@@ -224,7 +223,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       !route.bareComparison&&!shortUnknown&&!applicationContinuation&&(
         route.compound||(knownPrograms.length>0&&!!route.remainder)||(namedTracks.length>0&&!!route.remainder)||
         (state.turns.length>0&&(knownPrograms.length>0||namedTracks.length>0))||
-        (!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.trackStatus&&!route.browse));
+        (!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.trackStatus&&(!route.browse||route.catalog)));
     let semanticPlan=null;
     if(semanticDecisionNeeded&&env.AI?.run){
       try{
