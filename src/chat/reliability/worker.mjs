@@ -10,7 +10,7 @@ import {applicantEligibility} from '../track-eligibility.mjs';
 import {catalogScope,catalogSubjectReply,isCatalogBrowse} from '../catalog-search.mjs';
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
-import {callModel,conversationTurns,parseState,keyboardCandidate,redact} from './understanding.mjs';
+import {callModel,conversationTurns,parseState,keyboardCandidate,redact,safeConversationText,conversationMessages} from './understanding.mjs';
 import {browse,eligibility,isTrack,isProgram,label,listCatalog,isLocationQuestion,locationReply,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison,matchingPrograms,isStudentProgramsRequest,locationDataVersion} from './facts.mjs';
 import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits} from './evidence.mjs';
 
@@ -526,8 +526,17 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       if(tool==='explain_concept'){
         reply={answer:action.conversation,sources:[],refused:false,disposition:'general_explanation'};
       }else if(tool==='social'||tool==='out_of_scope'){
-        const socialFallback=tool==='social'&&!action.conversation?socialReply(q):null;
-        reply={answer:action.conversation||socialFallback?.answer||(tool==='social'?SOCIAL[lang]:OUT[lang]),sources:[],historyBoundary:true,
+        let conversational=action.conversation;
+        if(!conversational&&env.AI?.run){
+          try{
+            const drafted=await run('generation',conversationMessages(q,lang,tool),budgets(q).generation([]));
+            conversational=safeConversationText(drafted?.answer);
+          }catch(error){
+            diag.conversationGenerationFailure=error.truncated?'output_truncated':'provider_error';
+          }
+        }
+        const socialFallback=tool==='social'&&!conversational?socialReply(q):null;
+        reply={answer:conversational||socialFallback?.answer||(tool==='social'?SOCIAL[lang]:OUT[lang]),sources:[],historyBoundary:true,
           endConversation:tool==='social'&&(action.endConversation===true||socialFallback?.endConversation===true),refused:false,disposition:tool};
       }else if(tool==='clarify')reply=targets.length?clarification(ar,targets):{...clarification(ar),
         answer:action.conversation||textFor(ar,'ممكن توضّح قصدك؟ ممكن تكتب اسم البرنامج أو التراك لو بتسأل عن حاجة في المعهد.','Could you clarify? If it’s about NTI, a program or track name may help.')};
