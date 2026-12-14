@@ -211,7 +211,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     const route=analyzeQuestion(q);
     const {programs:knownPrograms,named:namedTracks}=route;
-    if(directService){path='official_service_directory';resetHistory=true;active=[];pending=null;nextTopic='';return finish(directService,lang,input,turn.greeted);}
     // Audience-only discovery is deterministic: never let planner sampling
     // turn a clear student-program request into a clarification.
     const studentProgramsRequest=isStudentProgramsRequest(q);
