@@ -94,7 +94,7 @@ export function parseState(raw,legacy=[]){
   const pendingState=safe.pending_state&&typeof safe.pending_state==='object'?safe.pending_state:
     safe.pending&&typeof safe.pending==='object'?safe.pending:{};
   const pendingAction=typeof safe.pending==='string'?safe.pending:pendingState.action;
-  const pending=['get_registration_status','get_application_steps'].includes(pendingAction)?pendingAction:null;
+  const pending=['get_registration_status','get_application_steps','nearest_location','location_directory_more'].includes(pendingAction)?pendingAction:null;
   const operation=['directory','entity_facts','eligibility','application','compare','search','converse',
     'search_catalog','get_eligibility','get_registration_status','get_application_steps'].includes(resultSet.operation)?resultSet.operation:null;
   const resultFilters={
