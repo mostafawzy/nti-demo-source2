@@ -1,3 +1,4 @@
+import {readJsonBody} from './http.mjs';
 const TRACE_TTL=2592000,FEEDBACK_TTL=15552000;
 const TRACE_PAGE_LIMIT=40,TRACE_READ_BATCH=8;
 const key=(prefix,id)=>prefix+String(Date.now()).padStart(13,'0')+':'+id;
@@ -9,8 +10,26 @@ export async function persistTrace(env,record){
   await kv.put('ops:trace:!'+reverseTime+':'+id,JSON.stringify(record),{expirationTtl:TRACE_TTL});
   return true;
 }
-export async function submitFeedback(request,env){if(request.method!=='POST')return Response.json({error:'Method not allowed.'},{status:405});const kv=env?.NTI_CORPUS;if(!kv?.put)return Response.json({error:'Feedback storage is unavailable.'},{status:503});let body;try{body=await request.json();}catch{return Response.json({error:'Invalid feedback.'},{status:400});}const rating=Number(body?.rating),category=String(body?.category??'general'),comment=typeof body?.comment==='string'?body.comment.trim().slice(0,1000).replace(/[^\s@]+@[^\s@]+\.[^\s@]+/gu,'[email]').replace(/[\p{Nd}][\p{Nd}\s()-]{8,25}[\p{Nd}]/gu,'[number]'):'';
-if(!Number.isInteger(rating)||rating<1||rating>5||!['general','suggestion','complaint','website','assistant'].includes(category))return Response.json({error:'Choose a valid rating and feedback type.'},{status:400});const id=crypto.randomUUID();await kv.put(key('ops:feedback:',id),JSON.stringify({id,createdAt:new Date().toISOString(),rating,category,comment}),{expirationTtl:FEEDBACK_TTL});return Response.json({ok:true,id});}
+export async function submitFeedback(request,env){
+  if(request.method!=='POST')return Response.json({error:'Method not allowed.'},{status:405});
+  const origin=request.headers.get('origin');
+  if(origin&&origin!==new URL(request.url).origin)return Response.json({error:'Origin not allowed.'},{status:403});
+  const kv=env?.NTI_CORPUS;
+  if(!kv?.put)return Response.json({error:'Feedback storage is unavailable.'},{status:503});
+  const parsed=await readJsonBody(request,4096);
+  if(parsed.status)return Response.json({error:parsed.status===413?'Feedback is too large.':'Invalid feedback.'},{status:parsed.status});
+  const body=parsed.body;
+  if(!body||typeof body!=='object'||Array.isArray(body))return Response.json({error:'Invalid feedback.'},{status:400});
+  const rating=Number(body.rating),category=String(body.category??'general');
+  const comment=typeof body.comment==='string'?body.comment.trim().slice(0,1000)
+    .replace(/[^\\s@]+@[^\\s@]+\\.[^\\s@]+/gu,'[email]')
+    .replace(/[\\p{Nd}][\\p{Nd}\\s()-]{8,25}[\\p{Nd}]/gu,'[number]'):'';
+  if(!Number.isInteger(rating)||rating<1||rating>5||!['general','suggestion','complaint','website','assistant'].includes(category))
+    return Response.json({error:'Choose a valid rating and feedback type.'},{status:400});
+  const id=crypto.randomUUID();
+  await kv.put(key('ops:feedback:',id),JSON.stringify({id,createdAt:new Date().toISOString(),rating,category,comment}),{expirationTtl:FEEDBACK_TTL});
+  return Response.json({ok:true,id});
+}
 export async function listAdminRecords(request,env,kind='traces'){
 if(request.method!=='GET')return Response.json({error:'Method not allowed.'},{status:405});
 const expected=String(env?.NTI_TRACE_TOKEN??'');
