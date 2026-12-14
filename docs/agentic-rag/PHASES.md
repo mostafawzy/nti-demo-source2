@@ -16,12 +16,13 @@ Exit gate: every regression case can be mapped to the exact failing stage, or ex
 - [x] Support parallel independent calls and additional calls after observing results.
 - [x] Add request-local observations, duplicate-call suppression, and failure isolation.
 - [x] Add a typed, allow-listed registry with argument validation and adapters for catalog, track details, eligibility, registration observations, portal links, locations, and knowledge/website/policy/procedure retrieval.
-- [ ] Wire the registry into the agent loop and the production-shaped request dependency factory.
-- [ ] Run unit tests for repeated retrieval, parallel calls, invalid tools/arguments, duplicate calls, max-step exhaustion, timeout, and tool failure isolation.
+- [x] Wire registry allow-list and schema validation into the bounded agent loop.
+- [ ] Create the registry from request-scoped production runtime dependencies (retriever, source resolver, request context, and deadline).
+- [ ] Execute unit tests for repeated retrieval, parallel calls, invalid tools/arguments, duplicate calls, max-step exhaustion, timeout, and tool failure isolation.
 
 Exit gate: deterministic tests prove the model can retrieve, inspect observations, and retrieve again without route lock-in.
 
-Implementation note (2026-12-15): the registry and adapter tests are committed. Cloudflare successfully built the latest branch Preview at `b7980c6`; this validates the Worker bundle build, not the test suite. The regression workflow only runs for pull requests targeting `fix/live-rag-topic-routing`, while this PR targets `new-architecture`, so no GitHub Actions test run has been recorded. Phase 1 remains open until the registry is wired into the loop and the tests are executed.
+Implementation note (2026-12-15): the typed registry, adapter tests, and loop-level registry enforcement are committed. Cloudflare successfully built the branch Preview at `b7980c6` before the latest loop integration commit; a fresh build is still pending. This validates only the Worker bundle build, not the test suite. The regression workflow only runs for pull requests targeting `fix/live-rag-topic-routing`, while this PR targets `new-architecture`, so no GitHub Actions test run has been recorded. Phase 1 remains open until request-scoped runtime dependencies are wired and the tests are executed.
 
 ## Phase 2 — Unified retrieval and domain tools
 - [ ] Make original-query hybrid retrieval available for every substantive NTI question.
