@@ -193,40 +193,48 @@ export function locationReply(question,ar,resolve){
   const rows=locationKnowledge.locations??[];
   const nearest=/\b(?:nearest|closest|near me)\b|اقرب|الاقرب/u.test(normalized);
   const outsideCairo=/خارج القاهره|برا القاهره|outside cairo/u.test(normalized);
-  if(outsideCairo&&!terms.some(term=>!['القاهره','cairo'].includes(term)))return {answer:ar?'تقصد أنهي محافظة؟ أقدر أجيب لك عنوان مركز Creativa الموجود فيها.':'Which governorate do you mean? I can find the Creativa hub address there.',sources:[],refused:false,disposition:'clarification_required'};
-  if(nearest)return {answer:ar?'أكيد أساعدك. إنت في أنهي محافظة أو منطقة؟ عشان أحدد لك أقرب مقر رئيسي أو مركز Creativa من غير ما أخمّن.':'I can help. Which governorate or area are you in? I’ll identify the nearest main NTI premises or Creativa hub without guessing.',sources:[],refused:false,disposition:'clarification_required'};
+  if(outsideCairo&&!terms.some(term=>!['القاهره','cairo'].includes(term)))return {
+    answer:ar?'تقصد أنهي محافظة أو مدينة؟':'Which governorate or city do you mean?',
+    sources:[],refused:false,disposition:'clarification_required'
+  };
+  if(nearest)return {
+    answer:ar?'أكيد، إنت موجود فين؟ اكتب اسم المحافظة أو المدينة، زي القاهرة أو المنصورة أو قنا.':'Sure — where are you located? Enter your city or governorate.',
+    sources:[],refused:false,disposition:'clarification_required'
+  };
+  const explicitAll=/\b(?:all|every|rest|remaining)\b|كل|جميع|كافه|كافة|كلها|كلهم|باقي|الباقي/u.test(normalized);
+  const allRequested=explicitAll||!terms.length&&(/\b(?:list|addresses|locations|branches|sites)\b|عناوين|فروع|مواقع/u.test(normalized)||/مقار|مقرات/u.test(normalized));
   let matched=terms.length?rows.filter(row=>{
     const addressTail=String(row.address_raw??'').split(/[–—-]/u).at(-1);
     const haystack=normalizeLocationText([row.name,row.city,row.city_ar,addressTail,...(row.aliases??[])].join(' '));
     return terms.every(term=>haystack.includes(term));
   }):[];
-  const explicitAll=/\b(?:all|every)\b|كل|جميع|كافه|كافة|كلها|كلهم/u.test(normalized);
-  const allRequested=explicitAll||!terms.length&&(/\b(?:list|addresses|locations|branches|sites)\b|عناوين|فروع|مواقع/u.test(normalized)||/مقار|مقرات/u.test(normalized));
-  let directoryFallback=false;
   if(!matched.length){
     if(allRequested)matched=rows;
-    // Unknown city/area: state that no match exists, then show the complete directory.
-    else if(terms.length){directoryFallback=true;matched=rows;}
-    else if(/creativa|hub|مراكز ابداع|مركز ابداع/u.test(normalized))
-      matched=rows.filter(row=>row.kind==='creativa_hub');
-    else if(/\b(?:nti|institute|headquarters|premises)\b|المعهد/u.test(normalized))
-      matched=rows.filter(row=>row.kind==='nti_premises');
+    else if(terms.length){
+      const source=locationKnowledge.source_url;
+      return {
+        answer:ar
+          ?'مش لاقي مقرًا أو مركزًا منشورًا للمعهد في المنطقة دي ضمن دليل العناوين الرسمي. تحب أعرض لك باقي مقار المعهد ومراكز Creativa؟'
+          :'I could not find a published NTI premises or Creativa hub in that area. Would you like me to show the remaining locations?',
+        sources:[{title:ar?'صفحة عناوين المعهد الرسمية':'Official NTI Contact Us page',url:resolve(source)}],
+        refused:false,disposition:'not_found',requested_match:false,fallback:'offer_full_directory',
+        completeness:{expected:rows.length,returned:0,complete:false},data_version:locationKnowledge.data_version
+      };
+    }
+    else if(/creativa|hub|مراكز ابداع|مركز ابداع/u.test(normalized))matched=rows.filter(row=>row.kind==='creativa_hub');
+    else if(/\b(?:nti|institute|headquarters|premises)\b|المعهد/u.test(normalized))matched=rows.filter(row=>row.kind==='nti_premises');
     else return null;
   }
   const premises=matched.filter(row=>row.kind==='nti_premises');
   const hubs=matched.filter(row=>row.kind==='creativa_hub');
   const render=row=>row.name+'\n'+(ar?'العنوان: ':'Address: ')+row.address_raw;
   const sections=[];
+  if(allRequested)sections.push(ar?'دي كل العناوين المنشورة في صفحة المعهد: 17 موقعًا (3 مقار رئيسية و14 مركز Creativa).':'All 17 locations published on the Contact Us page (3 NTI premises and 14 Creativa hubs).');
   if(premises.length)sections.push((ar?'مقار المعهد الرئيسية':'NTI premises')+' ('+premises.length+')\n'+premises.map(render).join('\n\n'));
   if(hubs.length)sections.push((ar?'مراكز إبداع مصر الرقمية (Creativa)':'Creativa Digital Egypt Innovation Hubs')+' ('+hubs.length+')\n'+hubs.map(render).join('\n\n'));
   const source=locationKnowledge.source_url;
-  if(allRequested||directoryFallback)sections.unshift(ar?'دي كل العناوين المنشورة في صفحة المعهد: 17 موقعًا (3 مقار رئيسية و14 مركز Creativa).':'All 17 locations published on the Contact Us page (3 NTI premises and 14 Creativa hubs).');
-  if(directoryFallback)sections.unshift(ar
-    ?'مش لاقي موقعًا منشورًا للمعهد في المنطقة دي ضمن دليل العناوين المتاح؛ دي كل العناوين المسجلة عشان تقدر تختار الأقرب.'
-    :'I could not find a published NTI location for that area; here is the complete directory so you can choose the nearest listed location.');
   return {answer:sections.join('\n\n'),sources:[{title:ar?'صفحة عناوين المعهد الرسمية':'Official NTI Contact Us page',url:resolve(source)}],
-    refused:false,disposition:directoryFallback?'not_found':'supported',
-    ...(directoryFallback?{requested_match:false,fallback:'full_directory'}:{}),
+    refused:false,disposition:'supported',
     completeness:{expected:rows.length,returned:matched.length,complete:matched.length===rows.length},
     data_version:locationKnowledge.data_version};
 }
