@@ -234,7 +234,7 @@ export const isLocationQuestion=question=>{
 
 const locationStopWords=new Set(['nti','institute','national','telecommunication','address','addresses','location','locations',
   'site','sites','branch','branches','campus','campuses','office','offices','headquarters','where','located','what','is','the','of','in','at',
-  'how','many','number','count','listed','total','about','are','center','centers','centre','centres','premises','main','طب','طيب','بالنسبه','بالنسبة',
+  'how','many','number','count','listed','total','about','are','there','here','that','area','center','centers','centre','centres','premises','main','طب','طيب','بالنسبه','بالنسبة',
   'عنوان','عناوين','موقع','مواقع','مكان','اماكن','مقر','مقرات','المقار','الرئيسيه','رئيسيه','مراكز','مركز','محافظه','محافظة','خارج','برا','outside','فروع','فرع','مكاتب','مكتب','المعهد','في','من','عن','كل','جميع','creativa','hub','hubs','digital','egypt','مصر','misr','innovation','كريتيفا','كرياتيفا','كرياتيڤا','ابداع','اين','يقع','adresses','adress','addreses']);
 export function locationContextFromTurns(turns){
   for(const turn of [...(Array.isArray(turns)?turns:[])].reverse()){
@@ -249,8 +249,10 @@ export function locationContextFromTurns(turns){
   }
   return '';
 }
-export function locationReply(question,ar,resolve){
-  const normalized=normalizeLocationText(question);
+export function locationReply(question,ar,resolve,context=''){
+  const rawQuestion=normalizeLocationText(question);
+  const deictic=/\b(?:there|here|that area|that location)\b|هناك|فيها|فيه|بالمنطقه/u.test(rawQuestion);
+  const normalized=normalizeLocationText([question,deictic?context:''].filter(Boolean).join(' '));
   const rows=locationKnowledge.locations??[];
   const countOnly=/\b(?:how many|number of|count of|total number of)\b|عدد|كام/u.test(normalized);
   const creativaRequested=/\b(?:creativa|hubs?|centers?|centres?)\b|مراكز ابداع|مركز ابداع|كريتيفا/u.test(normalized);
