@@ -85,7 +85,7 @@ export function requestRetrieval(trace,deadline=Infinity){
         ...conceptScope(scopedResult?.hits??[]),...originalQueryHits,...locationHits];
       const uniqueCandidates=[...new Map(merged.map(h=>[h.chunk_id??h.id,h])).values()];
       const candidates=rerankCandidates(uniqueCandidates,retrievalQuery,{targets:scope,limit:tool==='search_catalog'?36:tool==='find_location'?64:28});
-      diag.reranking={input:uniqueCandidates.length,output:candidates.length,top:candidates.slice(0,8).map(h=>({chunk_id:h.chunk_id??h.id,score:h.rerank_score,coverage:h.rerank_diagnostics?.coverage}))};
+      diag.reranking={input:uniqueCandidates.length,output:candidates.length,top:candidates.slice(0,10).map(h=>({chunk_id:h.chunk_id??h.id,score:h.rerank_score,coverage:h.rerank_diagnostics?.coverage}))};
       let scopedEvidence=selectEvidence(candidates,scope,budget.contextBytes,{limits:budget,diversity:tool==='find_official_service'});
       if((!scopedEvidence.length||tool==='search_catalog'&&!rankCatalogEvidence(candidates,topic,scope).length)&&retrievalQuery!==q){
         const retry=await search(r,q,broadOpts,true);
