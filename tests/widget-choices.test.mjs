@@ -202,6 +202,6 @@ test('programme Markdown links render as safe inline anchors without duplicate s
  const anchors=lists[0].children.flatMap(item=>item.children.filter(node=>node.tagName==='A'));
  assert.equal(anchors.length,1);
  assert.equal(anchors[0].href,official);
- assert.equal(anchors[0].textContent,'HireReady');
+ assert.equal(anchors[0].children.map(node=>node.textContent).join(''),'HireReady');
  assert.equal(reply.children.filter(node=>node.className==='nti-chat-source-links').length,0);
 });
