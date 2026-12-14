@@ -178,7 +178,7 @@ export function eligibility(entities,ar,{applicant=null,audience=null,funded=fal
     return '- '+linkedName+' — '+(grant?grant[ar?'ar':'en']+' · ':'')+(base||unknown)+mismatchNote+(reviewNote?'\\n  '+reviewNote:'')+(notMet?(ar?'؛ الشرط المنشور ده مش متحقق في الحالة اللي ذكرتها.':'; this published criterion is not met in the situation you described.'):'');
   };
   return {answer:rows.map(line).join('\n\n'),
-    sources:[],
+    sources:rows.flatMap(({e,f})=>f.url?[{title:label(e),url:f.url}]:[]),
     ...(assessments.length?{eligibility_assessments:assessments}:{}),selection:entities.length===1?entities[0].id:'',refused:false};
 }
 const normalizeLocationText=s=>String(s??'').normalize('NFKC').toLowerCase()
