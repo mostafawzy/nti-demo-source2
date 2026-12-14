@@ -83,14 +83,12 @@ test('unknown cities offer the full directory without dumping it automatically',
 });
 
 
-test('Cairo address requests return all three main NTI premises', () => {
+test('Cairo address requests return only the premises actually located in Cairo', () => {
   const reply = locationReply('عناوين المعهد في القاهرة', true, value => value);
   assert.equal(reply.disposition, 'supported');
-  assert.equal(reply.completeness.returned, 3);
+  assert.equal(reply.completeness.returned, 1);
   assert.match(reply.answer, /Nasr City/u);
-  assert.match(reply.answer, /Smart Village/u);
-  assert.match(reply.answer, /New Capital/u);
-  assert.doesNotMatch(reply.answer, /NTI Qena/u);
+  assert.doesNotMatch(reply.answer, /Smart Village|New Capital|NTI Qena/u);
   assert.doesNotMatch(reply.answer, /17 موقعًا/u);
   assert.doesNotMatch(reply.answer, /كل العناوين المنشورة/u);
 });
