@@ -59,13 +59,23 @@ export function registrationFact(e){
 export function registration(entities,ar){
   const scope=entities.length?entities:programList;
   const facts=scope.map(registrationFact);
-  const answer=ar
-    ?'ما أقدرش أؤكد حالة التقديم الحالية من نسخة الكتالوج؛ الحالة ممكن تتغير. راجع صفحة التقديم الرسمية للتأكد.'
-    :'I can’t confirm the current registration status from a catalog snapshot; it may have changed. Check the official applications page for the current status.';
-  return {answer,
+  const statusText=status=>status==='open'?(ar?'مفتوح':'open'):
+    status==='closed'?(ar?'مغلق':'closed'):(ar?'غير محدد':'not specified');
+  const lines=facts.flatMap((fact,index)=>{
+    const name=label(scope[index]);
+    if(fact.observedStatus==='mixed'){
+      return [name+': '+(ar?'حالة التسجيل المسجلة تختلف حسب المسار:':'The catalog records different registration states by track:'),
+        ...fact.trackStatuses.map(track=>'- '+track.title+': '+statusText(track.status))];
+    }
+    if(fact.observedStatus){
+      return [name+': '+(ar?'الكتالوج يسجل حالة التسجيل':'The catalog records registration as')+' '+statusText(fact.observedStatus)+'.'];
+    }
+    return [name+': '+(ar?'حالة التسجيل غير محددة في بيانات الكتالوج.':'The catalog does not specify a registration state.')];
+  });
+  return {answer:lines.join('\n'),
     sources:facts.flatMap((f,i)=>f.url?[{title:label(scope[i]),url:f.url}]:[]),
     selection:entities.length===1?entities[0].id:'',refused:false,
-    disposition:'status_unconfirmed'};
+    disposition:facts.every(f=>f.observedStatus)?'partially_supported':'status_unconfirmed'};
 }
 
 export function listCatalog(entities,ar,resolve,{filteredTracks=null}={}){
@@ -164,7 +174,7 @@ export function eligibility(entities,ar,{applicant=null,audience=null,funded=fal
       :studentOnlyMismatch?(ar?' (مش مخصص للخريجين)':' (for students, not graduates)'):'';
     return label(e)+': '+(grant?grant[ar?'ar':'en']+' · ':'')+(base||unknown)+mismatchNote+(reviewNote?'\n'+reviewNote:'')+(notMet?(ar?'؛ الشرط المنشور ده مش متحقق في الحالة اللي ذكرتها.':'; this published criterion is not met in the situation you described.'):'');
   };
-  return {answer:[...rows.map(line),ar?'الشروط المعروضة مش تأكيد قبول أو فتح التقديم.':'These published requirements do not confirm admission or open registration.'].join('\n\n'),
+  return {answer:rows.map(line).join('\n\n'),
     sources:rows.filter(({f})=>f.url).map(({e,f})=>({title:label(e),url:f.url})),
     ...(assessments.length?{eligibility_assessments:assessments}:{}),selection:entities.length===1?entities[0].id:'',refused:false};
 }
