@@ -33,7 +33,7 @@ test('knowledge, policy, procedure and website tools share the existing broad re
     assert.equal(result.type,'knowledge');
     assert.match(result.evidence[0].text,/Verified text/);
   }
-  assert.deepEqual(queries,Array(4).fill('What is the NTI application process?'));
+  assert.deepEqual(queries,['What is the NTI application process?']);
 });
 
 
