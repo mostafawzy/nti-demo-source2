@@ -116,6 +116,21 @@ export function parseState(raw,legacy=[]){
       options:choiceIds},profile:{},ids,turns,choices:choiceIds,programIds,pending,audience,funded,
     topic:bounded(safe.topic,90),applicant};
 }
+export function conversationMessages(input,lang,kind){
+  const arabic=lang==='ar';
+  const social=kind==='social';
+  return [
+    {role:'system',content:[
+      'You write one short, natural assistant reply. The assistant is NTI Assistant, a specialist in NTI programmes, tracks, applications, facilities and services.',
+      social
+        ? 'Respond naturally to the user’s conversational intent. Do not repeat a generic greeting unless the user greeted you. Do not invent personal experiences or claim to be human.'
+        : 'The request is outside NTI scope. Do not answer it or provide instructions, advice, recipes or factual claims about the unrelated topic. Acknowledge the user naturally and briefly, then explain what NTI Assistant can help with. Avoid a canned refusal and do not sound dismissive.',
+      'Use the user’s language. Return only JSON: {"answer":"one concise user-facing reply"}. No markdown, links, citations, extra keys or questions unrelated to NTI.'
+    ].join(' ')},
+    {role:'user',content:JSON.stringify({message:redact(input).slice(0,500),language:arabic?'Arabic':'English',intent:kind})}
+  ];
+}
+
 export function plannerMessages(input,state,route){
   const options=unique([...state.ids,...state.choices,...(route?.tracks??literalTracks(input)).map(x=>x.id)]).flatMap(id=>{const x=entity(id);return x?[[x.key,x.id,label(x),x.program?.key??null]]:[];});
   return [{role:'system',content:[
