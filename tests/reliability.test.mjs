@@ -1253,7 +1253,7 @@ test('audience discovery includes every published audience while funding remains
    }
  }
  const old=await ask({question:'في كل البرامج',state:{turns:[{user:'المنح المخصصة للخريجين'}]}},{plans:plan('get_eligibility',{followUp:true,audience:'graduates',funded:true,scope:'all'})});
- assert.match(old.data.answer,/HireReady/);
+ assert.match(old.data.answer,/HireReady/,JSON.stringify({trace:old.trace,state:old.data.state}));
  const english=await ask({question:'Which scholarships are available to students?'},{plans:plan('get_eligibility',{audience:'students',funded:true})});
  assert.match(english.data.answer,/Summer Training/);
  assert.doesNotMatch(english.data.answer,/HireReady/);
