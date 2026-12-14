@@ -1507,6 +1507,38 @@ test('a subject, funding and audience constrain the same catalog search across t
 });
 
 
+test('compact identity spelling is normalized before intent routing',()=>{
+ assert.equal(socialReply('اسمكايه').kind,'identity');
+ assert.equal(socialReply('اسمك ايه').kind,'identity');
+});
+test('ambiguous short utterances use a conversational intent classifier instead of a fixed NTI refusal',async()=>{
+ const answer=messages=>({kind:'social',answer:'ده من ذوقك! أنا مساعد NTI الافتراضي.'});
+ const affection=await ask({question:'بحبك'},{answer});
+ assert.equal(affection.data.disposition,'social');
+ assert.match(affection.data.answer,/ذوقك/u);
+ assert.equal(affection.data.sources.length,0);
+ const circuit=await ask({question:'circuit'},{answer:messages=>({kind:'clarify',answer:'تقصد دائرة إلكترونية ولا خدمة أو مسار في NTI؟'})});
+ assert.equal(circuit.data.disposition,'clarification_required');
+ assert.match(circuit.data.answer,/دائرة إلكترونية/u);
+});
+test('failed general retrieval falls back to safe conversational classification, not evidence insufficiency',async()=>{
+ const empty={payloads:[],retrieve:async()=>result([])};
+ const answer=messages=>{
+  const prompt=messages[0].content;
+  if(prompt.includes('Classify the utterance before replying'))
+   return {kind:'social',answer:'بالهنا والشفا! لو قصدك خدمة أو برنامج في NTI وضّحلي.'};
+  return null;
+ };
+ const casual=await ask({question:'عايز اكل'},{plans:plan('search_knowledge'),answer,rr:empty});
+ assert.equal(casual.data.disposition,'social');
+ assert.match(casual.data.answer,/بالهنا/u);
+ assert.equal(casual.data.sources.length,0);
+ const unrelated=await ask({question:'طريقة المسقعة'},{plans:plan('search_knowledge'),answer:messages=>
+  messages[0].content.includes('Classify the utterance before replying')
+   ?{kind:'out_of_scope',answer:'أنا NTI Assistant، ومختص بمعلومات المعهد وبرامجه وخدماته.'}:null,rr:empty});
+ assert.equal(unrelated.data.disposition,'out_of_scope');
+ assert.doesNotMatch(unrelated.data.answer,/طريقة|وصفة|مكونات/u);
+});
 test('AI programme wording discovers the full AI subject catalogue rather than one programme track',async()=>{
  const result=await ask({question:'What tracks are under the AI programme?'});
  const count=result.data.choices?.length??result.data.trackList?.groups?.reduce((n,g)=>n+g.tracks.length,0)??0;
