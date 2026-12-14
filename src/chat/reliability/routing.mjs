@@ -92,7 +92,7 @@ export function analyzeQuestion(q){
   const remainder=withoutNames(catalogText,tracks);
   const browse=isCatalogBrowse(text);
   const registrationIntent=/\b(?:registration|enrollment|application|intake)\b|التسجيل|التقديم|القبول|باب التقديم/u.test(remainder);
-  const status=(statusGuard(remainder)||availabilityGuard(remainder)&&(programs.length>0||named.length>0||registrationIntent))&&!browse,applicant=applicantGuard(normalized);
+  const status=statusGuard(remainder)&&!browse,applicant=applicantGuard(normalized);
   const applicationIntent=applicationIntentGuard(normalized);
   const compare=programs.length>1&&programs.length<=MAX_ACTIONS&&comparisonIntent(normalized)&&!status;
   const bareComparison=compare&&!tracks.length&&!applicant&&
@@ -145,8 +145,9 @@ function resolveContext(action,state){
 export function resolveActions(route,plan,{browseTrack,state,field,wantedKind,direct}){
   const {q,status,trackStatus,applicant,compound,compare}=route;
   const ids=browseTrack?[browseTrack.id]:[];
+  const statusActionAllowed=status||trackStatus||availabilityGuard(q)&&(route.catalog||programs.length>0||route.tracks.length>0);
   const actions=(plan?.actions.map(a=>resolveContext(guardConversation(a,route,state,browseTrack),state))??[{tool:'search_knowledge',ids,query:q,topic:browseTrack?state.topic:''}]).map(action=>
-    action.tool==='get_registration_status'&&!status&&!trackStatus
+    action.tool==='get_registration_status'&&!statusActionAllowed
       ?{...action,tool:route.catalog?'search_catalog':'search_knowledge',ids:[],query:q,followUp:false}
       :action);
   const single=actions.length===1?actions[0]:null;

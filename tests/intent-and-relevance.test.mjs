@@ -11,7 +11,11 @@ test('generic availability is not misclassified as registration status',()=>{
   const generic=analyzeQuestion('ايه المتاح؟');
   assert.equal(generic.status,false);
   const named=analyzeQuestion('Is HireReady available?');
-  assert.equal(named.status,true);
+  assert.equal(named.status,false);
+  const namedStatus=resolveActions(named,{actions:[{tool:'get_registration_status',ids:[],query:'availability'}]},{
+    browseTrack:null,state:parseState(null),field:null,wantedKind:null,direct:false
+  });
+  assert.equal(namedStatus[0].tool,'get_registration_status');
   const registration=analyzeQuestion('هل التسجيل مفتوح دلوقتي؟');
   assert.equal(registration.status,true);
 });
