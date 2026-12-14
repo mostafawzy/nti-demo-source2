@@ -22,8 +22,8 @@ export async function submitFeedback(request,env){
   if(!body||typeof body!=='object'||Array.isArray(body))return Response.json({error:'Invalid feedback.'},{status:400});
   const rating=Number(body.rating),category=String(body.category??'general');
   const comment=typeof body.comment==='string'?body.comment.trim().slice(0,1000)
-    .replace(/[^\\s@]+@[^\\s@]+\\.[^\\s@]+/gu,'[email]')
-    .replace(/[\\p{Nd}][\\p{Nd}\\s()-]{8,25}[\\p{Nd}]/gu,'[number]'):'';
+    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/gu,'[email]')
+    .replace(/[\p{Nd}][\p{Nd}\s()-]{8,25}[\p{Nd}]/gu,'[number]'):'';
   if(!Number.isInteger(rating)||rating<1||rating>5||!['general','suggestion','complaint','website','assistant'].includes(category))
     return Response.json({error:'Choose a valid rating and feedback type.'},{status:400});
   const id=crypto.randomUUID();
