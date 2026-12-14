@@ -190,7 +190,7 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
       const directoryEvidence=(result?.sources??[]).map(source=>({
         title:source.title,text:result.answer,source:{url:source.url},evidenceType:'structured_location_directory'
       }));
-      return {
+      const locationResult = {
         type:'locations',
         answer:result?.answer??null,
         evidence:[...directoryEvidence,...retrieved],
@@ -200,6 +200,12 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
         completeness:result?.completeness??null,
         data_version:result?.data_version??null
       };
+      // Structured location tools are not exempt from checking whether the
+      // selected tool matches the user's actual task (e.g. a comparison
+      // accidentally routed to locations).
+      return original&&!socialOnly.test(original)
+        ? reconcileWithOriginalQuery(locationResult,name,original,retrieved)
+        : locationResult;
     }
     const semanticName=aliases[name]??name;
     let semanticArgs=args;
