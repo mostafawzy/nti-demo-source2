@@ -186,7 +186,7 @@ test('single-subject searches include tracks belonging to matching mixed officia
  const urls=reply=>new Set(reply.sources.map(source=>source.url));
  for(const [question,pattern] of [
   ['Security',/security/i],
-  ['AI',/(?:\\bAI\\b|artificial intelligence)/i]
+  ['AI',/(?:\bAI\b|artificial intelligence)/i]
  ]){
   const result=catalogSubjectReply(question,url=>url,{language:'en'});
   assert.ok(result?.trackList,question);
