@@ -11,7 +11,7 @@ import {catalogScope,catalogSubjectReply,isCatalogBrowse} from '../catalog-searc
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
 import {callModel,conversationTurns,parseState,keyboardCandidate,redact,safeConversationText,conversationMessages,plannerMessages,discoveryPlan,validateUnderstanding} from './understanding.mjs';
-import {browse,eligibility,isTrack,isProgram,label,listCatalog,isLocationQuestion,locationReply,isContactQuestion,contactReply,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison,matchingPrograms,isStudentProgramsRequest,locationDataVersion,isLocationFollowUp} from './facts.mjs';
+import {browse,eligibility,isTrack,isProgram,label,listCatalog,isLocationQuestion,locationReply,isContactQuestion,contactReply,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison,matchingPrograms,isStudentProgramsRequest,locationDataVersion,isLocationFollowUp,locationContextFromTurns} from './facts.mjs';
 import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits} from './evidence.mjs';
 
 import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
@@ -179,7 +179,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const locationPending=['nearest_location','location_directory','location_directory_more'].includes(state.pending);
     const locationAnswer=isLocationFollowUp(q);
     const locationRequest=(isLocationQuestion(q)||locationAnswer)&&!continueDirectory;
-    const directory=locationPending&&locationRequest?locationReply(q,ar,resolve):null;
+    const refersToPriorLocation=/\b(?:there|here|that area|that location)\b|هناك|فيها|فيه|بالمنطقه/u.test(q);
+    const priorLocation=refersToPriorLocation?locationContextFromTurns(state.turns):'';
+    const directory=locationPending&&locationRequest?locationReply(q,ar,resolve,priorLocation):null;
     if(directory&&!explicitFacilityReference){
       path='location_directory';resetHistory=true;active=[];pending=directory.disposition==='not_found'?'location_directory_more':directory.disposition==='supported'&&state.pending!=='nearest_location'?'location_directory':null;nextTopic='';
       trace.localPlan='nearest_location_follow_up';

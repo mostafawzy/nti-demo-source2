@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {locationReply,isLocationQuestion,isLocationFollowUp} from '../src/chat/reliability/facts.mjs';
+import {locationReply,isLocationQuestion,isLocationFollowUp,locationContextFromTurns} from '../src/chat/reliability/facts.mjs';
 import {parseState} from '../src/chat/reliability/understanding.mjs';
 
 const identity=url=>url;
@@ -44,4 +44,12 @@ test('location directory context survives and resolves locality follow-ups',()=>
   ]});
   assert.equal(state.pending,'location_directory');
   assert.equal(isLocationFollowUp('What about Asyut?'),true);
+});
+
+
+test('location context resolves deictic references from the last location turn',()=>{
+  const turns=[{user:'What about Asyut?',assistant:'NTI Asyut'}];
+  assert.equal(locationContextFromTurns(turns),'nti asyut');
+  const cairo=[{user:'Where is NTI in Cairo?',assistant:'NTI premises in Cairo.'}];
+  assert.equal(locationContextFromTurns(cairo),'cairo');
 });

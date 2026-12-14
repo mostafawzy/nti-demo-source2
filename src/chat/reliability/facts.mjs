@@ -236,6 +236,19 @@ const locationStopWords=new Set(['nti','institute','national','telecommunication
   'site','sites','branch','branches','campus','campuses','office','offices','headquarters','where','located','what','is','the','of','in','at',
   'how','many','number','count','listed','total','about','are','center','centers','centre','centres','premises','main','طب','طيب','بالنسبه','بالنسبة',
   'عنوان','عناوين','موقع','مواقع','مكان','اماكن','مقر','مقرات','المقار','الرئيسيه','رئيسيه','مراكز','مركز','محافظه','محافظة','خارج','برا','outside','فروع','فرع','مكاتب','مكتب','المعهد','في','من','عن','كل','جميع','creativa','hub','hubs','digital','egypt','مصر','misr','innovation','كريتيفا','كرياتيفا','كرياتيڤا','ابداع','اين','يقع','adresses','adress','addreses']);
+export function locationContextFromTurns(turns){
+  for(const turn of [...(Array.isArray(turns)?turns:[])].reverse()){
+    const question=normalizeLocationText(turn?.user??'');
+    if(!question||!isLocationQuestion(turn?.user??'')&&!isLocationFollowUp(turn?.user??''))continue;
+    const names=[...locationAnswerNames].filter(name=>name.length>=3).sort((a,b)=>b.length-a.length);
+    const exact=names.find(name=>question===name||question.includes(name)||question.endsWith(' '+name));
+    if(exact)return exact;
+    const words=question.split(/\s+/u).filter(word=>word.length>=3);
+    const suffix=names.find(name=>words.some(word=>name.endsWith(' '+word)));
+    if(suffix)return suffix;
+  }
+  return '';
+}
 export function locationReply(question,ar,resolve){
   const normalized=normalizeLocationText(question);
   const rows=locationKnowledge.locations??[];

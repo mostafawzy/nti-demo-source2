@@ -1524,6 +1524,15 @@ test('location directory context resolves a different governorate in a follow-up
  assert.match(asyut.data.answer,/NTI Asyut/u);
 });
 
+test('Creativa follow-ups inherit the locality from the previous location answer',async()=>{
+ const cairo=await ask({question:'Where is NTI in Cairo?'});
+ const asyut=await ask({question:'What about Asyut?',state:cairo.data.state});
+ assert.equal(asyut.data.completeness.returned,1);
+ const creativa=await ask({question:'Are there Creativa centers there?',state:asyut.data.state});
+ assert.equal(creativa.data.completeness.returned,1);
+ assert.match(creativa.data.answer,/NTI Asyut/u);
+});
+
 test('structured location lookup bypasses truncated retrieval and graduate faculty discovery uses published programme rules',async()=>{
  const location=await ask({question:'مقر المعهد في العاصمة الجديدة'},{
    rr:{payloads:[],retrieve:async()=>{throw Error('structured location lookup must not retrieve chunks');}}
