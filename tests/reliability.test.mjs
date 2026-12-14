@@ -1939,12 +1939,16 @@ test('PCB facility-location questions do not become a false branch-directory mis
  assert.doesNotMatch(data.answer,/مش لاقي.*المنطقة/u);
 });
 
-test('empty retrieval cannot produce an NTI-supported answer',async()=>{
+test('empty retrieval asks the model for a general answer instead of printing a generic evidence refusal',async()=>{
  const empty={payloads:[],retrieve:async()=>result([])};
- const {data,trace}=await ask({question:'PCB circuit'},{plans:plan('search_knowledge'),rr:empty});
+ const {data,trace,prompts}=await ask({question:'PCB circuit'},{plans:plan('search_knowledge'),rr:empty,
+  answer:messages=>messages[0].content.includes('retrieval system did not provide supporting NTI source material')
+   ?{kind:'answer',answer:'A PCB circuit is an electronic circuit built on a printed circuit board.'}:null});
  assert.equal(trace.actions[0].tool,'search_knowledge');
- assert.equal(data.disposition,'insufficient_evidence');
+ assert.equal(data.disposition,'model_knowledge');
+ assert.match(data.answer,/printed circuit board/u);
  assert.deepEqual(data.sources,[]);
+ assert.ok(prompts.some(messages=>messages[0].content.includes('Do not use generic phrases')));
 });
 
 test('city aliases do not cross-assign Smart Village or New Capital to Cairo',()=>{
