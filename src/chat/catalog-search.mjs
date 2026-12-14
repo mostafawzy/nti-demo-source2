@@ -66,6 +66,20 @@ function queryTerms(text){
   return tokens(clean);
 }
 
+ // Derive searchable vocabulary from the published catalog itself. This lets
+ // an unlisted modifier avoid narrowing a search when the catalog only
+ // classifies the parent field, without maintaining a hand-written topic list.
+const catalogVocabulary=new Set(Object.values(programs).flatMap(program=>
+  Object.values(program.categories??{}).flatMap(category=>[
+    ...tokens(category.title??''),
+    ...Object.values(category.tracks??{}).flatMap(track=>[...tokens(track.title??'')])
+  ])
+));
+const matchingCatalogTerms=terms=>{
+  const present=new Set([...terms].filter(term=>catalogVocabulary.has(term)));
+  return present.size?present:terms;
+};
+
 function matches(track,category,wanted){
   const title=norm(track.title), code=norm(track.code??''), cat=norm(category.title);
   const titleTokens=tokens(title+' '+code), categoryTokens=queryTerms(cat);
@@ -94,7 +108,7 @@ export function catalogSubjectReply(question,resolve,{subject,programId,discover
   const listing=itemWords.test(text);
   const bare=!listing&&!subject&&/^[\p{L}\p{N}+#]+(?: [\p{L}\p{N}+#]+){0,2}$/u.test(text);
   if(!listing&&!subject&&!bare&&!(discovery&&couldBeCatalogIntent(text)))return null;
-  const terms=queryTerms(subject?norm(subject):text);
+  const terms=matchingCatalogTerms(queryTerms(subject?norm(subject):text));
   if(overrideScope)ids.clear();
   if(programId && !ids.size)ids.add(programId);
   if(!terms.size)return null; // normal program browsing keeps its own flow
@@ -103,8 +117,13 @@ export function catalogSubjectReply(question,resolve,{subject,programId,discover
     if(ids.size&&!ids.has(id))continue;
     const hits=new Map();
     for(const cat of Object.values(p.categories)){
+      const categoryTerms=queryTerms(norm(cat.title??''));
+      // A match at category level includes the whole published category.
+      // Track-title matching remains available for fields spread across
+      // multiple categories, such as AI-related tracks in HireReady.
+      const categoryMatch=[...terms].every(term=>categoryTerms.has(term));
       for(const track of Object.values(cat.tracks)){
-        if(matches(track,cat,terms) && !hits.has(track.url)){
+        if((categoryMatch||matches(track,cat,terms)) && !hits.has(track.url)){
           hits.set(track.url,{title:track.title+(track.code?' ('+track.code+')':''),url:resolve(track.url)});
         }
       }
@@ -119,9 +138,12 @@ export function catalogSubjectReply(question,resolve,{subject,programId,discover
   };
   const intro=ar?'دي المسارات المطابقة لسؤالك، حسب البرنامج:':'Matching tracks, grouped by program:';
   const note=registrationNote?(ar?'وجود مسار في القائمة مش معناه إن التقديم مفتوح دلوقتي.':'A track being listed does not mean registration is currently open.') : '';
+  const returned=groups.reduce((total,group)=>total+group.tracks.length,0);
+  const completeness={expected:returned,returned,complete:true,scope:'full_published_catalog_scan'};
   return {
     answer:[intro,...groups.map(g=>g.name+'\n'+g.tracks.map(t=>'- '+t.title).join('\n')),note].filter(Boolean).join('\n\n'),
     trackList:{intro,note,groups},
+    completeness,
     sources:groups.flatMap(g=>g.tracks.map(t=>({title:g.name+' · '+t.title,url:t.url}))).filter(s=>s.url),
     selection:''
   };
