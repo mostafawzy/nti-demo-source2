@@ -18,6 +18,8 @@ import {Retriever} from '../src/chat/baseline/retrieval.mjs';
 import {corpus} from '../src/chat/baseline/cloudflare.mjs';
 import worker from '../src/worker.mjs';
 import {routes as siteRoutes} from '../src/site.mjs';
+import catalog from '../src/catalog.json' with {type:'json'};
+import {catalogSubjectReply} from '../src/chat/catalog-search.mjs';
 
 const host='https://fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
 const nti='https://www.nti.sci.eg';
@@ -175,6 +177,22 @@ test('returns complete catalog directly, independent of model and Top-K',async()
    const expected=tracks.filter(t=>t.program.id===id).map(t=>t.url).sort();
    assert.deepEqual(data.trackList.groups.flatMap(g=>g.tracks.map(t=>t.url)).sort(),expected);
    assert.equal(trace.calls.understanding,0);
+ }
+});
+test('single-subject searches include tracks belonging to matching mixed official categories',()=>{
+ const urlsInCategories=pattern=>Object.values(catalog).flatMap(program=>
+  Object.values(program.categories??{}).filter(category=>pattern.test(category.title))
+   .flatMap(category=>Object.values(category.tracks??{}).map(track=>track.url)));
+ const urls=reply=>new Set(reply.sources.map(source=>source.url));
+ for(const [question,pattern] of [
+  ['Security',/security/i],
+  ['AI',/(?:\\bAI\\b|artificial intelligence)/i]
+ ]){
+  const result=catalogSubjectReply(question,url=>url,{language:'en'});
+  assert.ok(result?.trackList,question);
+  const returned=urls(result),expected=urlsInCategories(pattern);
+  assert.ok(expected.length>0,question+' fixture categories');
+  for(const url of expected)assert.ok(returned.has(url),question+' omitted category member '+url);
  }
 });
 test('program aliases stay scoped while Odoo searches across programs without model calls',async()=>{
