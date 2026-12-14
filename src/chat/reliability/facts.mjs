@@ -271,7 +271,7 @@ function locationEditDistance(a,b){
 }
 function resolveLocationTerm(term,rows){
   const vocabulary=[...new Set(rows.flatMap(row=>[row.name,row.city,row.city_ar,...(row.aliases??[])]
-    .flatMap(value=>normalizeLocationText(value).split(/\\s+/u)).filter(token=>token.length>=3)))];
+    .flatMap(value=>normalizeLocationText(value).split(/\s+/u)).filter(token=>token.length>=3)))];
   if(vocabulary.includes(term))return term;
   if(term.length<6)return term;
   const candidates=vocabulary.filter(candidate=>Math.abs(candidate.length-term.length)<=2&&
