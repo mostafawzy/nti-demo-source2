@@ -85,7 +85,7 @@ function matches(track,category,wanted){
   // A mixed category label is not evidence that every member belongs to each
   // subject named in it. Category-level matching requires a dedicated category.
   return [...wanted].every(k=>{
-    if(titleTokens.has(k)|| (broad.includes(k)&&related(title,k)))return true;
+    if((titleTokens.has(k)||related(title,k))&&(!broad.includes(k)||categoryTokens.has(k)))return true;
     return exactCategory&&(!broad.includes(k)||titleConcepts.has(k));
   });
 }
