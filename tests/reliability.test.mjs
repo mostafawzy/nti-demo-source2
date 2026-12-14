@@ -10,7 +10,7 @@ import {requestRetrieval} from '../src/chat/reliability/retrieval.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate,discoveryPlan,conversationMessages,plannerMessages} from '../src/chat/reliability/understanding.mjs';
 import {socialReply} from '../src/chat/api.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
-import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog,assessTrackEligibility,eligibility,locationDataVersion} from '../src/chat/reliability/facts.mjs';
+import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog,assessTrackEligibility,eligibility,isContactQuestion,contactReply,locationDataVersion} from '../src/chat/reliability/facts.mjs';
 import {analyzeQuestion,comparisonAction,resolveActions,guardConversation} from '../src/chat/reliability/routing.mjs';
 import {tracks,programList,entity,portalList} from '../src/chat/semantic/entities.mjs';
 import {applicantEligibility} from '../src/chat/track-eligibility.mjs';
@@ -83,6 +83,17 @@ test('definition wording wins over an exact track-title match and uses unscoped 
  assert.deepEqual(compiled.steps[0].targets,[]);
  const live=await ask({question:'What is DevOps?'},{bindings:{}});
  assert.equal(live.trace.actions[0].tool,'search_knowledge');
+});
+test('published NTI telephone numbers are read from Contact Us, not discarded as service evidence',async()=>{
+ assert.equal(isContactQuestion('رقم تليفون المعهد'),true);
+ const reply=contactReply('رقم تليفون المعهد',kb.payloads,true,url=>url);
+ assert.equal(reply.disposition,'supported');
+ for(const number of ['24048561','23892143','23892137','35342423','35342424','35342452'])
+  assert.ok(reply.answer.includes(number),number);
+ const live=await ask({question:'رقم تليفون المعهد'},{rr:r});
+ assert.equal(live.trace.actions[0].tool,'read_official_contact_directory');
+ assert.ok(live.data.answer.includes('24048561'));
+ assert.equal(live.data.sources[0].url,nti+'/contact_us.html');
 });
 test('Egypt-wide Creativa directory request returns all published hubs',()=>{
  const reply=locationReply('مراكز Creativa في مصر',true,url=>url);
