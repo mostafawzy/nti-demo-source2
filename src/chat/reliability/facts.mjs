@@ -211,8 +211,9 @@ export const isLocationFollowUp=question=>{
   const text=normalizeLocationText(raw).replace(/^(?:انا )?(?:في|ب|من) /u,'').trim();
   if(!text)return false;
   if(locationAnswerNames.has(text))return true;
-  // A bare Arabic locality is a valid answer to "where are you?";
-  // multi-word and mixed-script requests must not inherit that context.
+  // Match a known multi-word city or locality after conversational prepositions.
+  if([...locationAnswerNames].some(name=>name.length>=3&&(text===name||text.endsWith(' '+name))))return true;
+  // A bare Arabic locality is a valid answer to "where are you?".
   return /^[\p{Script=Arabic}]{3,24}$/u.test(text);
 };
 

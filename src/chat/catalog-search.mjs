@@ -50,7 +50,7 @@ function scope(question,text){
 
 export const catalogScope=question=>scope(question,norm(question));
 // A browse operation has no subject or detail constraint left after scope resolution.
-const navigationWords=new Set(norm('every all available listed under names متاح متاحه متاحة المتاح المتاحة متوفر متوفرة لبرنامج المدرجة المدرجه تحت بتاعت بتاعه بتاعة هاتلي').split(' '));
+const navigationWords=new Set(norm('every all available listed under names متاح متاحه متاحة المتاح المتاحة متوفر متوفرة لبرنامج المدرجة المدرجه تحت بتاعت بتاعه بتاعة هاتلي nti institute national telecommunication المعهد').split(' '));
 export const isCatalogBrowse=value=>{
   const text=norm(String(value??''));
   return itemWords.test(text)&&!details.test(text)&&

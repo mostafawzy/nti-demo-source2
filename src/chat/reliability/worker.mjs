@@ -129,7 +129,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       pending,nextTopic,path,trace,origin:url.origin,routes,
       resolveSource:sourceLink,presentReply:present,conversationTurns,entity
     });
-    trace.question=redact(question).slice(0,500); trace.answer=redact(assembled.body.answer??'').slice(0,4000); trace.sources=(assembled.body.sources??[]).map(x=>({title:x.title,url:x.url})); trace.endConversation=assembled.body.endConversation===true;
+    trace.answer=redact(assembled.body.answer??'').slice(0,4000); trace.sources=(assembled.body.sources??[]).map(x=>({title:x.title,url:x.url})); trace.endConversation=assembled.body.endConversation===true;
     end=assembled.disposition;
     return json(assembled.body);
   };
@@ -181,6 +181,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     if(social&&!continueDirectory){path=social.kind==='farewell'?'farewell':'social';return finish({answer:social.answer,historyBoundary:true,endConversation:social.endConversation===true,sources:[],refused:false,disposition:'social'},lang,input);}
     const turn=splitGreeting(input);
     let q=safeMessage(turn.question);
+    const accountAction=/\b(?:sign\s*up|create\s+(?:an?\s+)?account|register\s+account)\b|(?:حساب|اكونت|إنشاء حساب|انشاء حساب)/iu.test(q);
+    const serviceAction=!accountAction&&(/\b(?:(?:i want|i need|i'd like|looking)\s+to\s+|need to\s+)(?:make|build|design|fabricate|manufacture|prototype)\b|(?:عايز|عاوزه|عايزه|عاوز|محتاج|محتاجه)\s+(?:اعمل|أعمل|اصمم|أصمم|اصنع|أصنع|انفذ|أنفذ|اطبع|أطبع)/iu.test(q));
     const explicitFacilityReference=/\b(?:nti|national telecommunication institute)\b.{0,50}\b(?:service|facility|lab|laboratory|fabrication|manufacturing)\b|\b(?:service|facility|lab|laboratory)\b.{0,50}\b(?:nti|pcb)\b|خدمات|خدمه|خدمة|معمل|مصنع|تصنيع.{0,30}(?:المعهد|nti|pcb)|(?:المعهد|nti).{0,40}(?:بيقدم|بتقدم|يوفر|خدمات|معمل|تصنيع)/iu.test(q);
     // Location state is reusable only for a location-shaped answer or an
     // explicit new location query. A new subject must start with clean context.
@@ -188,13 +190,13 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const locationAnswer=isLocationFollowUp(q);
     const locationRequest=isLocationQuestion(q)||locationAnswer;
     const directory=locationPending&&locationRequest?locationReply(q,ar,resolve):null;
-    if(directory&&!(directory.disposition==='not_found'&&explicitFacilityReference)){
+    if(directory&&!explicitFacilityReference){
       path='location_directory';resetHistory=true;active=[];pending=directory.disposition==='not_found'?'location_directory_more':null;nextTopic='';
       trace.localPlan='nearest_location_follow_up';
       trace.actions.push({tool:'match_location_from_follow_up',returned:directory.completeness?.returned??0});
       return finish(directory,lang,input,turn.greeted);
     }
-    if(locationPending&&!continueDirectory&&(!locationRequest||explicitFacilityReference)){
+    if(locationPending&&!continueDirectory&&(!locationRequest||explicitFacilityReference||serviceAction)){
       state={...state,pending:null,pending_state:{...state.pending_state,action:null,options:[]},
         turns:[],topic:'',ids:[],choices:[],programIds:[],active:{programs:[],tracks:[]},
         result_set:{...state.result_set,operation:null,programs:[],query:''},audience:null,funded:false,applicant:null};
@@ -332,8 +334,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     // Resolve short service/action queries against the existing official corpus.
     // This prevents a known NTI facility from being answered as generic DIY advice.
-    const accountAction=/\b(?:sign\s*up|create\s+(?:an?\s+)?account|register\s+account)\b|(?:حساب|اكونت|إنشاء حساب|انشاء حساب)/iu.test(q);
-    const serviceAction=!accountAction&&(/\b(?:(?:i want|i need|i'd like|looking)\s+to\s+|need to\s+)(?:make|build|design|fabricate|manufacture|prototype)\b|(?:عايز|عاوزه|عايزه|عاوز|محتاج|محتاجه)\s+(?:اعمل|أعمل|اصمم|أصمم|اصنع|أصنع|انفذ|أنفذ|اطبع|أطبع)/iu.test(q));
     const explicitServiceIntent=serviceAction||explicitFacilityReference;
     const shortCatalog=catalogSubjectReply(q,resolve,{language:lang,registrationNote:false})?.trackList;
     const trackFieldFollowUp=!!trackField(route.normalized)&&state.ids.length>0;
@@ -361,7 +361,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     // Route explicit facility/service intent to the official service corpus.
     // Technical terms alone remain under semantic planning and evidence selection.
-    const forceService=explicitServiceIntent&&!isLocationQuestion(q);
+    const forceService=explicitServiceIntent&&(!isLocationQuestion(q)||explicitFacilityReference);
     const wantedKind=forceService?'services':requestedEntityKind(q);
     // A bare, uniquely named program is a catalog request, not a general definition.
     // Existing pending application/registration flows take precedence.
@@ -457,7 +457,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       const action={tool:'find_official_service',ids:[],query:q,topic:q,entityKind:'services',followUp:false};
       plan={topicChange:true,actions:[action]};
       steps=[{action,independent:false,offered:[],targets:[],scope:[],filtered:false}];
-      trace.localPlan='matched_official_service';
+      trace.localPlan??='matched_official_service';
     }else if(isLocationQuestion(q)&&!route.compound&&!directTrackEvidence.length&&!browseTrack){
       const directory=locationReply(q,ar,resolve);
       if(directory&&!(directory.disposition==='not_found'&&explicitServiceIntent)){
