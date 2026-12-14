@@ -121,7 +121,7 @@ export function catalogSubjectReply(question,resolve,{subject,programId,discover
   if(!groups.length)return {
     answer:ar?'ملقيتش مسارات مطابقة للمجال ده في الكتالوج. جرّب اسم المجال أو اسم التراك زي ما هو مكتوب.':
       'I found no matching tracks in the catalog. Try the field or the track’s published name.',
-    selection:'',sources:[],catalogNoMatch:true
+    selection:'',sources:[],catalogNoMatch:true,catalogScan
   };
   const intro=ar?'دي المسارات المطابقة لسؤالك، حسب البرنامج:':'Matching tracks, grouped by program:';
   const note=registrationNote?(ar?'وجود مسار في القائمة مش معناه إن التقديم مفتوح دلوقتي.':'A track being listed does not mean registration is currently open.') : '';
