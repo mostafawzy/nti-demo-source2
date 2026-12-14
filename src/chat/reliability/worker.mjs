@@ -20,6 +20,7 @@ import {applicationDirectory,applicationReply} from './applications.mjs';
 import {assembleResponse,trackIdsFromList} from './response-assembly.mjs';
 import {readJsonBody} from './http.mjs';
 import {persistTrace} from './trace-store.mjs';
+import {resolveEvidenceTask,selectResponseStrategy} from './task-resolution.mjs';
 
 export const VERSION='reliability-performance-v4-intent-first';
 export const HOST='fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
@@ -831,6 +832,10 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         const hits=tool==='find_official_service'&&serviceMatches.length
           ?[...new Map([...retrievedHits,...serviceMatches].map(hit=>[hit.chunk_id??hit.id,hit])).values()]
           :retrievedHits;
+        const taskResolution=resolveEvidenceTask({route,tool,targets,evidence:retrieved,hits:retrievedHits});
+        const responseStrategy=selectResponseStrategy(taskResolution,{tool,field});
+        diag.taskResolution=taskResolution;
+        diag.responseStrategy=responseStrategy;
         let evidence=retrieved;
         let evidenceTargets=targets;
         if(tool==='get_eligibility'){
@@ -853,7 +858,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           if(reply)diag.catalogMatches=found.map(x=>({id:x.track.id,chunk:x.hit.chunk_id}));
         }
         if(!reply&&(tool!=='search_catalog'||relatedOnly)&&evidence.length){
-          const answerTool=relatedOnly?'related_service':field==='curriculum'&&directTrackEvidence.length?'track_curriculum':tool;
+          const answerTool=relatedOnly?'related_service':responseStrategy.tool==='compare_tracks'&&targets.length>1?'compare_tracks':field==='curriculum'&&directTrackEvidence.length?'track_curriculum':tool;
           if(tool==='get_eligibility'){
             evidence=evidence.filter(e=>(evidenceTargets.length
               ?evidenceTargets.some(target=>isTrack(target)?e.trackId===target.id:e.programId===target.id)
