@@ -187,12 +187,12 @@ const normalizeLocationText=s=>String(s??'').normalize('NFKC').toLowerCase()
 
 export const isStudentProgramsRequest=question=>{
   const text=normalizeLocationText(question);
-  return /\b(?:programs?|programmes?|courses?|tracks?)\s+(?:for|available to)\s+students?\b|\bstudents?\s+(?:programs?|programmes?|courses?|tracks?)\b|البرامج?\s+(?:الخاصه\s+)?بالطلبه|برامج?\s+الطلبه|مسارات?\s+الطلبه|برامج?\s+للطلاب|برامج?\s+للطلبه/u.test(text);
+  return /\b(?:programs?|programmes?|courses?|tracks?)\s+(?:for|available to)\s+students?\b|\bstudents?\s+(?:programs?|programmes?|courses?|tracks?)\b|البرامج?\s+(?:\p{L}+\s+)?بالطلبه|برامج?\s+الطلبه|مسارات?\s+الطلبه|برامج?\s+للطلاب|برامج?\s+للطلبه/u.test(text);
 };
 
 export const isGraduateProgramsRequest=question=>{
   const text=normalizeLocationText(question);
-  return /\b(?:programs?|programmes?|courses?|tracks?)\s+(?:for|available to)\s+graduates?\b|\bgraduates?\s+(?:programs?|programmes?|courses?|tracks?)\b|البرامج?\s+(?:الخاصه\s+)?بالخريجين|برامج?\s+الخريجين|مسارات?\s+الخريجين|برامج?\s+للخريجين/u.test(text);
+  return /\b(?:programs?|programmes?|courses?|tracks?)\s+(?:for|available to)\s+graduates?\b|\bgraduates?\s+(?:programs?|programmes?|courses?|tracks?)\b|البرامج?\s+(?:\p{L}+\s+)?بالخريجين|برامج?\s+الخريجين|مسارات?\s+الخريجين|برامج?\s+للخريجين/u.test(text);
 };
 
 export const isContactQuestion=question=>{
