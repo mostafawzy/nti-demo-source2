@@ -6,7 +6,7 @@ import { runInNewContext } from 'node:vm';
 const script = readFileSync(new URL('../dist/ask-nti-widget.js', import.meta.url), 'utf8');
 const widgetMarkup = readFileSync(new URL('../src/widget.mjs', import.meta.url), 'utf8');
 test('fixed chat suggestions and input labels are Arabic',()=>{
-  for(const text of ['إيه البرامج والمسارات التدريبية المتاحة؟','إيه الفرق بين HireReady وUpskilling وCreativa؟','إيه شروط التقديم في برامج HireReady؟','فين أقرب مقر للمعهد ليا؟','اكتب سؤالك هنا'])assert.ok(widgetMarkup.includes(text),text);
+  for(const text of ['إيه البرامج والمسارات التدريبية المتاحة؟','إيه الفرق بين HireReady - Upskilling - Creativa؟','إيه شروط التقديم في برامج HireReady؟','مقرات المعهد','اكتب سؤالك هنا'])assert.ok(widgetMarkup.includes(text),text);
   assert.equal((widgetMarkup.match(/data-nti-control=/g)||[]).length,1);
   for(const text of ['Browse programs and tracks','What tracks does HireReady offer?',
     'How do I sign in or sign up?','Are any tracks open for registration?','إيه مسارات HireReady؟','هل التقديم مفتوح حاليًا في أي مسار؟'])assert.ok(!widgetMarkup.includes(text),text);
@@ -211,8 +211,9 @@ test('Arabic reply bubbles use automatic RTL direction and consistent link color
  assert.match(script,/reply\.dir = 'auto'/);
  const css=readFileSync(new URL('../dist/ask-nti-chat-hd.css',import.meta.url),'utf8');
  assert.match(css,/nti-chat-inline-track,\.nti-chat-preview \.nti-chat-inline-link \{ color: #075599/);
- assert.match(css,/nti-chat-reply ul,\.nti-chat-preview \.nti-chat-reply ol\{padding-inline-start:18px/);
+ assert.match(css,/nti-chat-reply ul,\.nti-chat-preview \.nti-chat-reply ol\{list-style-position:outside;padding-inline-start:1\.5em/);
  assert.doesNotMatch(css,/nti-chat-reply\{[^}]*direction:inherit/);
+ assert.match(script,/list\.dir = \/\[\\u0590-\\u08ff\]\/u\.test\(item\[3\]\) \? 'rtl' : 'ltr'/);
 });
 test('official inline links suppress equivalent preview-host source links',async()=>{
  const official='https://www.nti.sci.eg/dey/HireReady.html';
