@@ -7,7 +7,7 @@ import {compilePlan} from '../src/chat/reliability/orchestrator.mjs';
 import {modelRunner} from '../src/chat/reliability/generation.mjs';
 import {budgets} from '../src/chat/reliability/budgets.mjs';
 import {requestRetrieval} from '../src/chat/reliability/retrieval.mjs';
-import {validateUnderstanding,parseState,keyboardCandidate,discoveryPlan} from '../src/chat/reliability/understanding.mjs';
+import {validateUnderstanding,parseState,keyboardCandidate,discoveryPlan,conversationMessages} from '../src/chat/reliability/understanding.mjs';
 import {socialReply} from '../src/chat/api.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
 import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog,assessTrackEligibility,eligibility,locationDataVersion} from '../src/chat/reliability/facts.mjs';
@@ -179,20 +179,25 @@ test('returns complete catalog directly, independent of model and Top-K',async()
    assert.equal(trace.calls.understanding,0);
  }
 });
-test('single-subject searches include tracks belonging to matching mixed official categories',()=>{
+test('single-subject searches use dedicated category evidence without leaking unrelated members of mixed categories',()=>{
+ const relevant=track=>/security|cyber|fortinet/i.test(track.title)||
+  /\\bAI\\b|artificial intelligence|machine learning|deep learning|natural language processing|computer vision/i.test(track.title);
  const urlsInCategories=pattern=>Object.values(catalog).flatMap(program=>
   Object.values(program.categories??{}).filter(category=>pattern.test(category.title))
-   .flatMap(category=>Object.values(category.tracks??{}).map(track=>track.url)));
+   .flatMap(category=>Object.values(category.tracks??{}).filter(relevant).map(track=>track.url)));
  const urls=reply=>new Set(reply.sources.map(source=>source.url));
  for(const [question,pattern] of [
   ['Security',/security/i],
-  ['AI',/(?:\bAI\b|artificial intelligence)/i]
+  ['AI',/(?:\\bAI\\b|artificial intelligence)/i]
  ]){
   const result=catalogSubjectReply(question,url=>url,{language:'en'});
   assert.ok(result?.trackList,question);
   const returned=urls(result),expected=urlsInCategories(pattern);
   assert.ok(expected.length>0,question+' fixture categories');
-  for(const url of expected)assert.ok(returned.has(url),question+' omitted category member '+url);
+  for(const url of expected)assert.ok(returned.has(url),question+' omitted relevant category member '+url);
+  for(const program of Object.values(catalog))for(const category of Object.values(program.categories??{}))
+   if(pattern.test(category.title))for(const track of Object.values(category.tracks??{}))
+    if(!relevant(track))assert.ok(!returned.has(track.url),question+' leaked unrelated category member '+track.title);
  }
 });
 test('program aliases stay scoped while Odoo searches across programs without model calls',async()=>{
@@ -1343,7 +1348,7 @@ test('compound catalog results preserve all popup links and notes in the rendere
  assert.equal(urls(data).length,expected.size);
  assert.equal(trace.calls.generation,0);
  const {combineReplies}=await import('../src/chat/reliability/responses.mjs');
- const mixed=combineReplies([data,{answer:'The second scope could not be verified.',refused:true}]);
+ const mixed=combineReplies([data,{answer:'',trackList:{intro:'',groups:[],note:'The second scope could not be verified.'},refused:true}]);
  assert.equal(mixed.disposition,'partially_supported');
  assert.match(mixed.trackList.note,/second scope/);
  assert.match(mixed.answer,/second scope/);
@@ -1548,10 +1553,17 @@ test('combined replies do not expose a generic refusal when another action has g
  assert.equal(combined.disposition,'partially_supported');
 });
 test('out-of-scope prompt treats ordinary personal disclosures as conversation, not prohibited requests',()=>{
- const {conversationMessages}=require('../src/chat/reliability/understanding.mjs');
  const prompt=conversationMessages('want to sleep','en','out_of_scope')[0].content;
  assert.match(prompt,/simple personal statement or expression of an ordinary need/);
  assert.match(prompt,/without saying you are unable to help/);
+});
+test('generic NTI catalog browsing remains available after an unrelated conversation turn',async()=>{
+ const {data,trace}=await ask({question:'nti tracks',state:{v:2,topic:'',
+  turns:[{user:'دائرة pcb',assistant:'The NTI PCB Lab provides fabrication services.'}]}},{bindings:{}});
+ assert.equal(trace.path,'list_programs');
+ assert.equal(trace.calls.understanding,0);
+ assert.equal(data.selection,'browse');
+ assert.equal(data.choices.length,programList.length);
 });
 test('outside-scope replies are composed naturally when the planner omits conversation text',async()=>{
  const {data,trace,prompts}=await ask({question:'عايز أنام'},{plans:plan('out_of_scope',{conversation:'أنا NTI Assistant، أقدر أساعدك في معلومات المعهد وبرامجه وخدماته.'}),
