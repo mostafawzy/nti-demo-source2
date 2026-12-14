@@ -21,14 +21,14 @@ export function exactServiceReply(question,resolve){
 // explanatory questions remain in the knowledge-answering path.
 export function serviceTopicReply(question,resolve){
   const text=norm(question);
-  const tokens=text.split(/\\s+/u);
+  const tokens=text.split(/\s+/u);
   const pcb=services.find(service=>service.aliases.some(alias=>{
     const key=norm(alias);
     return key&&(' '+text+' ').includes(' '+key+' ');
   }));
-  if(!pcb||tokens.length>4||/\\b(?:what|why|how|explain|definition|meaning)\\b|ما هو|يعني ايه|اشرح|تعريف/u.test(text))return null;
+  if(!pcb||tokens.length>4||/\b(?:what|why|how|explain|definition|meaning)\b|ما هو|يعني ايه|اشرح|تعريف/u.test(text))return null;
   const official=sourceOf(pcb.name,pcb.url,resolve);
   if(!official)return null;
-  return {answer:/\\p{Script=Arabic}/u.test(question)?pcb.ar:pcb.en,
+  return {answer:/\p{Script=Arabic}/u.test(question)?pcb.ar:pcb.en,
     sources:[official],refused:false,selection:'',disposition:'supported'};
 }
