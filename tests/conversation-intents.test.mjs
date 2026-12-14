@@ -83,3 +83,11 @@ test('known governorates still return their matching Creativa hub', () => {
   assert.equal(reply.completeness.returned, 1);
   assert.match(reply.answer, /NTI Qena/u);
 });
+
+
+test('Arabic acknowledgement is not rewritten as a greeting', () => {
+  const reply = socialReply('اها');
+  assert.ok(reply);
+  assert.equal(reply.kind, 'acknowledgement');
+  assert.match(reply.answer, /تمام، أنا معاك/u);
+});
