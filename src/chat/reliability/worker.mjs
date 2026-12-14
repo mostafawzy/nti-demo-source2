@@ -727,7 +727,18 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         const verified=registration(targets,ar);
         reply={...reply,answer:reply.answer+'\n\n'+verified.answer,trackList:reply.trackList&&{...reply.trackList,note:[reply.trackList.note,verified.answer].filter(Boolean).join('\n')},sources:reply.choices?.length?reply.sources:[...(reply.sources??[]),...verified.sources]};
       }
-      }catch{diag.providerFailure='action_failed';reply=missing(ar,'temporary_system_failure');}
+      }catch(error){
+        diag.providerFailure='action_failed';
+        diag.providerError=typeof error?.code==='string'?error.code:'unclassified';
+        if(action.tool==='find_location'){
+          const directory=locationReply(q,ar,resolve);
+          reply=directory??{answer:textFor(ar,
+            'مش قادر أحدد العنوان من السؤال الحالي. إنت في أنهي محافظة أو منطقة؟',
+            'I could not identify a location from that query. Which governorate or area should I use?'),
+            sources:[],refused:false,disposition:'clarification_required'};
+          diag.locationFallback='structured_directory_or_area_prompt';
+        }else reply=missing(ar,'temporary_system_failure');
+      }
       diag.outcome=reply.disposition??(reply.refused?'insufficient_evidence':'supported');
       diag.ms=Math.round(performance.now()-t);
       active.push(...targets);
