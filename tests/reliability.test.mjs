@@ -188,6 +188,26 @@ test('structured Contact Us directory returns all 17 premises and Creativa hubs'
  assert.equal(q.length,0);
  assert.match(data.answer,/17/);
 });
+test('location directory recovers a small Arabic city typo and keeps the result city-scoped',()=>{
+ const typo=locationReply('مقر الاقهرة',true,url=>url);
+ assert.equal(typo.disposition,'supported');
+ assert.equal(typo.completeness.returned,1);
+ assert.match(typo.answer,/Nasr City/);
+ assert.doesNotMatch(typo.answer,/Smart Village|Creativa/);
+ const plural=locationReply('مقرات القاهرة',true,url=>url);
+ assert.equal(plural.completeness.returned,1);
+ assert.match(plural.answer,/Nasr City/);
+ assert.doesNotMatch(plural.answer,/مراكز إبداع مصر الرقمية/);
+});
+
+test('a city-filtered directory request never falls back to all 17 locations',()=>{
+ const missing=locationReply('مقرات طنطا',true,url=>url);
+ assert.equal(missing.disposition,'not_found');
+ assert.equal(missing.completeness.returned,0);
+ assert.match(missing.answer,/مش لاقي مقرًا/);
+ assert.doesNotMatch(missing.answer,/17 موقعًا/);
+});
+
 test('deployed Worker entry hands off to the experimental reliability pipeline',async()=>{
  const response=await worker.fetch(request({question:'Hello!'}),{});
  assert.equal(response.headers.get('x-nti-pipeline'),VERSION);
