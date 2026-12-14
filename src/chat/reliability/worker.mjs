@@ -833,16 +833,18 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           r=await getRetriever(env);
           trace.stages.initialization_ms=performance.now()-load;
         }
-        const comparison=tool==='compare_tracks';
+        const retrievalTool=route.compare&&targets.length>1?'compare_tracks':tool;
+        const comparison=retrievalTool==='compare_tracks';
+        diag.resolvedRetrievalTool=retrievalTool;
         let fallback;
         const fallbackComparison=()=>fallback===undefined
           ?(fallback=publishedComparison(targets,p=>programOverviewHits(r?.payloads,p),ar,resolve)):fallback;
         const retrievalQuery=facultyReview?q:action.query||q;
         const topic=action.topic||retrievalQuery;
-        const budget=budgets(q,{targets,tool:field==='curriculum'?'track_curriculum':tool,parts:steps.length});
+        const budget=budgets(q,{targets,tool:field==='curriculum'?'track_curriculum':retrievalTool,parts:steps.length});
         const {hits:retrievedHits,evidence:retrieved,failed}=directTrackEvidence.length
           ?{hits:[],evidence:directTrackEvidence,failed:false}
-          :await retrieve(r,{targets,tool,q,retrievalQuery,topic,diag,budget});
+          :await retrieve(r,{targets,tool:retrievalTool,q,retrievalQuery,topic,diag,budget});
         const hits=tool==='find_official_service'&&serviceMatches.length
           ?[...new Map([...retrievedHits,...serviceMatches].map(hit=>[hit.chunk_id??hit.id,hit])).values()]
           :retrievedHits;
