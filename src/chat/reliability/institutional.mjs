@@ -24,7 +24,7 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
     const money=value=>Number(value).toLocaleString('en-US');
     const paragraphs=financingMatches.map(row=>{
       const basic=ar
-        ?row.name+': تمويل لابتوب للعاملين بالعمل الحر من خريجي أو متدربي مبادرات وزارة الاتصالات والجهات التابعة لها. الحد الأقصى '+money(row.maxAmount)+' جنيه، ومعدل الفائدة السنوي المنشور '+row.annualRatePercent+'%، ومدة التمويل '+row.durationMonths+' شهرًا، مع خصم '+row.adminFeeDiscountPercent+'% من المصروفات الإدارية. التمويل لجهاز '+row.device+' واحد كحد أقصى، وليس منحة مجانية.'
+        ?row.name+': تمويل لابتوب للعاملين بالعمل الحر من خريجي أو متدربي مبادرات وزارة الاتصالات والجهات التابعة لها. الحد الأقصى '+money(row.maxAmount)+' جنيه، ومعدل الفائدة السنوي المنشور '+row.annualRatePercent+'%، ومدة التمويل '+row.durationMonths+' شهرًا'+(row.durationMonths%12===0?'، أي '+(row.durationMonths/12===2?'سنتين':row.durationMonths/12+' سنوات'):'')+'، مع خصم '+row.adminFeeDiscountPercent+'% من المصروفات الإدارية. التمويل لجهاز '+row.device+' واحد كحد أقصى، ومش منحة مجانية.'
         :row.name+': laptop financing for freelancers who graduated from or trained in MCIT initiatives and affiliated entities. Maximum amount: '+row.currency+' '+money(row.maxAmount)+'; published annual rate: '+row.annualRatePercent+'%; term: '+row.durationMonths+' months; administrative-fee discount: '+row.adminFeeDiscountPercent+'%. Limited to one '+row.device+'; this is financing, not a free scholarship.';
       const rateConflict=(row.annualRateSources??[]).filter(source=>source.ratePercent!==row.annualRatePercent);
       const rateNote=rateConflict.length
