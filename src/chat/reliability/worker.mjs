@@ -451,6 +451,15 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       // Recover through the same service retrieval/generation path used by an
       // explicit service request; this is evidence-driven, not phrase-driven.
       const clarificationOnly=plan?.actions?.length===1&&plan.actions[0].tool==='clarify';
+      if(clarificationOnly&&!serviceMatches.length){
+        // The initial short-query prefetch is an optimization, not a gate.
+        // If planning asks to clarify, inspect the official corpus once before
+        // deciding that the question has no resolvable NTI meaning.
+        try{
+          if(!r)r=await getRetriever(env);
+          serviceMatches=relatedServiceHits(r.payloads??[],q,q);
+        }catch{}
+      }
       if(clarificationOnly&&serviceMatches.length){
         const recovered={tool:'find_official_service',ids:[],query:q,topic:q,
           entityKind:'services',followUp:false};
