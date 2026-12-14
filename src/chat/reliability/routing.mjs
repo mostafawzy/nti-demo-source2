@@ -137,10 +137,14 @@ export function resolveActions(route,plan,{browseTrack,state,field,wantedKind,di
   if(direct||status||applicant)return actions.slice(0,MAX_ACTIONS);
   return actions.slice(0,MAX_ACTIONS).map(action=>{
     if(action.audience||action.funded)return action;
-    const entityKind=(single&&wantedKind)||action.entityKind;
-    if(!entityKind||!['search_catalog','search_knowledge','find_official_service','list_programs','clarify'].includes(action.tool))return action;
-    if(!wantedKind&&['list_programs','clarify'].includes(action.tool))return action;
-    return {...action,entityKind,tool:entityKind==='training'?'search_catalog':'find_official_service'};
+    // The planner's selected tool is intentional: do not coerce a general
+    // knowledge action into catalog or service retrieval from a broad turn-level hint.
+    // Entity kind only annotates the evidence domain; it does not replace the tool.
+    if(action.tool==='search_catalog'&&action.entityKind==='services')
+      return {...action,tool:'find_official_service'};
+    if(action.tool==='find_official_service')return {...action,entityKind:'services'};
+    if(action.tool==='search_catalog')return {...action,entityKind:'training'};
+    return action;
   });
 }
 
