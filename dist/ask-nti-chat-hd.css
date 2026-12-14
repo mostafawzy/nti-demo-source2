@@ -105,3 +105,6 @@
 /* Isolate embedded Latin terms inside Arabic replies. */
 .nti-chat-preview .nti-chat-ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
 .nti-chat-preview .nti-chat-reply,.nti-chat-preview .nti-chat-user-message{unicode-bidi:plaintext}
+
+/* Keep list markers comfortably inside the reply bubble in both writing directions. */
+.nti-chat-preview .nti-chat-reply ul,.nti-chat-preview .nti-chat-reply ol{list-style-position:outside;padding-inline-start:32px;padding-inline-end:0;margin-inline:0;text-align:start}
