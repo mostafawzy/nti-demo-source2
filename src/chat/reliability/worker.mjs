@@ -236,7 +236,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const serviceAction=!accountAction&&(/\b(?:(?:i want|i need|i'd like|looking)\s+to\s+|need to\s+)(?:make|build|design|fabricate|manufacture|prototype)\b|(?:عايز|عاوزه|عايزه|عاوز|محتاج|محتاجه)\s+(?:اعمل|أعمل|اصمم|أصمم|اصنع|أصنع|انفذ|أنفذ|اطبع|أطبع)/iu.test(q));
     const explicitFacilityReference=/\b(?:nti|national telecommunication institute)\b.{0,50}\b(?:service|facility|lab|laboratory|fabrication|manufacturing)\b|\b(?:service|facility|lab|laboratory)\b.{0,50}\b(?:nti|pcb)\b|خدمات|خدمه|خدمة|معمل|مصنع|تصنيع.{0,30}(?:المعهد|nti|pcb)|(?:المعهد|nti).{0,40}(?:بيقدم|بتقدم|يوفر|خدمات|معمل|تصنيع)/iu.test(q);
     const locationPending=['nearest_location','location_directory','location_directory_more'].includes(state.pending);
-    const locationAnswer=isLocationFollowUp(q)||state.pending==='nearest_location'&&/^[\\p{Script=Arabic}]{3,24}$/u.test(q.trim());
+    const locationAnswer=isLocationFollowUp(q)||state.pending==='nearest_location'&&/^[\p{Script=Arabic}]{3,24}$/u.test(q.trim());
     const locationRequest=(isLocationQuestion(q)||locationAnswer)&&!continueDirectory;
     const refersToPriorLocation=/\b(?:there|here|that area|that location)\b|هناك|فيها|فيه|بالمنطقه/u.test(q);
     const priorLocation=refersToPriorLocation?locationContextFromTurns(state.turns):'';
