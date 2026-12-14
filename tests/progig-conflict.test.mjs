@@ -37,6 +37,6 @@ test('short PCB phrases resolve to the documented NTI PCB service', async () => 
     const result = serviceTopicReply(question, value => value);
     assert.ok(result, question);
     assert.match(result.answer, /PCB/i);
-    assert.ok(result.sources.some(source => source.url === '/pcbfab/'));
+    assert.ok(result.sources.some(source => new URL(source.url).pathname === '/pcbfab/'));
   }
 });
