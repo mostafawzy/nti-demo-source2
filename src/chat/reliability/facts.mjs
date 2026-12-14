@@ -237,7 +237,7 @@ export const isLocationFollowUp=question=>{
 
 export const isLocationQuestion=question=>{
   const text=normalizeLocationText(question);
-  return /\b(?:addresses?|adresses?|adress|addreses|locations?|sites?|branches?|campuses|offices|headquarters)\b|\bwhere\s+(?:is|are)\b|\bcreativa\s+(?:innovation\s+)?(?:hubs?|centers?|centres?)\b|عناوين|عنوان|مواقع|موقع|اماكن|مكان|مقر|فروع|فرع|مكاتب|مكتب|مراكز\s+ابداع|مراكز\s+كريتيفا|فين.{0,30}(?:فرع|مقر|مركز|معمل|مختبر)|(?:فرع|مقر|مركز|معمل|مختبر).{0,30}فين/u.test(text);
+  return /\b(?:addresses?|adresses?|adress|addreses|locations?|sites?|branches?|campuses|offices|headquarters)\b|\bwhere\s+(?:is|are)\b|\bcreativa\s+(?:innovation\s+)?(?:hubs?|centers?|centres?)\b|عناوين|عنوان|مواقع|موقع|اماكن|مكان|مقرات|المقرات|المقار|مقر|فروع|فرع|مكاتب|مكتب|مراكز\s+ابداع|مراكز\s+كريتيفا|فين.{0,30}(?:فرع|مقر|مركز|معمل|مختبر)|(?:فرع|مقر|مركز|معمل|مختبر).{0,30}فين/u.test(text);
 };
 
 const locationStopWords=new Set(['nti','institute','national','telecommunication','address','addresses','location','locations',
