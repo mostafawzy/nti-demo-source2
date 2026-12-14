@@ -309,7 +309,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }
     }
 
-    if(!state.pending&&!state.audience&&!route.compound&&!route.status&&!route.applicant&&!route.conceptIntent){
+    if(!state.pending&&!state.audience&&!route.audience&&!route.compound&&!route.status&&!route.applicant&&!route.conceptIntent){
       const listed=catalogSubjectReply(q,resolve,{language:lang,registrationNote:false});
       // A phrase that is itself a published category title is a catalog
       // discovery request, even when an individual track shares that title.
