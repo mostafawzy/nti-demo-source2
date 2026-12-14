@@ -930,7 +930,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             !knownPrograms.length&&!namedTracks.length&&!serviceMatches.length&&!hits.length&&!evidence.length;
           const interactionEligible=tool==='search_knowledge'&&!failed&&!hits.length&&!evidence.length&&
             !route.catalog&&!route.browse&&!route.compound&&!route.conceptIntent&&!knownPrograms.length&&!namedTracks.length&&!serviceMatches.length&&
-            !explicitFacilityReference&&!isLocationQuestion(q)&&!route.applicationIntent&&!route.status&&!route.applicant;
+            !explicitFacilityReference&&!isLocationQuestion(q)&&!route.applicationIntent&&!route.status&&!route.applicant&&
+            !/\\b(?:what|who|how|when|where|why|which|can|could|does|do|is|are|tell me)\\b|[؟?]|^(?:ايه|ما|ماذا|كيف|فين|ازاي|ليه|هل|ماهي|ما هو|ما هي)\\b/iu.test(q);
           const interaction=interactionEligible?await resolveInteraction(q,lang):null;
           if(interaction){
             reply=interactionResponse(interaction);
