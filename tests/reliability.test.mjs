@@ -1555,7 +1555,7 @@ test('minor Arabic spelling errors do not break graduate programme discovery',as
  assert.equal(data.state.audience,'graduates');
  for(const id of ['dey-hireready','dey-upskilling-evening','dey-creativa','dey-career-launch','nti-erp-courses','nti-huawei-eta']){
    const program=programList.find(item=>item.id===id);
-   assert.ok(data.answer.includes(label(program)));
+   assert.ok(data.answer.includes(program.title??program.name.split(' – ').at(-1)));
  }
 });
 test('British programme wording is treated as catalogue and audience intent',()=>{
