@@ -75,7 +75,7 @@ export function registration(entities,ar){
   return {answer:lines.join('\n'),
     sources:facts.flatMap((f,i)=>f.url?[{title:label(scope[i]),url:f.url}]:[]),
     selection:entities.length===1?entities[0].id:'',refused:false,
-    disposition:facts.every(f=>f.observedStatus)?'partially_supported':'status_unconfirmed'};
+    disposition:'status_unconfirmed'};
 }
 
 export function listCatalog(entities,ar,resolve,{filteredTracks=null}={}){
