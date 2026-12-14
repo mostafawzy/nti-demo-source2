@@ -2030,3 +2030,16 @@ test('goodnight after a location lookup remains conversational',async()=>{
  assert.equal(goodnight.data.disposition,'social');
  assert.match(goodnight.data.answer,/أحلام سعيدة/u);
 });
+
+
+test('persisted interaction traces include the sanitized user question for Observability',async()=>{
+ const saved=[];
+ const response=await reliabilityAsk(request({question:'تصبح على خير'}),{
+  NTI_CORPUS:{put:async(name,value)=>saved.push(JSON.parse(value))}
+ },siteRoutes,{log:()=>{}});
+ assert.equal(response.status,200);
+ assert.equal(saved.length,1);
+ assert.equal(saved[0].question,'تصبح على خير');
+ assert.equal(saved[0].path,'farewell');
+ assert.match(saved[0].answer,/أحلام سعيدة/u);
+});
