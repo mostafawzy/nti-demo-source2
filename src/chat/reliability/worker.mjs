@@ -179,6 +179,26 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     if(social){path=social.kind==='farewell'?'farewell':'social';return finish({answer:social.answer,historyBoundary:true,endConversation:social.endConversation===true,sources:[],refused:false,disposition:'social'},lang,input);}
     const turn=splitGreeting(input);
     let q=safeMessage(turn.question);
+    // Continue the nearest-location dialogue using validated conversation state.
+    if(state.pending==='nearest_location'){
+      const directory=locationReply(q,ar,resolve);
+      if(directory){
+        path='location_directory';resetHistory=true;active=[];pending=directory.disposition==='not_found'?'location_directory_more':null;nextTopic='';
+        trace.localPlan='nearest_location_follow_up';
+        trace.actions.push({tool:'match_location_from_follow_up',returned:directory.completeness?.returned??0});
+        return finish(directory,lang,input,turn.greeted);
+      }
+    }
+    if(state.pending==='location_directory_more'){
+      const wantsAll=/\b(?:yes|show|list|all|sure|okay|ok)\b|اه|أه|أيوه|ايوه|نعم|وريني|اعرض|اعرضلي|هات|باقي|الباقي|كل/u.test(q);
+      if(wantsAll){
+        const directory=locationReply(ar?'عناوين المعهد كلها':'all NTI locations',ar,resolve);
+        path='location_directory';resetHistory=true;active=[];pending=null;nextTopic='';
+        trace.localPlan='location_directory_requested';
+        trace.actions.push({tool:'list_locations',returned:directory.completeness.returned,expected:directory.completeness.expected});
+        return finish(directory,lang,input,turn.greeted);
+      }
+    }
     const decoded=keyboardCandidate(q);
     if(decoded&&!catalogSubjectReply(q,resolve,{registrationNote:false})?.trackList&&!exactTracks(q).length&&!exactPrograms(q).length){
       const aliasOnly=exactPrograms(decoded).length===1&&!catalogScope(decoded).text.trim();
@@ -411,7 +431,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }else if(isLocationQuestion(q)&&!route.compound&&!directTrackEvidence.length&&!browseTrack){
       const directory=locationReply(q,ar,resolve);
       if(directory){
-        path='location_directory';resetHistory=true;active=[];pending=null;nextTopic='';
+        path='location_directory';resetHistory=true;active=[];pending=directory.disposition==='clarification_required'&&(/\b(?:nearest|closest|near me)\b|اقرب|الاقرب/u.test(q))?'nearest_location':null;nextTopic='';
         trace.localPlan='structured_contact_directory';
         trace.actions.push({tool:'list_locations',returned:directory.completeness.returned,
           expected:directory.completeness.expected,complete:directory.completeness.complete});
