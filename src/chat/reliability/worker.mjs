@@ -768,7 +768,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             disposition:reply&&!reply.refused?'field_not_documented_with_eligibility':'field_not_documented'};
         }
         if(!reply){
-          const isolatedUnresolvedTerm=tool==='search_knowledge'&&q.trim().split(/\\s+/u).length===1&&
+          const isolatedUnresolvedTerm=tool==='search_knowledge'&&q.trim().split(/\s+/u).length===1&&
             !route.catalog&&!knownPrograms.length&&!namedTracks.length&&!serviceMatches.length&&
             !hits.length&&!evidence.length;
           if(isolatedUnresolvedTerm){
