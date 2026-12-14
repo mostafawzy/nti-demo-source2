@@ -203,6 +203,19 @@ export function contactReply(question,payloads,ar,resolve){
     refused:false,disposition:'supported'};
 }
 
+const locationAnswerNames=new Set((locationKnowledge.locations??[]).flatMap(row=>[
+  row.name,row.city,row.city_ar,...(row.aliases??[])
+].filter(Boolean).map(normalizeLocationText)));
+export const isLocationFollowUp=question=>{
+  const raw=String(question??'').trim();
+  const text=normalizeLocationText(raw).replace(/^(?:انا )?(?:في|ب|من) /u,'').trim();
+  if(!text)return false;
+  if(locationAnswerNames.has(text))return true;
+  // A bare Arabic locality is a valid answer to "where are you?";
+  // multi-word and mixed-script requests must not inherit that context.
+  return /^[\p{Script=Arabic}]{3,24}$/u.test(text);
+};
+
 export const isLocationQuestion=question=>{
   const text=normalizeLocationText(question);
   // Generic "where can I find..." wording does not prove that the user

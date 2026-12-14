@@ -43,7 +43,7 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
     }
     const structuredIntent=route.programs.length>0||route.tracks.length>0||route.status||
       route.applicant||route.applicationIntent||route.compare||state.pending||state.audience||state.ids.length>0||state.choices.length>0||personal;
-    if(!plan&&run&&structuredIntent)try{
+    if(!plan&&run)try{
       // Keep the planner only for structured programme/application workflows.
       // Open-ended questions go straight to official evidence retrieval.
       const budget=budgets(q,{targets:knownPrograms,parts:route.compound?2:1});

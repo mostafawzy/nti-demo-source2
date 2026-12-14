@@ -10,7 +10,7 @@ import {requestRetrieval} from '../src/chat/reliability/retrieval.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate,discoveryPlan,conversationMessages,plannerMessages} from '../src/chat/reliability/understanding.mjs';
 import {socialReply} from '../src/chat/api.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
-import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog,assessTrackEligibility,eligibility,isContactQuestion,contactReply,locationDataVersion} from '../src/chat/reliability/facts.mjs';
+import {registrationFact,registration,trackFacts,isLocationQuestion,isLocationFollowUp,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog,assessTrackEligibility,eligibility,isContactQuestion,contactReply,locationDataVersion} from '../src/chat/reliability/facts.mjs';
 import {analyzeQuestion,comparisonAction,resolveActions,guardConversation} from '../src/chat/reliability/routing.mjs';
 import {tracks,programList,entity,portalList} from '../src/chat/semantic/entities.mjs';
 import {applicantEligibility} from '../src/chat/track-eligibility.mjs';
@@ -1706,6 +1706,33 @@ test('location requests stay on the structured directory path for exact user phr
    assert.equal(data.disposition,disposition,question);
    assert.equal(q.length,0,question);
  }
+});
+
+test('location follow-up accepts locality answers but rejects a new technical request',()=>{
+ assert.equal(isLocationFollowUp('القاهرة'),true);
+ assert.equal(isLocationFollowUp('المنصورة'),true);
+ assert.equal(isLocationFollowUp('عايز اعمل دايرة pcb'),false);
+ assert.equal(isLocationFollowUp('PCB circuit'),false);
+});
+
+test('a new technical request clears stale nearest-location memory before planning',async()=>{
+ const state={pending:'nearest_location',turns:[{user:'فين أقرب مقر للمعهد ليا؟',assistant:'أكيد، إنت موجود فين؟'}]};
+ const {data,trace}=await ask({question:'عايز اعمل دايرة pcb',state},{
+  plans:plan('out_of_scope',{conversation:'أنا NTI Assistant، متخصص في معلومات المعهد وخدماته. تصميم الدائرة نفسها خارج نطاقي.'}),
+  bindings:{}
+ });
+ assert.equal(trace.localPlan,'new_topic_after_location_prompt');
+ assert.equal(trace.actions[0].tool,'out_of_scope');
+ assert.notEqual(trace.actions[0].tool,'list_locations');
+ assert.equal(data.disposition,'out_of_scope');
+});
+
+test('empty retrieval cannot produce an NTI-supported answer',async()=>{
+ const empty={payloads:[],retrieve:async()=>result([])};
+ const {data,trace}=await ask({question:'PCB circuit'},{plans:plan('search_knowledge'),rr:empty});
+ assert.equal(trace.actions[0].tool,'search_knowledge');
+ assert.equal(data.disposition,'insufficient_evidence');
+ assert.deepEqual(data.sources,[]);
 });
 
 test('nearest premises wording asks for a city without initializing retrieval',async()=>{
