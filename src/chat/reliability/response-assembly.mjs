@@ -48,7 +48,7 @@ export function assembleResponse({
 }){
   const disposition=reply.disposition??(reply.refused?'insufficient_evidence':'supported');
   const response=presentReply(reply,lang==='ar',greeted);
-  const inlineSourcePaths=new Set([...String(response.answer??'').matchAll(/\\[[^\\]]+\\]\\(([^)\\s]+)\\)/gu)]
+  const inlineSourcePaths=new Set([...String(response.answer??'').matchAll(/\[[^\]]+\]\(([^)\s]+)\)/gu)]
     .map(([,url])=>normalizedUrl(url)).filter(Boolean));
   const listedTracks=trackIdsFromList(response);
   const listedPrograms=programIdsFromList(response);
