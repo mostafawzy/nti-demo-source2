@@ -292,19 +292,24 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
 
     if(!state.pending&&!state.audience&&!route.compound&&!route.status&&!route.applicant){
+      const listed=catalogSubjectReply(q,resolve,{language:lang,registrationNote:false});
+      // A phrase that is itself a published category title is a catalog
+      // discovery request, even when an individual track shares that title.
+      if(listed?.trackList?.categoryExact){
+        const listedIds=trackIdsFromList(listed);
+        if(state.turns.length&&!listedIds.some(id=>state.ids.includes(id)||state.choices.includes(id)))resetHistory=true;
+        return finishExact({tool:'search_catalog',entities:knownPrograms,topic:q,reply:listed});
+      }
       const t=namedTracks.length===1&&namedTracks[0];
       if(t&&isTrackTitle(q,t)){
         path='track_overview';active=[t];
         return finish(browse(t,ar,resolve),lang,input,turn.greeted);
       }
-      const shortTopic=q.split(/\s+/u).length<=3&&!/[؟?]/u.test(q)&&!route.status&&!route.applicant&&!route.compound;
-      if(shortTopic&&!route.browse&&!knownPrograms.length){
-        const listed=catalogSubjectReply(q,resolve,{language:lang,registrationNote:false});
-        if(listed?.trackList?.groups.length){
-          const listedIds=trackIdsFromList(listed);
-          if(state.turns.length&&!listedIds.some(id=>state.ids.includes(id)||state.choices.includes(id)))resetHistory=true;
-          return finishExact({tool:'search_catalog',entities:knownPrograms,topic:q,reply:listed});
-        }
+      const shortTopic=q.split(/\\s+/u).length<=3&&!/[؟?]/u.test(q)&&!route.status&&!route.applicant&&!route.compound;
+      if(shortTopic&&!route.browse&&!knownPrograms.length&&listed?.trackList?.groups.length){
+        const listedIds=trackIdsFromList(listed);
+        if(state.turns.length&&!listedIds.some(id=>state.ids.includes(id)||state.choices.includes(id)))resetHistory=true;
+        return finishExact({tool:'search_catalog',entities:knownPrograms,topic:q,reply:listed});
       }
     }
     // Resolve verified funding facts before loading the retriever or planner.
