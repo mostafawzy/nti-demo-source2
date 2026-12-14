@@ -1953,10 +1953,9 @@ test('specific unsupported cities never fall back to unrelated Cairo premises',(
 
 test('location matching uses branch identity and city, never road-name fragments',()=>{
  const cairo=locationReply('مقر القاهرة',true,url=>url);
- assert.equal(cairo.completeness.returned,3);
+ assert.equal(cairo.completeness.returned,1);
  assert.match(cairo.answer,/Nasr City/);
- assert.match(cairo.answer,/Smart Village/);
- assert.match(cairo.answer,/New Capital/);
+ assert.doesNotMatch(cairo.answer,/Smart Village|New Capital/);
  const university=locationReply('مقر جامعة القاهرة',true,url=>url);
  assert.equal(university.disposition,'not_found');
  assert.equal(university.completeness.returned,0);
