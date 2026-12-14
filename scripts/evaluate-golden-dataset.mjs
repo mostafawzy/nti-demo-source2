@@ -11,7 +11,8 @@ const dataset=parseGoldenDataset(readFileSync(datasetPath,'utf8'));
 const traces=tracePath?readFileSync(tracePath,'utf8').split(/\r?\n/u).filter(Boolean).map(line=>JSON.parse(line)):[];
 const report=evaluateGoldenTraces(dataset,traces);
 const summary={total:report.total,traces:report.traces,matched:report.matched,unmatched:report.unmatched,
-  meanRecallAt10:report.meanRecallAtK,zeroRecall:report.zeroRecall};
+  meanRecallAt10:report.meanRecallAtK,zeroRecall:report.zeroRecall,
+  behaviorMeasured:report.behaviorMeasured,behaviorAccuracy:report.behaviorAccuracy};
 process.stdout.write(JSON.stringify(summary,null,2)+'\n');
 if(traces.length){
   for(const row of report.rows.filter(item=>item.matched&&item.missing.length))
