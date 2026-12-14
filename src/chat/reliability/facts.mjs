@@ -203,6 +203,14 @@ export function locationReply(question,ar,resolve){
   const allRequested=/\b(?:all|every|list|addresses|locations|branches|sites)\b|كل|جميع|كافه|كافة|كلها|كلهم|عناوين|فروع|مواقع/u.test(normalized)||!terms.length&&/مقار|مقرات/u.test(normalized);
   if(!matched.length){
     if(allRequested)matched=rows;
+    // If the user supplied a city/area and it did not match the directory,
+    // do not fall back to every headquarters or every Creativa hub.
+    else if(terms.length)return {answer:ar
+      ?'مش لاقي موقعًا منشورًا للمعهد في المنطقة دي ضمن دليل العناوين المتاح. أقدر أعرض لك المواقع المسجلة أو تبحث باسم محافظة تانية.'
+      :'I could not find a published NTI location for that area in the available directory. I can show the listed locations or check another governorate.',
+      sources:[{title:ar?'صفحة عناوين المعهد الرسمية':'Official NTI Contact Us page',url:resolve(locationKnowledge.source_url)}],
+      refused:false,disposition:'not_found',completeness:{expected:rows.length,returned:0,complete:false},
+      data_version:locationKnowledge.data_version};
     else if(/creativa|hub|مراكز ابداع|مركز ابداع/u.test(normalized))
       matched=rows.filter(row=>row.kind==='creativa_hub');
     else if(/\b(?:nti|institute|headquarters|premises)\b|المعهد/u.test(normalized))
