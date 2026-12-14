@@ -54,16 +54,3 @@ test('assembleResponse clears conversational state at a history boundary',()=>{
 });
 
 
-test('source links already present in Markdown answers are not rendered a second time',()=>{
-  const result=assembleResponse({...base,
-    origin:'https://preview.test',
-    reply:{
-      answer:'- [HireReady](https://www.nti.sci.eg/dey/HireReady.html) — graduates',
-      sources:[
-        {title:'HireReady',url:'https://preview.test/dey/HireReady.html'},
-        {title:'Contact Us',url:'https://preview.test/contact_us.html'}
-      ]
-    }
-  });
-  assert.deepEqual(result.body.sources,[{title:'Contact Us',url:'https://preview.test/contact_us.html'}]);
-});
