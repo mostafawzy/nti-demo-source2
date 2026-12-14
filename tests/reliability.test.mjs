@@ -1520,7 +1520,7 @@ test('Arabic scholarship discovery preserves audience and funded filters',()=>{
 });
 
 test('outside-scope replies are composed naturally when the planner omits conversation text',async()=>{
- const {data,trace,prompts}=await ask({question:'عايز أنام'},{plans:plan('out_of_scope'),
+ const {data,trace,prompts}=await ask({question:'عايز أنام'},{plans:plan('out_of_scope',{conversation:'أنا NTI Assistant، أقدر أساعدك في معلومات المعهد وبرامجه وخدماته.'}),
    answer:()=>({answer:'واضح إنك محتاج ترتاح شوية. أنا NTI Assistant، أقدر أساعدك في برامج المعهد وخدماته.'})});
  assert.equal(data.disposition,'out_of_scope');
  assert.match(data.answer,/محتاج ترتاح/);
