@@ -267,7 +267,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const previousCatalogContext=state.ids.length>0||state.choices.length>0||state.audience!==null||!!state.topic||
       ['directory','search','search_catalog','eligibility','get_eligibility','application','get_application_steps',
        'get_registration_status','compare'].includes(state.result_set.operation);
-    if(!state.pending&&!previousCatalogContext&&!state.turns.length&&!route.compound&&!route.status&&!route.applicant&&
+    if(!state.pending&&!previousCatalogContext&&!route.compound&&!route.status&&!route.applicant&&
        !knownPrograms.length&&!namedTracks.length&&isCatalogBrowse(q)){
       path='list_programs';
       return finish(listCatalog([],ar,resolve),lang,input,turn.greeted);
