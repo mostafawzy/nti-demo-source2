@@ -143,6 +143,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     });
     trace.answer=redact(assembled.body.answer??'').slice(0,4000); trace.sources=(assembled.body.sources??[]).map(x=>({title:x.title,url:x.url})); trace.endConversation=assembled.body.endConversation===true;
     end=assembled.disposition;
+    trace.disposition=end;trace.path=path;
     return json(assembled.body);
   };
   const resolveInteraction=async (question,language)=>{
