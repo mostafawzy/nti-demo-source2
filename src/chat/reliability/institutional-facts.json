@@ -219,22 +219,5 @@
         }
       ]
     }
-  ],
-  "careerLaunch": {
-    "id": "cit-career-launch",
-    "name": "CIT Career Launch",
-    "aliases": [
-      "career launch",
-      "cit career launch",
-      "careerlaunch",
-      "كارير لانش",
-      "كارير لانش"
-    ],
-    "url": "https://www.nti.sci.eg/dey/CareerLaunch.html",
-    "daysPerWeek": 4,
-    "hoursPerDay": 6.5,
-    "delivery": "on_site",
-    "session": "morning",
-    "evidence": "The official Career Launch FAQ states a four-day work week, 6.5 working hours per day, morning sessions, and attendance at NTI premises."
-  }
+  ]
 }
