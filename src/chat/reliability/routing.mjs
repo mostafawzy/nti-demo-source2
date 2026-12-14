@@ -87,7 +87,7 @@ export function analyzeQuestion(q){
   const catalogText=normalization(text);
   const audience=/\b(?:graduates?|alumni|degree holders)\b|الخريجين|خريجين|الخريجات|خريجات/.test(normalized)?'graduates':
     /\b(?:students?|undergraduates?)\b|الطلبه|الطلاب|الطالبات|طلبه|طلاب|طالبات/.test(normalized)?'students':null;
-  const audienceRemainder=normalized.replace(/\b(?:scholarships?|grants?|programs?|programmes?|courses?|training|opportunities?|students?|undergraduates?|graduates?|alumni|degree holders|for|the|of)\b|المنح|منح|منحه|منحة|برامج|برنامج|كورسات|كورس|تدريب|فرص|مسارات|المخصصه|مخصصه|الخاصه|بالخريجين|للخريجين|الخريجين|خريجين|الخريجات|خريجات|للطلاب|للطلبه|الطلبه|الطلاب|الطالبات|طلبه|طلاب|طالبات|مموله|ممول|مجاني|مجانيه|مجانية|رسوم|تكلفه|بكام|funded|free|paid|fees|tuition|cost|ل|لل/gu,' ').replace(/\s+/gu,' ').trim();
+  const audienceRemainder=normalized.replace(/\b(?:scholarships?|grants?|programs?|programmes?|courses?|training|opportunities?|students?|undergraduates?|graduates?|alumni|degree holders|for|the|of)\b|المنح|منح|منحه|منحة|البرامج|البرنامج|برامج|برنامج|كورس|تدريب|فرص|مسارات|المخصصه|مخصصه|الخاصه|بالخريجين|للخريجين|الخريجين|خريجين|الخريجات|خريجات|للطلاب|للطلبه|الطلبه|الطلاب|الطالبات|طلبه|طلاب|طالبات|مموله|ممول|مجاني|مجانيه|مجانية|رسوم|تكلفه|بكام|funded|free|paid|fees|tuition|cost|ل|لل/gu,' ').replace(/\s+/gu,' ').trim();
   const audienceOnly=!!audience&&catalogGuard(normalized)&&!audienceRemainder;
   const remainder=withoutNames(catalogText,tracks);
   const browse=isCatalogBrowse(text);
