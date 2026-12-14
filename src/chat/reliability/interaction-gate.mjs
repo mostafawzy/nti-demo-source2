@@ -1,7 +1,7 @@
 const interrogative=/[؟?]|\b(?:what|who|where|when|why|which|how|can|could|does|do|is|are|tell me|compare|explain)\b|^(?:ايه|ما|ماذا|كيف|فين|ازاي|ليه|هل|امتي|متى|قارن|اشرح)(?:\s|$)/iu;
 const ntiIntent=/\b(?:nti|national telecommunication institute|programme|program|course|courses|training|track|tracks|scholarship|application|registration|branch|campus|location|address|service|laboratory|lab|facility|facilities)\b|برامج|برنامج|كورسات?|تدريب|مسارات?|تراكات?|منح|التقديم|التسجيل|مقر|مقرات|فروع|عنوان|عناوين|خدمات|معامل|معمل|المعهد/iu;
 const learningIntent=/\b(?:learn|learning|study|studying|course|courses|training|teach|education)\b|اتعلم|تعلم|اتدرب|تدريب|كورس|كورسات|دراسة|ادرس|تعليم/iu;
-const personalStatement=/^(?:(?:انا|أنا|عايز|عاوزه|عايزه|عاوز|محتاج|محتاجه|بحبك|بحب)(?:\s|$)|i(?:'m| am| want)\b)/iu;
+const personalStatement=/^(?:(?:انا|أنا|عايز|عاوزه|عايزه|عاوز|محتاج|محتاجه|بحبك|بحب)(?:\s|$)|i want\b)/iu;
 const greeting=/^(?:(?:مساء الخير|صباح الخير)(?:\s|$)|(?:good morning|good evening|hello|hi)\b)/iu;
 
 export function isInteractionCandidate(question,route={}, {bareTechnical=false}={}){
