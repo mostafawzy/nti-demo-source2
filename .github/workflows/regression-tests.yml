@@ -38,7 +38,7 @@ jobs:
       - name: Build Cloudflare Pages Worker bundle
         run: npx --yes esbuild@0.28.2 src/worker.mjs --bundle --format=esm --loader:.jsonl=text --outfile=dist/_worker.js
       - name: Run agentic runtime tests
-        run: node --test tests/agentic-agent-loop.test.mjs tests/agentic-agent-runtime.test.mjs tests/agentic-tool-registry.test.mjs tests/agentic-worker.test.mjs
+        run: node --test tests/agentic-agent-loop.test.mjs tests/agentic-agent-runtime.test.mjs tests/agentic-tool-registry.test.mjs tests/agentic-evidence-ledger.test.mjs tests/agentic-worker.test.mjs
       - name: Run unit and regression tests
         run: node --test tests/*.test.mjs tests/historical-regression.mjs
       - name: Replay archived baseline regressions

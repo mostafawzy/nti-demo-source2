@@ -20,27 +20,27 @@ Exit gate: every regression case can be mapped to the exact failing stage, or ex
 - [x] Add a Cloudflare AI native-tool decision adapter and a research runner with mandatory original-query retrieval, bounded iterative tool use, and evidence aggregation.
 - [x] Create the registry from request-scoped production runtime dependencies (retriever, source resolver, request context, and deadline).
 - [x] Wire the research runner and evidence-validated composer behind the NTI_AGENTIC_PREVIEW Preview-only /api/ask flag.
-- [x] Execute focused unit tests for repeated retrieval, parallel calls, invalid tools/arguments, duplicate calls, max-step exhaustion, timeout, and tool failure isolation.
-- [x] Add API-level tests for original-query retrieval, evidence-validated answers, widget response contract, and greeting bypass.
+- [ ] Re-run focused agentic tests after the final social fast-path and original-query-length fixes; previous run had one failing greeting-path test.
+- [ ] Re-run API-level tests after the social fast-path fix; the first run passed the evidence-validated response test but failed the greeting bypass.
 - [ ] Validate full API request/response, widget state compatibility, and deployed Preview flag behavior.
 
 Exit gate: deterministic tests prove the model can retrieve, inspect observations, and retrieve again without route lock-in.
 
-Implementation note (2026-12-15): the typed registry, adapter tests, and loop-level registry enforcement are committed. Cloudflare successfully built the branch Preview at `b7980c6` before the latest loop integration commit; a fresh build is still pending. This validates only the Worker bundle build, not the test suite. The regression workflow now runs for this feature branch and pull requests targeting `new-architecture`. The first full run exposed six baseline failures outside the agentic-only suite; those are being tracked separately. Phase 1 remains open until request-scoped runtime dependencies are wired and the tests are executed.
+Implementation note (2026-12-15): the agentic API is wired behind NTI_AGENTIC_PREVIEW and does not replace the default runtime unless the Preview variable is explicitly enabled. The Worker bundle built successfully in the first CI run. The agentic-only suite initially had 20/21 passing; the remaining greeting-path failure was fixed by returning the social response directly without initializing the response assembler. The latest commit has not yet received a post-fix CI result. The first full-suite run reported six failures in pre-existing conversation, location, and reliability tests on the new-architecture base; these are being kept separate from agentic-specific failures. The first agentic API test also confirmed retrieval-before-planning and citation validation. Phase 1 remains open pending a clean post-fix test run and a deployed Preview verification.
 
 ## Phase 2 — Unified retrieval and domain tools
-- [ ] Make original-query hybrid retrieval available for every substantive NTI question.
-- [ ] Add broad retrieval as the recall floor; scoped retrieval is additive.
-- [ ] Add explicit program, location, policy, procedure, and official-page tool contracts.
-- [ ] Normalize structured tool outputs and retrieved chunks into a common evidence format.
-- [ ] Preserve cross-program policies and unscoped portal procedures during entity-specific requests.
+- [x] Make original-query hybrid retrieval available before agent planning for substantive questions.
+- [x] Add broad retrieval as the recall floor; scoped retrieval is additive through the registry's recall-floor adapter.
+- [x] Add explicit program, location, policy, procedure, and official-page tool contracts.
+- [x] Normalize retrieved chunks and structured-tool evidence in a request-local evidence ledger.
+- [ ] Verify that cross-program policies and unscoped portal procedures survive entity-specific follow-up searches.
 
 Exit gate: tool contract tests and retrieval tests prove no planner rewrite or entity filter can suppress original-query recall.
 
 ## Phase 3 — Evidence coverage and reconciliation
 - [ ] Build requested-fact decomposition and evidence coverage matrix for compound questions.
 - [ ] Re-query missing fact slots within budget.
-- [ ] Detect contradictory values and preserve both source statements.
+- [x] Detect explicit metadata-keyed contradictions and preserve both source statements in the evidence ledger.
 - [ ] Distinguish absent corpus evidence from retrieval misses and tool/provider failures.
 - [ ] Add partial-answer policy with explicit missing fields.
 
@@ -48,7 +48,7 @@ Exit gate: compound golden cases show per-fact coverage; source conflicts are di
 
 ## Phase 4 — Grounded generation
 - [ ] Generate only from normalized evidence and verified structured facts.
-- [ ] Require claim-to-evidence attribution and exact quote validation.
+- [x] Require claim-to-evidence attribution and exact quote validation through the existing semantic answer validator.
 - [ ] Validate numbers, dates, minimum/maximum wording, eligibility, registration freshness, language, and links.
 - [ ] Preserve valid claims if another independent claim is invalid, while clearly disclosing omissions.
 - [ ] Add unsupported and clarification behavior only after retrieval opportunities are exhausted.
