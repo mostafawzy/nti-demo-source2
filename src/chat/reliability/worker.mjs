@@ -147,10 +147,10 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     trace.disposition=end;trace.path=path;
     return json(assembled.body);
   };
-  const resolveInteraction=async (question,language)=>{
+  const resolveInteraction=async (question,language,stage='generation')=>{
     if(!env.AI?.run)return null;
     try{
-      const drafted=await run('generation',conversationMessages(question,language,'interaction'),budgets(question).generation([]));
+      const drafted=await run(stage,conversationMessages(question,language,'interaction'),budgets(question).generation([]));
       const kind=['social','clarify','out_of_scope'].includes(drafted?.kind)?drafted.kind:'';
       const answer=safeConversationText(drafted?.answer);
       if(!kind||!answer||sameAsInput(answer,question))return null;
@@ -256,7 +256,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     // incidental vector hits from turning everyday statements into RAG
     // insufficiency failures; NTI/training questions remain on the RAG path.
     if(isInteractionCandidate(q,route,{bareTechnical})){
-      const interaction=await resolveInteraction(q,lang);
+      const interaction=await resolveInteraction(q,lang,'understanding');
       if(interaction){
         path='interaction_'+interaction.kind;active=[];pending=null;nextTopic='';resetHistory=true;
         trace.actions.push({tool:interaction.kind,stage:'pre_retrieval',reason:'non_question_utterance'});
