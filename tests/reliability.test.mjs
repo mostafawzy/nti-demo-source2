@@ -71,6 +71,16 @@ test('open-ended questions bypass the LLM router and go directly to evidence ret
   assert.equal(compiled.plan.actions[0].query,question);
  }
 });
+test('explicit course discovery bypasses the planner and queries the catalog directly',async()=>{
+ const question='What cybersecurity courses does NTI offer?';
+ const route=analyzeQuestion(question);
+ const trace={format:[]};let plannerCalls=0;
+ const compiled=await compilePlan({route,state:parseState(null),browseTrack:null,field:null,
+  wantedKind:null,trace,run:async()=>{plannerCalls++;return null;},direct:false,target:null,
+  previousTracks:[],missingTechnical:false,personal:false});
+ assert.equal(plannerCalls,0);
+ assert.equal(compiled.plan.actions[0].tool,'search_catalog');
+});
 test('broad Arabic and English training-track requests are catalog browsing, not topic searches',()=>{
  assert.equal(isCatalogBrowse('كل المسارات التدريبية'),true);
  assert.equal(isCatalogBrowse('all training tracks'),true);
