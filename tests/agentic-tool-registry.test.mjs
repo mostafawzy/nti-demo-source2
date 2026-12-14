@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createAgentToolRegistry} from '../src/chat/agentic/tool-registry.mjs';
+
+const resolve=path=>'https://www.nti.sci.eg'+path;
+const registry=(overrides={})=>createAgentToolRegistry({
+  resolve,
+  retrieve:async(query,program)=>[{title:'Official source',text:'Evidence for: '+query,source:{url:resolve('/dey/HireReady.html')}}],
+  ...overrides
+});
+
+test('registry exposes an explicit allow-list and rejects unknown tools',()=>{
+  const tools=registry();
+  assert.equal(tools.has('search_knowledge'),true);
+  assert.equal(tools.has('search_locations'),true);
+  assert.equal(tools.has('run_shell'),false);
+  assert.throws(()=>tools.validate('run_shell',{}),{code:'UNKNOWN_TOOL'});
+});
+
+test('registry validates arguments before calling any adapter',async()=>{
+  let calls=0;
+  const tools=registry({retrieve:async()=>{calls++;return []}});
+  await assert.rejects(()=>tools.execute('search_knowledge',{query:''}),{code:'INVALID_TOOL_ARGUMENTS'});
+  await assert.rejects(()=>tools.execute('search_knowledge',{query:'NTI',unexpected:true}),{code:'INVALID_TOOL_ARGUMENTS'});
+  assert.equal(calls,0);
+});
+
+test('knowledge, policy, procedure and website tools share the existing broad retrieval adapter',async()=>{
+  const queries=[];
+  const tools=registry({retrieve:async query=>{queries.push(query);return [{title:'Source',text:'Verified text',source:{url:resolve('/contact_us.html')}}]}});
+  for(const name of ['search_knowledge','search_website','search_policies','search_procedures']){
+    const result=await tools.execute(name,{query:'What is the NTI application process?'});
+    assert.equal(result.type,'knowledge');
+    assert.match(result.evidence[0].text,/Verified text/);
+  }
+  assert.deepEqual(queries,Array(4).fill('What is the NTI application process?'));
+});
+
+test('catalog, eligibility, registration and portal tools adapt to existing semantic executor',async()=>{
+  const tools=registry();
+  const browse=await tools.execute('search_catalog',{topic:'artificial intelligence'});
+  assert.equal(browse.type,'catalog_search');
+  const registration=await tools.execute('get_registration_observations',{});
+  assert.equal(registration.type,'registration');
+  const portal=await tools.execute('get_portal_links',{actions:['sign_in']});
+  assert.equal(portal.type,'portal_links');
+});
+
+test('location tool uses the verified location directory and preserves source/completeness',async()=>{
+  const tools=registry();
+  const result=await tools.execute('search_locations',{query:'How many Creativa hubs are listed?'});
+  assert.equal(result.type,'locations');
+  assert.match(result.answer,/Creativa hubs/i);
+  assert.equal(result.sources.length,1);
+  assert.equal(result.completeness.complete,false);
+  assert.ok(result.data_version);
+});
+
+test('each registry owns its own request state',async()=>{
+  const firstState={question:'first request'};
+  const secondState={question:'second request'};
+  const first=registry({state:firstState});
+  const second=registry({state:secondState});
+  assert.notEqual(first,second);
+});

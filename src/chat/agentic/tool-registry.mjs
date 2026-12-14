@@ -1,0 +1,133 @@
+import {createExecutor} from '../semantic/facts.mjs';
+import {locationReply} from '../reliability/facts.mjs';
+import {TOOL_SCHEMAS} from '../semantic/tool-contract.mjs';
+
+const text = {type:'string',minLength:1,maxLength:180};
+const id = {type:'string',minLength:1,maxLength:140};
+const ids = {type:'array',minItems:1,maxItems:8,items:id};
+const object = (properties,required=[]) => ({
+  type:'function',
+  function:{name:'',description:'',parameters:{type:'object',properties,required,additionalProperties:false}}
+});
+const custom = [
+  ['search_knowledge','Retrieve broad official NTI knowledge for a substantive question.',{query:text},['query']],
+  ['search_website','Find official NTI website pages and source passages relevant to the query.',{query:text},['query']],
+  ['search_policies','Retrieve official cross-programme policies; do not scope away shared rules.',{query:text},['query']],
+  ['search_procedures','Retrieve official portal and application procedures.',{query:text},['query']],
+  ['search_locations','Search the verified NTI premises and Creativa location directory.',{query:text,context:{type:'string',maxLength:180}},['query']],
+  ['search_catalog','Search the canonical programme and track catalog.',{topic:text,program_id:id,track_ids:{...ids,maxItems:35}},[]],
+  ['get_program_details','Open a verified programme entry from the canonical catalog.',{entity_id:id},['entity_id']],
+  ['get_track_details','Retrieve one or more verified track snapshots.',{track_ids:ids},['track_ids']],
+  ['check_eligibility','Check published programme or track eligibility.',{entity_ids:ids,applicant:{type:'object',additionalProperties:false,required:['quote'],properties:{quote:{type:'string',minLength:2,maxLength:100},study_year:{type:'integer',minimum:1,maximum:5},years_since_graduation:{type:'integer',minimum:0,maximum:60},role:{type:'string',enum:['student','graduate']}}},audience:{type:'string',enum:['student','graduate']}},[]],
+  ['get_registration_observations','Return catalog registration observations without presenting snapshots as live status.',{entity_ids:ids},[]],
+  ['get_portal_links','Return official portal sign-in, account creation, and help links.',{program_id:id,portal_id:{type:'string',enum:['dey','eta','summer','pcb','erp','contact']},actions:{type:'array',minItems:1,maxItems:4,items:{type:'string',enum:['sign_in','create_account','help','account_status']}}},['actions']]
+].map(([name,description,properties,required])=>({
+  type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}
+}));
+
+const semanticNames = new Set(TOOL_SCHEMAS.map(x=>x.function.name));
+const customNames = new Set(custom.map(x=>x.function.name));
+const aliases = Object.freeze({
+  search_knowledge:'knowledge_retrieval',
+  search_website:'knowledge_retrieval',
+  search_policies:'knowledge_retrieval',
+  search_procedures:'knowledge_retrieval',
+  search_catalog:'catalog_search',
+  get_program_details:'catalog_browse',
+  get_track_details:'track_details',
+  check_eligibility:'eligibility',
+  get_registration_observations:'registration_status',
+  get_portal_links:'portal_links'
+});
+
+function fail(code,message){
+  return Object.assign(new Error(message),{code});
+}
+function validValue(schema,value){
+  if(schema.type==='object'){
+    if(!value||typeof value!=='object'||Array.isArray(value))return false;
+    if(schema.additionalProperties===false&&Object.keys(value).some(k=>!Object.hasOwn(schema.properties??{},k)))return false;
+    return (schema.required??[]).every(k=>Object.hasOwn(value,k))&&
+      Object.entries(value).every(([k,v])=>schema.properties?.[k]&&validValue(schema.properties[k],v));
+  }
+  if(schema.type==='array')return Array.isArray(value)&&value.length>=(schema.minItems??0)&&
+    value.length<=(schema.maxItems??Infinity)&&value.every(v=>validValue(schema.items,v));
+  if(schema.type==='integer')return Number.isInteger(value)&&value>=(schema.minimum??-Infinity)&&value<=(schema.maximum??Infinity);
+  if(schema.type==='string')return typeof value==='string'&&value.trim().length>=(schema.minLength??0)&&
+    value.length<=(schema.maxLength??Infinity)&&(!schema.enum||schema.enum.includes(value))&&
+    !/[\u0000-\u001f\u007f]/u.test(value);
+  return false;
+}
+const schemas = new Map([
+  ...TOOL_SCHEMAS.map(x=>[x.function.name,x.function.parameters]),
+  ...custom.map(x=>[x.function.name,x.function.parameters])
+]);
+const publicTools = Object.freeze([
+  ...TOOL_SCHEMAS.filter(x=>!['knowledge_retrieval','catalog_search','track_details','eligibility',
+    'registration_status','portal_links','catalog_browse'].includes(x.function.name)),
+  ...custom
+]);
+
+/**
+ * Create one registry per request. The semantic executor and all adapters share
+ * only this request's state; no conversation/user data is stored at module scope.
+ *
+ * retrieve(query, program) must preserve the original query as a broad retrieval
+ * path. Any rewritten or entity-scoped search belongs inside that adapter as an
+ * additional path, never as a replacement.
+ */
+export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={}}={}){
+  if(typeof resolve!=='function')throw new TypeError('Tool registry requires a source resolver.');
+  if(typeof retrieve!=='function')throw new TypeError('Tool registry requires a knowledge retrieval adapter.');
+  const executeSemantic=createExecutor({resolve,retrieve,now});
+  const requestState=state&&typeof state==='object'?state:{};
+
+  function validate(name,args){
+    const schema=schemas.get(name);
+    if(!schema||(!semanticNames.has(name)&&!customNames.has(name)))throw fail('UNKNOWN_TOOL','Tool is not allow-listed.');
+    if(!validValue(schema,args))throw fail('INVALID_TOOL_ARGUMENTS','Tool arguments do not match the registered schema.');
+    return true;
+  }
+
+  async function execute(name,args,options={}){
+    validate(name,args);
+    if(name==='search_locations'){
+      const ar=/[\p{Script=Arabic}]/u.test(args.query);
+      const result=locationReply(args.query,ar,resolve,args.context??'');
+      return result?{
+        type:'locations',
+        answer:result.answer,
+        evidence:(result.sources??[]).map(source=>({title:source.title,text:result.answer,source:{url:source.url}})),
+        sources:result.sources??[],
+        disposition:result.disposition??'supported',
+        completeness:result.completeness??null,
+        data_version:result.data_version??null
+      }:{type:'locations',answer:null,evidence:[],disposition:'not_found'};
+    }
+    const semanticName=aliases[name]??name;
+    let semanticArgs=args;
+    if(name==='search_knowledge'||name==='search_website'||name==='search_policies'||name==='search_procedures'){
+      semanticArgs={query:args.query};
+    }else if(name==='search_catalog'){
+      semanticArgs={topic:args.topic,...(args.program_id?{program_id:args.program_id}:{}),...(args.track_ids?{track_ids:args.track_ids}:{})};
+    }else if(name==='get_program_details'){
+      semanticArgs={entity_id:args.entity_id};
+    }else if(name==='get_track_details'){
+      semanticArgs={track_ids:args.track_ids};
+    }else if(name==='check_eligibility'){
+      semanticArgs={...(args.entity_ids?{entity_ids:args.entity_ids}:{}),...(args.applicant?{applicant:args.applicant}:{}),...(args.audience?{audience:args.audience}:{})};
+    }else if(name==='get_registration_observations'){
+      semanticArgs={...(args.entity_ids?{entity_ids:args.entity_ids}:{})};
+    }else if(name==='get_portal_links'){
+      semanticArgs={...(args.program_id?{program_id:args.program_id}:{}),...(args.portal_id?{portal_id:args.portal_id}:{}),actions:args.actions};
+    }
+    return executeSemantic({name:semanticName,args:semanticArgs},options.state??requestState);
+  }
+
+  return Object.freeze({
+    tools:publicTools,
+    has:name=>schemas.has(name),
+    validate,
+    execute
+  });
+}
