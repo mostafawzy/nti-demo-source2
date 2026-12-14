@@ -145,7 +145,7 @@ function resolveContext(action,state){
 export function resolveActions(route,plan,{browseTrack,state,field,wantedKind,direct}){
   const {q,status,trackStatus,applicant,compound,compare}=route;
   const ids=browseTrack?[browseTrack.id]:[];
-  const availabilityTarget=/\b(?:tracks?|courses?|programs?|scholarships?|grants?)\b|مسار(?:ات)?|تراك(?:ات)?|كورس(?:ات)?|برنامج(?:ات)?|منح|منحه/u.test(q);
+  const availabilityTarget=/\b(?:tracks?|courses?|programs?|scholarships?|grants?)\b|مسار(?:ات)?|تراك(?:ات)?|كورس(?:ات)?|برامج|برنامج|منح|منحه/u.test(q);
   const statusActionAllowed=status||trackStatus||availabilityGuard(q)&&!route.audience&&(route.catalog||route.programs?.length>0||route.tracks?.length>0||availabilityTarget);
   const actions=(plan?.actions.map(a=>resolveContext(guardConversation(a,route,state,browseTrack),state))??[{tool:'search_knowledge',ids,query:q,topic:browseTrack?state.topic:''}]).map(action=>
     action.tool==='get_registration_status'&&!statusActionAllowed

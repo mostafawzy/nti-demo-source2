@@ -224,15 +224,15 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const {programs:knownPrograms,named:namedTracks}=route;
     const selectedTrackContext=[...state.ids,...state.choices].some(id=>isTrack(entity(id)));
     const localTrackFact=!!trackField(route.remainder||q)&&(namedTracks.length>0||selectedTrackContext);
-    const exactCatalog=route.catalog&&!route.audience&&!route.compound&&!route.applicant&&!route.status;
+    const exactCatalog=route.catalog&&route.browse&&!route.audience&&!route.compound&&!route.applicant&&!route.status;
     const applicationRequest=route.applicationIntent&&!route.compound&&!route.status;
     const shortUnknown=!knownPrograms.length&&!namedTracks.length&&q.trim().split(/\s+/u).length===1;
-    const shortUnresolvedTerm=shortUnknown&&!bareTechnical&&!route.catalog&&!route.status&&!route.trackStatus&&!route.applicant&&!route.applicationIntent&&!state.ids.length&&!state.choices.length&&!state.topic;
+    const shortUnresolvedTerm=shortUnknown&&!bareTechnical&&!trace.keyboardRecovered&&!route.catalog&&!route.status&&!route.trackStatus&&!route.applicant&&!route.applicationIntent&&!state.ids.length&&!state.choices.length&&!state.topic;
     if(shortUnresolvedTerm){
       path='clarify_ambiguous_term';active=[];pending=null;nextTopic='';
       trace.actions.push({tool:'clarify',reason:'unresolved_single_term'});
       return finish({
-        answer:textFor(ar,'تقصد إيه بالمصطلح ده؟ هل بتسأل عن مسار تدريبي في NTI ولا معمل أو خدمة تابعة للمعهد؟','Could you clarify what you mean by this term? Are you asking about an NTI training track, or an institute lab or service?'),
+        answer:textFor(ar,'ممكن تكمل سؤالك وتوضح تقصد مسار تدريبي في NTI ولا معمل أو خدمة تابعة للمعهد؟','Could you complete your question and clarify whether you mean an NTI training track, or an institute lab or service?'),
         sources:[],choices:[],selection:'',refused:false,disposition:'clarification_required'
       },lang,input,turn.greeted);
     }
@@ -449,7 +449,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         return finish(clarification(ar,previousTracks),lang,input,turn.greeted);
     }
     const previousPrograms=uniq([...state.ids,...state.choices]).map(entity).filter(isProgram);
-    const factMarkers=q.match(/\b(?:rate|interest|amount|price|cost|duration|length|requirements|prerequisites|documents)\b|الفايده|الفائدة|الفائده|المبلغ|السعر|التكلفه|التكلفة|المدة|مده|الشروط|المتطلبات|المستندات/gu)??[];
+    const factMarkers=q.match(/\b(?:rate|interest|amount|price|cost|duration|length|requirements|prerequisites|documents)\b|الفايده|الفائدة|الفائده|المبلغ|السعر|التكلفه|التكلفة|المدة|مدة|مده|الشروط|المتطلبات|المستندات/gu)??[];
     const multipleFactRequest=factMarkers.length>1;
     if(field==='duration'&&!target&&!previousTracks.length&&!route.compound&&!multipleFactRequest){
       const durationPrograms=knownPrograms.length?knownPrograms:previousPrograms;

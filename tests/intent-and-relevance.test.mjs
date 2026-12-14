@@ -28,7 +28,7 @@ test('planner registration-status actions are rejected without a status intent',
   assert.equal(actions[0].tool,'search_knowledge');
 });
 
-test('a single generic term cannot select an unrelated service by lexical coincidence',()=>{
+test('service retrieval can surface lexical candidates for the worker to validate',()=>{
   const cctv={entityType:'service',title:'Closed Circuit Television',text:'Closed circuit television services and systems.'};
   assert.equal(relatedServiceHits([cctv],'circuit','circuit').length,1);
   assert.equal(relatedServiceHits([cctv],'closed circuit television','closed circuit television').length,1);
@@ -54,4 +54,12 @@ test('graduate availability is classified as eligibility rather than registratio
   const actions=resolveActions(route,{actions:[{tool:'get_registration_status',ids:[],query:'availability'}]},{browseTrack:null,state:parseState(null),field:null,wantedKind:null,direct:false});
   assert.equal(actions[0].tool,'get_eligibility');
   assert.equal(actions[0].audience,'graduates');
+});
+
+
+test('ambiguous availability on a named track can be routed to registration status by the planner',()=>{
+  const route=analyzeQuestion('هل متاح تراك Odoo');
+  assert.equal(route.status,false);
+  const actions=resolveActions(route,{actions:[{tool:'get_registration_status',ids:[],query:'availability'}]},{browseTrack:null,state:parseState(null),field:null,wantedKind:null,direct:false});
+  assert.equal(actions[0].tool,'get_registration_status');
 });
