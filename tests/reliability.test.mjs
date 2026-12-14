@@ -997,15 +997,15 @@ test('retrieval refuses to start work after the overall request deadline',async(
  assert.equal(calls,0);
  assert.equal(out.failed,true);
 });
-test('audience directory links each programme name inline instead of appending a separate link list',()=>{
+test('audience directory links each programme name inline and retains its official source',()=>{
  const eligible=matchingPrograms(programList,{audience:'graduates',funded:false});
  const reply=eligibility(eligible,true,{audience:'graduates'});
  assert.ok(eligible.length>0);
  for(const program of eligible){
   const name=program.title??program.name.split(' – ').at(-1);
-  assert.ok(reply.answer.includes('['+name+'](<https://www.nti.sci.eg/'),name+' should be an inline official link');
+  assert.ok(reply.answer.includes('['+name+'](https://www.nti.sci.eg/'),name+' should be an inline official link');
+  assert.ok(reply.sources.some(source=>source.title===name&&source.url.startsWith('https://www.nti.sci.eg/')),name+' should retain its official source');
  }
- assert.deepEqual(reply.sources,[]);
 });
 
 test('track eligibility never infers faculty acceptance from unreviewed popup text',()=>{
