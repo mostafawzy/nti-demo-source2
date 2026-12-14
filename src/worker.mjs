@@ -5,7 +5,7 @@ import {baselineStatus} from './chat/baseline/cloudflare.mjs';
 
 import {reliabilityAsk, VERSION, HOST} from './chat/reliability/worker.mjs';
 import {confidenceLab} from './chat/baseline/confidence-lab.mjs';
-import {submitFeedback,listAdminRecords} from './chat/reliability/trace-store.mjs';
+import {submitFeedback,listAdminRecords,clearAdminRecords} from './chat/reliability/trace-store.mjs';
 
 export default {
   async fetch(request, env, ctx) {
@@ -16,7 +16,7 @@ export default {
     const isProjectPagesPreview=/^[a-f0-9]{8}\.nti-demo-source2\.pages\.dev$/.test(hostname);
     if (pathname === '/api/ask' && !allowedHosts.has(hostname) && !isProjectPagesPreview) return new Response('Not found', {status:404});
     if (pathname === '/api/feedback') return submitFeedback(request,env);
-    if (pathname === '/api/admin/traces') return listAdminRecords(request,env,'traces');
+    if (pathname === '/api/admin/traces') return request.method==='DELETE' ? clearAdminRecords(request,env,'traces') : listAdminRecords(request,env,'traces');
     if (pathname === '/api/admin/feedback') return listAdminRecords(request,env,'feedback');
     if (pathname === '/confidence-lab') return confidenceLab(request, env);
     if (pathname === '/private-preview-login') return new Response('Not found', {status:404});
