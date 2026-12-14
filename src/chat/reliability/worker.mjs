@@ -54,6 +54,13 @@ const missing=(ar,disposition='insufficient_evidence')=>({
   answer:fallbackText[disposition][ar?'ar':'en'],sources:[],selection:'',refused:true,disposition
 });
 const safeMessage=s=>redact(s).slice(0,500);
+const sameAsInput=(reply,input)=>{
+  const normalize=value=>String(value??'').normalize('NFKC').toLowerCase()
+    .replace(/[\\u064b-\\u065f\\u0670]/gu,'').replace(/[أإآ]/gu,'ا').replace(/ى/gu,'ي')
+    .replace(/[^\\p{L}\\p{N}]+/gu,'').trim();
+  const a=normalize(reply),b=normalize(input);
+  return !!a&&!!b&&a===b;
+};
 const toolTopic=(action,state,current)=>action.tool==='search_catalog'?action.topic||(action.followUp?state.topic:''):action.followUp?state.topic:'';
 
 
@@ -685,6 +692,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             diag.conversationGenerationFailure=error.truncated?'output_truncated':'provider_error';
           }
         }
+        if(sameAsInput(conversational,q))conversational='';
         const socialFallback=tool==='social'&&!conversational?socialReply(q):null;
         reply={answer:conversational||socialFallback?.answer||(tool==='social'?SOCIAL[lang]:OUT[lang]),sources:[],historyBoundary:true,
           endConversation:tool==='social'&&(action.endConversation===true||socialFallback?.endConversation===true),refused:false,disposition:tool};
