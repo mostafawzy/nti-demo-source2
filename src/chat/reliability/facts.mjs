@@ -218,7 +218,7 @@ const locationAnswerNames=new Set((locationKnowledge.locations??[]).flatMap(row=
 ].filter(Boolean).map(normalizeLocationText)));
 export const isLocationFollowUp=question=>{
   const raw=String(question??'').trim();
-  const text=normalizeLocationText(raw).replace(/^(?:انا )?(?:في|ب|من) /u,'').trim();
+  const text=normalizeLocationText(raw).replace(/^(?:(?:what|how) about|and|also|طب|طيب|بالنسبه(?: ل)?|وبالنسبه(?: ل)?)\\s+/u,'').replace(/^(?:انا )?(?:في|ب|من) /u,'').trim();
   if(!text)return false;
   if(locationAnswerNames.has(text))return true;
   // Match a known multi-word city or locality after conversational prepositions.
@@ -308,7 +308,7 @@ export function locationReply(question,ar,resolve){
   if(premises.length)sections.push((ar?'مقار المعهد الرئيسية':'NTI premises')+' ('+premises.length+')\n'+premises.map(render).join('\n\n'));
   if(hubs.length)sections.push((ar?'مراكز إبداع مصر الرقمية (Creativa)':'Creativa Digital Egypt Innovation Hubs')+' ('+hubs.length+')\n'+hubs.map(render).join('\n\n'));
   return {answer:sections.join('\n\n'),sources:[sourceRow],refused:false,disposition:'supported',
-    completeness:{expected:categoryRows.length,returned:matched.length,complete:matched.length===categoryRows.length},
+    completeness:{expected:rows.length,returned:matched.length,complete:matched.length===rows.length},
     data_version:locationKnowledge.data_version};
 }
 

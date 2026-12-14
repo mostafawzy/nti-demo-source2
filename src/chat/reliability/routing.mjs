@@ -11,8 +11,8 @@ export const exactPrograms=q=>catalogProgramIds(q).map(entity).filter(isProgram)
 export const exactTracks=literalTracks;
 export function ordinalIndex(question){
   const q=normalization(question);
-  const noun='(?:one|option|choice|track|program|programme|course|واحد|واحده|اختيار|مسار|تراك|برنامج|كورس)';
-  const boundedNumber=q.match(new RegExp('(?:^|\\\\s)(\\\\d+)(?:st|nd|rd|th)?\\\\s+'+noun+'(?=$|\\\\s)'));
+  const noun=/(?:one|option|choice|track|program|programme|course|واحد|واحده|اختيار|مسار|تراك|برنامج|كورس)/u;
+  const boundedNumber=q.match(/(?:^|\s)(\d+)(?:st|nd|rd|th)?\s+(?:one|option|choice|track|program|programme|course|واحد|واحده|اختيار|مسار|تراك|برنامج|كورس)(?=$|\s)/u);
   const labeledNumber=q.match(/(?:^|\s)(?:option|choice|track|program|programme|number|اختيار|رقم)\s+(\d+)(?=$|\s)/u);
   const numeric=boundedNumber??labeledNumber;
   if(numeric){
@@ -20,15 +20,16 @@ export function ordinalIndex(question){
     return Number.isInteger(n)&&n>0&&n<=40?n-1:-1;
   }
   const words={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10,
-    اول:1,الاول:1,اولي:1,الاولى:1,تاني:2,تانيه:2,الثاني:2,ثاني:2,ثانيه:2,تالت:3,تالته:3,الثالث:3,ثالث:3,ثالثه:3,
+    اول:1,الاول:1,اولي:1,الاولى:1,تاني:2,تانيه:2,التاني:2,الثاني:2,ثاني:2,ثانيه:2,تالت:3,تالته:3,التالت:3,الثالث:3,ثالث:3,ثالثه:3,
     رابع:4,رابعه:4,الرابع:4,خامس:5,خامسه:5,الخامس:5,سادس:6,سادسه:6,السادس:6};
-  const wordPattern=new RegExp('(?:^|\\\\s)(?:the\\\\s+)?('+Object.keys(words).join('|')+')\\\\s+'+noun+'(?=$|\\\\s)');
-  const wordMatch=q.match(wordPattern);
+  const exactWord=q.replace(/^ال/u,'');
+  if(Object.hasOwn(words,q))return words[q]-1;
+  if(Object.hasOwn(words,exactWord))return words[exactWord]-1;
+  const wordMatch=q.match(/(?:^|\s)(?:the\s+)?(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|اول|الاول|اولي|الاولى|تاني|تانيه|التاني|الثاني|ثاني|ثانيه|تالت|تالته|التالت|الثالث|ثالث|ثالثه|رابع|رابعه|الرابع|خامس|خامسه|الخامس|سادس|سادسه|السادس)\s+(?:one|option|choice|track|program|programme|course|واحد|واحده|اختيار|مسار|تراك|برنامج|كورس)(?=$|\s)/u);
   if(wordMatch)return words[wordMatch[1]]-1;
   const arabicTrailing=q.match(/(?:البرنامج|برنامج|المسار|مسار|التراك|تراك|الاختيار|اختيار)\s+(?:ال)?(اول|تاني|ثاني|تالت|ثالث|رابع|خامس|سادس)(?=$|\s)/u);
   if(arabicTrailing){
-    const key=arabicTrailing[1];
-    const value={اول:1,تاني:2,ثاني:2,تالت:3,ثالث:3,رابع:4,خامس:5,سادس:6}[key];
+    const value={اول:1,تاني:2,ثاني:2,تالت:3,ثالث:3,رابع:4,خامس:5,سادس:6}[arabicTrailing[1]];
     return value-1;
   }
   return -1;

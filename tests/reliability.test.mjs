@@ -1503,7 +1503,10 @@ test('nearest-location flow persists the requested area and only lists all locat
  const qena=await ask({question:'قنا',state:first.data.state});
  assert.equal(qena.data.completeness.returned,1);
  assert.match(qena.data.answer,/NTI Qena/u);
- assert.equal(qena.data.state.pending_state.action,null);
+ assert.equal(qena.data.state.pending_state.action,'location_directory');
+ const asyut=await ask({question:'What about Asyut?',state:qena.data.state});
+ assert.equal(asyut.data.completeness.returned,1);
+ assert.match(asyut.data.answer,/NTI Asyut/u);
 
  const unknown=await ask({question:'فين أقرب فرع ليا؟'});
  const noMatch=await ask({question:'العريش',state:unknown.data.state});
