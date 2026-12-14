@@ -48,10 +48,14 @@ export function requestRetrieval(trace,deadline=Infinity){
       const scopedOpts={...broadOpts,top_k:tool==='search_catalog'?16:comparison?12:14,filters:scopedFilters};
       const capture=(x,variant,filters)=>diag.retrieval.push({variant,filters,mode:x.mode,errors:x.errors,stages:x.timings_ms,
         candidates:x.candidates,selected:traceRows(x.hits??[])});
-      const [broadResult,scopedResult]=await Promise.all([
-        search(r,retrievalQuery,broadOpts),
-        Object.keys(scopedFilters).length?search(r,retrievalQuery,scopedOpts):Promise.resolve(null)
-      ]);
+      const scopedPromise=Object.keys(scopedFilters).length
+        ?search(r,retrievalQuery,scopedOpts).catch(error=>{
+          diag.retrieval.push({variant:'scoped_recall',filters:scopedFilters,errors:['scoped_retrieval_failed'],
+            code:typeof error?.code==='string'?error.code:'retrieval_failed'});
+          return null;
+        }):Promise.resolve(null);
+      const broadPromise=search(r,retrievalQuery,broadOpts);
+      const [scopedResult,broadResult]=await Promise.all([scopedPromise,broadPromise]);
       capture(broadResult,'broad_unfiltered',broadOpts.filters);
       if(scopedResult)capture(scopedResult,'scoped_recall',scopedOpts.filters);
       const conceptScope=found=>comparison&&scope.length===1&&isProgram(scope[0])?found.filter(h=>!h.track_code&&!h.track_name):found;
@@ -60,23 +64,27 @@ export function requestRetrieval(trace,deadline=Infinity){
       // page title ("Contact Us"). Add a source-oriented sparse recall pass.
       let locationHits=[],originalQueryHits=[];
       if(retrievalQuery!==q){
-        const originalResult=await search(r,q,{...broadOpts,top_k:14},true);
-        capture(originalResult,'original_query_sparse',{});
-        originalQueryHits=originalResult.hits??[];
+        try{
+          const originalResult=await search(r,q,{...broadOpts,top_k:14},true);
+          capture(originalResult,'original_query_sparse',{});
+          originalQueryHits=originalResult.hits??[];
+        }catch(error){diag.retrieval.push({variant:'original_query_sparse',errors:['original_query_retrieval_failed']});}
       }
       if(tool==='find_location'){
         const directoryQuery=[q,'NTI contact us official premises offices branches Creativa hubs address location',
           'عنوان المعهد المقر الفروع المراكز عناوين التواصل'].join(' ');
-        const directoryResult=await search(r,directoryQuery,{...broadOpts,top_k:28},true);
-        capture(directoryResult,'location_directory_sparse',{});
-        locationHits=directoryResult.hits??[];
+        try{
+          const directoryResult=await search(r,directoryQuery,{...broadOpts,top_k:28},true);
+          capture(directoryResult,'location_directory_sparse',{});
+          locationHits=directoryResult.hits??[];
+        }catch(error){diag.retrieval.push({variant:'location_directory_sparse',errors:['location_retrieval_failed']});}
       }
       const contactDirectory=tool==='find_location'?(r.payloads??[]).filter(hit=>
         official(hit.url)?.split('#')[0]==='https://www.nti.sci.eg/contact_us.html'):[];
       const merged=[...contactDirectory,...overview,...conceptScope(broadResult.hits??[]),
         ...conceptScope(scopedResult?.hits??[]),...originalQueryHits,...locationHits];
       const uniqueCandidates=[...new Map(merged.map(h=>[h.chunk_id??h.id,h])).values()];
-      const candidates=rerankCandidates(uniqueCandidates,retrievalQuery,{targets:scope,limit:tool==='search_catalog'?36:28});
+      const candidates=rerankCandidates(uniqueCandidates,retrievalQuery,{targets:scope,limit:tool==='search_catalog'?36:tool==='find_location'?64:28});
       diag.reranking={input:uniqueCandidates.length,output:candidates.length,top:candidates.slice(0,8).map(h=>({chunk_id:h.chunk_id??h.id,score:h.rerank_score,coverage:h.rerank_diagnostics?.coverage}))};
       let scopedEvidence=selectEvidence(candidates,scope,budget.contextBytes,{limits:budget,diversity:tool==='find_official_service'});
       if((!scopedEvidence.length||tool==='search_catalog'&&!rankCatalogEvidence(candidates,topic,scope).length)&&retrievalQuery!==q){
