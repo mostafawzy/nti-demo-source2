@@ -133,7 +133,7 @@
         }
         appendText(node, value.slice(offset));
       }
-      const markdownLink = /\\[([^\\]]+)\\]\\(([^)\\s]+)\\)/g;
+      const markdownLink = /\[([^\]]+)\]\(([^)\s]+)\)/g;
       let offset = 0;
       for (const hit of rendered.matchAll(markdownLink)) {
         appendPlain(rendered.slice(offset,hit.index));
