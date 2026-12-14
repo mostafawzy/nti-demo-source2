@@ -94,6 +94,14 @@ test('typed AI courses lists 15 actual catalog tracks grouped across five progra
   assert.ok(b.sources.some(s=>s.url.endsWith('/summertraining/modulesSumm.php?catID=506#track-9028')));
   assert.ok(b.sources.some(s=>s.url.endsWith('/dey/coursescr.php?catID=403#track-8102')));
 });
+test('Generative AI resolves to the published AI catalog subject instead of one title match',async()=>{
+  const b=await (await call('Generative AI')).json();
+  assert.equal(b.trackList.groups.length,5);
+  assert.equal(b.trackList.groups.flatMap(g=>g.tracks).length,15);
+  assert.ok(b.sources.every(s=>/#track-\\d+$/.test(s.url)));
+  assert.ok(b.answer.includes('Agentic AI Developer'));
+  assert.ok(b.answer.includes('Natural Language Processing'));
+});
 test('AI catalog scope respects a named program without adding other program links',async()=>{
   for(const q of ['كورسات الذكاء الاصطناعي في التدريب الصيفي','Which AI courses does Summer Training offer?']){
     const b=await (await call(q)).json();
