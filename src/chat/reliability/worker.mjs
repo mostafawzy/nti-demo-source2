@@ -283,7 +283,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         audienceFilter={audience:'graduates',funded:false};
         const follow=ar?'تحب تعرف تفاصيل أنهي برنامج أو مجال تدريبي؟':'Which programme or training field would you like to explore?';
         const choices=eligible.map(p=>({title:label(p),id:p.id,kind:'clarification',control:'browse'}));
-        return finish({...details,answer:details.answer+'\\n\\n'+follow,choices,selection:'browse'},lang,input,turn.greeted);
+        return finish({...details,answer:details.answer+'\n\n'+follow,choices,selection:'browse'},lang,input,turn.greeted);
       }
     }
     if(personalApplicationStatus(q)){
