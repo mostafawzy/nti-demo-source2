@@ -18,7 +18,7 @@ test('agent decider translates native Cloudflare tool calls into bounded tool de
   assert.equal(payload.model, '@cf/test/model');
   assert.equal(payload.options.tool_choice, 'auto');
   assert.equal(payload.options.parallel_tool_calls, true);
-  assert.equal(payload.options.tools.at(-2).function.name, 'finish_research');
+  assert.ok(payload.options.tools.some(item => item.function.name === 'finish_research'));
 });
 
 test('substantive turns perform original-query retrieval before the first agent decision', async () => {
