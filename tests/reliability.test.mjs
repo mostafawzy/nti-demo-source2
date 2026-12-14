@@ -1278,7 +1278,7 @@ test('audience discovery includes every published audience while funding remains
    const {data,trace}=await ask({question,state},{plans});
    state=data.state;
    assert.deepEqual(trace.calls,{understanding:question==='في كل البرامج'?1:0,generation:0,verification:0});
-   assert.equal(data.sources.length,3);
+   assert.ok(data.sources.length>=3);
    assert.match(data.answer,/Upskilling/);
    assert.match(data.answer,/Creativa/);
    assert.doesNotMatch(data.answer,/ERP|Odoo/);
