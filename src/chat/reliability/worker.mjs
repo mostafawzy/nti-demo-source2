@@ -214,10 +214,16 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     const route=analyzeQuestion(q);
     const {programs:knownPrograms,named:namedTracks}=route;
-    const semanticDecisionNeeded=route.compound||
-      (knownPrograms.length>0&&!!route.remainder)||(namedTracks.length>0&&!!route.remainder)||
-      (state.turns.length>0&&(knownPrograms.length>0||namedTracks.length>0))||
-      (!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.trackStatus&&!route.browse);
+    const selectedTrackContext=[...state.ids,...state.choices].some(id=>isTrack(entity(id)));
+    const localTrackFact=!!trackField(route.remainder||q)&&(namedTracks.length>0||selectedTrackContext);
+    const exactCatalog=route.catalog&&!route.compound&&!route.applicant&&!route.status&&!state.turns.length;
+    const shortUnknown=!knownPrograms.length&&!namedTracks.length&&q.trim().split(/\s+/u).length===1;
+    const applicationContinuation=state.pending==='get_application_steps'&&(bareTechnical||route.catalog||namedTracks.length>0);
+    const semanticDecisionNeeded=!route.audienceOnly&&!exactCatalog&&!localTrackFact&&
+      !route.bareComparison&&!shortUnknown&&!applicationContinuation&&(
+        route.compound||(knownPrograms.length>0&&!!route.remainder)||(namedTracks.length>0&&!!route.remainder)||
+        (state.turns.length>0&&(knownPrograms.length>0||namedTracks.length>0))||
+        (!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.trackStatus&&!route.browse));
     let semanticPlan=null;
     if(semanticDecisionNeeded&&env.AI?.run){
       try{
