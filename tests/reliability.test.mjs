@@ -7,7 +7,7 @@ import {compilePlan} from '../src/chat/reliability/orchestrator.mjs';
 import {modelRunner} from '../src/chat/reliability/generation.mjs';
 import {budgets} from '../src/chat/reliability/budgets.mjs';
 import {requestRetrieval} from '../src/chat/reliability/retrieval.mjs';
-import {validateUnderstanding,parseState,keyboardCandidate,discoveryPlan,conversationMessages} from '../src/chat/reliability/understanding.mjs';
+import {validateUnderstanding,parseState,keyboardCandidate,discoveryPlan,conversationMessages,plannerMessages} from '../src/chat/reliability/understanding.mjs';
 import {socialReply} from '../src/chat/api.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
 import {registrationFact,registration,trackFacts,isLocationQuestion,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog,assessTrackEligibility,eligibility,locationDataVersion} from '../src/chat/reliability/facts.mjs';
@@ -46,6 +46,14 @@ async function ask(body,{plans,answer,verification,rr,bindings=env,origin=nti}={
  return {data:await response.json(),trace:trace[0],q,prompts,status:response.status,version:response.headers.get('x-nti-pipeline')};
 }
 
+test('planner uses retrieval-first intent routing without contradictory short-query rules',()=>{
+ const prompt=plannerMessages('pcb circuit',parseState(null),analyzeQuestion('pcb circuit'))[0].content;
+ assert.match(prompt,/prefer retrieval over refusal or clarification/i);
+ assert.match(prompt,/short phrase, acronym, spelling variation, Arabic-English mix/i);
+ assert.match(prompt,/Use clarify only when two or more materially different interpretations remain/i);
+ assert.doesNotMatch(prompt,/bare technical field or domain name with no explicit question/);
+ assert.doesNotMatch(prompt,/For a technical subject without an explicit NTI training request, do not use search_catalog/);
+});
 test('English personal scholarship requests are not misrouted to audience directory discovery',async()=>{
  const route=analyzeQuestion('Can I apply for scholarships for graduates?');
  const trace={format:[]};let plannerCalls=0;
