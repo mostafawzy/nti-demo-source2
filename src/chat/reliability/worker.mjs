@@ -495,7 +495,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       trace.localPlan='indexed_location_retrieval';
     }else{
       ({plan,steps}=await compilePlan({
-        route,state,browseTrack,field,wantedKind,trace,run:env.AI?.run?run:null,
+        route,state,browseTrack,field,wantedKind,trace,
         direct:directTrackEvidence.length>0,target,previousTracks,missingTechnical,
         personal:!!applicantEligibility(q)||requirementDimension(route.normalized),preplanned:semanticPlan,run:semanticDecisionNeeded?null:(env.AI?.run?run:null)
       }));
