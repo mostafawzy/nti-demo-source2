@@ -11,6 +11,10 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
       {tool:field==='curriculum'||field==='prerequisites'&&!missingTechnical?'get_track_details':'get_eligibility',ids:[target.id],
         query:missingTechnical?'Who may apply for '+shortTrack(target)+'? Summarize the published applicant audience only.':q,followUp:!namedTracks.length}]}:null;
     const applicant=applicantEligibility(q);
+    if(!plan&&route.conceptIntent){
+      plan={topicChange:true,actions:[{tool:'search_knowledge',ids:[],query:q,topic:'',followUp:false}]};
+      trace.localPlan='concept_knowledge';
+    }
     if(!plan&&applicant?.type==='graduate'&&applicant.faculty&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.compound){
       plan={topicChange:true,actions:[{tool:'get_eligibility',ids:[],query:q,audience:'graduates',followUp:false}]};
       trace.localPlan='graduate_faculty_discovery';
@@ -57,6 +61,7 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
       const action={...original};
       const independent=actions.length>1&&['search_catalog','search_knowledge','get_track_details','find_official_service','find_location'].includes(action.tool);
       let targets=selectEntities(action,q,state,route);
+      if(action.tool==='search_knowledge'&&route.conceptIntent)targets=[];
       if(independent)targets=action.ids.map(entity).filter(Boolean);
       if(action.scope!=='all'&&browseTrack&&!route.tracks.length&&!knownPrograms.length&&!['social','out_of_scope'].includes(action.tool))
         targets=[browseTrack];
