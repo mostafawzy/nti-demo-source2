@@ -31,6 +31,13 @@ export function combineReplies(parts){
   const supported=replies.filter(r=>!r.refused&&r.disposition!=='insufficient_evidence');
   const presentable=supported.length?supported:replies;
   const trackList=mergeLists(presentable);
+  // Preserve an explicitly structured partial-scope note, but never surface
+  // an unstructured generic refusal beside a separate supported result.
+  const partialNotes=supported.length?replies
+    .filter(r=>r.refused&&typeof r.trackList?.note==='string'&&r.trackList.note.trim())
+    .map(r=>r.trackList.note):[];
+  if(trackList&&partialNotes.length)
+    trackList.note=distinct([trackList.note,...partialNotes]).join('\n\n');
   const refused=!supported.length&&replies.every(r=>r.refused);
   const partial=replies.some(r=>r.refused||['partially_supported','clarification_required'].includes(r.disposition));
   const choices=new Map();
