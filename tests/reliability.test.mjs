@@ -1496,6 +1496,12 @@ test('a subject, funding and audience constrain the same catalog search across t
 });
 
 
+test('generic training duration requests ask for a programme instead of mixing durations',async()=>{
+ const result=await ask({question:'مدة التدريب كام؟'});
+ assert.equal(result.data.disposition,'clarification_required');
+ assert.match(result.data.answer,/تقصد أنهي برنامج أو تراك/u);
+});
+
 test('nearest-location flow persists the requested area and only lists all locations on request',async()=>{
  const first=await ask({question:'فين أقرب فرع للمعهد ليا؟'});
  assert.equal(first.data.state.pending_state.action,'nearest_location');

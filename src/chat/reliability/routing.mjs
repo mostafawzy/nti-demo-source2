@@ -43,7 +43,7 @@ const withoutNames=(catalogText,tracks)=>{
 const statusGuard=remainder=>/\b(?:when (?:does|do|will|can)|next intake|deadline|accepting applications|registration status|still open|open for enrollment|open for registration|registration open|open now|currently (?:open|closed))\b|(?:بيفتح|بتفتح|كل قد ايه|ميعاد|موعد|هتفتح|هيفتح|هتتفتح)(?:\s|$)|(?:التسجيل|التقديم).*?(?:امتي|متى|دلوقتي|حاليا)|(?:امتي|متى).*?(?:التقديم|التسجيل)/iu.test(remainder);
 const availabilityGuard=remainder=>/\b(?:available|availability|open|closed)\b|متاحه?|متوفره?|مفتوحه?|مقفوله?|مغلقه?/iu.test(remainder);
 const simpleTrackStatus=remainder=>/\b(?:open|closed)\b|مفتوح|مغلق|مقفول/u.test(remainder);
-const applicantGuard=q=>/\b(?:eligib\w*|qualify|previous scholarship|second scholarship|can i apply|who can apply|requirements|conscription|military service)\b|شروط|ينفع اقدم|اقدر اقدم|منحه (?:تانيه|ثانيه)|منحه من قبل|اهليتي|مؤهل اقدم|(?:^| )(?:جيش|تجنيد|الخدمه العسكريه)(?: |$)/u.test(q);
+const applicantGuard=q=>/\b(?:eligib\w*|qualify|previous scholarship|second scholarship|can i apply|who can apply|requirements|conscription|military service)\b|\b(?:available|eligible)\b.{0,35}\b(?:graduates?|students?|alumni)\b|\b(?:graduates?|students?|alumni)\b.{0,35}\b(?:eligible|available)\b|شروط|متاح.{0,24}(?:للخريجين|للطلاب|للطلبه)|مناسب.{0,24}(?:للخريجين|للطلاب)|ينفع اقدم|اقدر اقدم|منحه (?:تانيه|ثانيه)|منحه من قبل|اهليتي|مؤهل اقدم|(?:^| )(?:جيش|تجنيد|الخدمه العسكريه)(?: |$)/u.test(q);
 const applicationIntentGuard=q=>/\b(?:i want to apply|i need to apply|i would like to apply|how (?:do|can) i apply|apply (?:for|to)|enroll (?:in|for)|register (?:for|in))\b|(?:^| )(?:عايز|عايزه|عاوزه|عاوز|محتاج|اريد|نفسي) اقدم(?: |$)|(?:^| )ازاي اقدم(?: |$)|(?:^| )التقديم على(?: |$)/u.test(q);
 export const applicationTopic=q=>normalization(q).replace(/^(?:انا\s+)?(?:i want to apply(?: for| to)?|i need to apply(?: for| to)?|i would like to apply(?: for| to)?|how (?:do|can) i apply(?: for| to)?|apply(?: for| to)?|enroll(?: in| for)?|register(?: for| in)?|عايزه? اقدم(?: على| في| ف| ل)?|عاوزه? اقدم(?: على| في| ف| ل)?|عاوز اقدم(?: على| في| ف| ل)?|محتاج اقدم(?: على| في| ف| ل)?|اريد اقدم(?: على| في| ف| ل)?|نفسي اقدم(?: على| في| ف| ل)?|ازاي اقدم(?: على| في| ف| ل)?|التقديم على|التقديم في|التقديم ف)\s*/u,'').replace(/^(?:(?:the )?(?:track|course|program)|تراك|مسار|كورس|برنامج)\s+/u,'').replace(/^(?:ال\s*)?(?:nti|المعهد)$/u,'').trim();
 
@@ -145,10 +145,10 @@ function resolveContext(action,state){
 export function resolveActions(route,plan,{browseTrack,state,field,wantedKind,direct}){
   const {q,status,trackStatus,applicant,compound,compare}=route;
   const ids=browseTrack?[browseTrack.id]:[];
-  const statusActionAllowed=status||trackStatus||availabilityGuard(q)&&(route.catalog||programs.length>0||route.tracks.length>0);
+  const statusActionAllowed=status||trackStatus||availabilityGuard(q)&&!route.audience&&(route.catalog||programs.length>0||route.tracks.length>0);
   const actions=(plan?.actions.map(a=>resolveContext(guardConversation(a,route,state,browseTrack),state))??[{tool:'search_knowledge',ids,query:q,topic:browseTrack?state.topic:''}]).map(action=>
     action.tool==='get_registration_status'&&!statusActionAllowed
-      ?{...action,tool:route.catalog?'search_catalog':'search_knowledge',ids:[],query:q,followUp:false}
+      ?{...action,tool:route.audience?'get_eligibility':route.catalog?'search_catalog':'search_knowledge',ids:[],query:q,followUp:false,...(route.audience?{audience:route.audience}:{})}
       :action);
   const single=actions.length===1?actions[0]:null;
   const scoped=tool=>[{tool,query:q,ids:plan?[]:ids,followUp:actions.some(a=>a.followUp)}];

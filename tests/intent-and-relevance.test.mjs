@@ -44,3 +44,14 @@ test('help requests receive a useful assistant introduction',()=>{
   assert.match(reply.answer,/I can help with NTI programmes/);
   assert.equal(reply.kind,'help');
 });
+
+
+test('graduate availability is classified as eligibility rather than registration',()=>{
+  const route=analyzeQuestion('هل البرنامج متاح للخريجين؟');
+  assert.equal(route.audience,'graduates');
+  assert.equal(route.applicant,true);
+  assert.equal(route.status,false);
+  const actions=resolveActions(route,{actions:[{tool:'get_registration_status',ids:[],query:'availability'}]},{browseTrack:null,state:parseState(null),field:null,wantedKind:null,direct:false});
+  assert.equal(actions[0].tool,'get_eligibility');
+  assert.equal(actions[0].audience,'graduates');
+});

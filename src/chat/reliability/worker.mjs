@@ -30,13 +30,19 @@ const OUT={ar:'أنا NTI Assistant، أقدر أساعدك في معلومات 
 
 const uniq=s=>[...new Set(s)];
 const textFor=(ar,a,e)=>ar?a:e;
-const clarification=(ar,entities=[],tool='clarify',input='')=>({
-  answer:entities.length
-    ?textFor(ar,'تقصد أنهي اختيار: '+entities.map(e=>label(e.program??e)).join('، ')+'؟','Which do you mean: '+entities.map(e=>label(e.program??e)).join(', ')+'?')
-    :textFor(ar,'تقصد أنهي برنامج أو تراك؟ لو لسه بتختار، قولّي المجال اللي مهتم بيه.','Which program or track do you mean? If you’re still exploring, tell me what field interests you.'),
-  sources:[],selection:'',refused:false,disposition:'clarification_required',
-  ...(tool==='get_registration_status'&&entities.every(isTrack)?{choices:entities.map(e=>({id:e.id,title:label(e.program)+' · '+e.title,kind:'clarification',control:'registration_status',question:input}))}:{})
-});
+const clarification=(ar,entities=[],tool='clarify',input='')=>{
+  const uniqueEntities=[...new Map(entities.filter(e=>e?.id).map(e=>[e.id,e])).values()];
+  const labels=[...new Set(uniqueEntities.map(e=>isTrack(e)?label(e)+' · '+label(e.program):label(e.program??e)))];
+  return {
+    answer:labels.length
+      ?textFor(ar,'تقصد أنهي اختيار: '+labels.join('، ')+'؟','Which do you mean: '+labels.join(', ')+'?')
+      :textFor(ar,'تقصد أنهي برنامج أو تراك؟ لو لسه بتختار، قولّي المجال اللي مهتم بيه.','Which program or track do you mean? If you’re still exploring, tell me what field interests you.'),
+    sources:[],selection:'',refused:false,disposition:'clarification_required',
+    ...(tool==='get_registration_status'&&uniqueEntities.length>0&&uniqueEntities.every(isTrack)
+      ?{choices:uniqueEntities.map(e=>({id:e.id,title:label(e)+' · '+label(e.program),kind:'clarification',control:'registration_status',question:input}))}
+      :{})
+  };
+};
 const fallbackText={
   insufficient_evidence:UNKNOWN,
   temporary_system_failure:{ar:'في مشكلة مؤقتة في الخدمة. جرّب مرة تانية.',en:'The service is temporarily unavailable. Please try again.'},
@@ -432,6 +438,21 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }
       if(['requirements','prerequisites'].includes(field))
         return finish(clarification(ar,previousTracks),lang,input,turn.greeted);
+    }
+    const previousPrograms=uniq([...state.ids,...state.choices]).map(entity).filter(isProgram);
+    if(field==='duration'&&!target&&!previousTracks.length){
+      const durationPrograms=knownPrograms.length?knownPrograms:previousPrograms;
+      if(durationPrograms.length===1){
+        const duration=programDuration(durationPrograms[0].id,ar,resolve);
+        if(duration){
+          path='program_duration';active=[durationPrograms[0]];nextTopic='duration';
+          trace.actions.push({tool:'get_track_details',field:'duration',entityIds:[durationPrograms[0].id],contextUsed:!knownPrograms.length});
+          return finish({answer:duration.text,sources:[duration.source],refused:false,disposition:'supported',selection:durationPrograms[0].id},lang,input,turn.greeted);
+        }
+      }
+      path='track_field';active=durationPrograms;
+      trace.actions.push({tool:'get_track_details',field:'duration',outcome:'missing_programme_or_track_context'});
+      return finish(clarification(ar,durationPrograms),lang,input,turn.greeted);
     }
     if(field&&target&&!route.compound&&!route.status){
       const duration=field==='duration'&&trackDuration(target,ar,resolve);
