@@ -33,6 +33,8 @@ A lightweight post-fusion reranker orders candidates using query-term coverage, 
 
 ## Phase 3 — evidence-aware task resolution
 
+Clear declarative social statements are classified before retrieval, while NTI, catalogue, learning, and factual questions remain on the knowledge path. This prevents incidental vector hits from converting ordinary conversation into an evidence-sufficiency failure.
+
 After retrieval, the worker resolves the response task using the user route, selected tool, target entities, retrieved hits, and selected evidence. It records evidence coverage and missing target IDs. Multi-entity comparisons are routed to the evidence-matrix packing strategy only when the request actually names multiple targets.
 
 ## Phase 4 — response strategies
