@@ -200,7 +200,8 @@ export function locationReply(question,ar,resolve){
     const haystack=normalizeLocationText([row.name,row.city,row.city_ar,addressTail,...(row.aliases??[])].join(' '));
     return terms.every(term=>haystack.includes(term));
   }):[];
-  const allRequested=/\b(?:all|every|list|addresses|locations|branches|sites)\b|كل|جميع|كافه|كافة|كلها|كلهم|عناوين|فروع|مواقع/u.test(normalized)||!terms.length&&/مقار|مقرات/u.test(normalized);
+  const explicitAll=/\b(?:all|every)\b|كل|جميع|كافه|كافة|كلها|كلهم/u.test(normalized);
+  const allRequested=explicitAll||!terms.length&&(/\b(?:list|addresses|locations|branches|sites)\b|عناوين|فروع|مواقع/u.test(normalized)||/مقار|مقرات/u.test(normalized));
   if(!matched.length){
     if(allRequested)matched=rows;
     // If the user supplied a city/area and it did not match the directory,
