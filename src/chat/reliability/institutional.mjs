@@ -25,10 +25,23 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
       refused:false,disposition:'status_unconfirmed',selection:row.id},factIds:[row.id+':duration']};
   }
 
+  const career=records.careerLaunch;
+  const careerRequested=career?.aliases?.some(mentions)??false;
+  const scheduleQuestion=/\\b(?:hours?|daily|per day|work days?|attendance|schedule|online|offline|in person)\\b|ساعات|ساعه|يوميا|في اليوم|ايام|أيام|الحضور|نظام العمل|اونلاين|حضوري/u.test(q);
+  if(careerRequested&&scheduleQuestion){
+    const answer=ar
+      ?'نظام CIT Career Launch بيكون 4 أيام في الأسبوع، بمعدل 6.5 ساعة تدريب يوميًا. التدريب صباحي والحضور مطلوب في مقر المعهد.'
+      :'CIT Career Launch runs 4 days per week, with 6.5 training hours per day. Sessions are in the morning and attendance is required at NTI premises.';
+    return {tool:'get_track_details',reply:{answer,sources:[{title:career.name,url:resolve(career.url)}],refused:false,selection:'',disposition:'supported'},factIds:[career.id+':schedule']};
+  }
+
   const financingRows=records.financing??[];
   const financingRow=financingRows.find(f=>f.aliases?.some(mentions));
   const progigRequested=['progig','pro gig','بروجيج','برو جيج'].some(mentions);
-  if(allowFunding&&(progigRequested||financingRow&&financingIntent(q))&&(!hadTrack||progigRequested)){
+  const minimumAsked=/\\b(?:minimum|min amount|lowest amount)\\b|الحد الادني|اقل مبلغ|أقل مبلغ/u.test(q);
+  const maximumAsked=/\\b(?:maximum|max amount|up to)\\b|الحد الاقصي|اقصي مبلغ|أقصى مبلغ/u.test(q);
+  const financingAmountQuestion=minimumAsked||maximumAsked;
+  if(allowFunding&&(progigRequested||financingRow&&(financingIntent(q)||financingAmountQuestion))&&(!hadTrack||progigRequested)){
     const row=financingRow??financingRows.find(f=>f.id==='progig-laptop-financing');
     if(row){
       const lang=ar?'ar':'en',money=Number(row.maxAmount).toLocaleString('en-US');
@@ -45,7 +58,12 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
         :local(ar,'بعائد سنوي '+row.annualRatePercent+'%','at '+row.annualRatePercent+'% annually');
       const answer=ar?[
         'ProGIG مبادرة من NTI وبنك ناصر لتمويل شراء لابتوب بعائد، وليست منحة مجانية.',
-        'التمويل يصل إلى '+money+' جنيه، '+rateDescription+' ولمدة سنتين، مع خصم '+row.adminFeeDiscountPercent+'% من المصروفات الإدارية.',
+        minimumAsked
+          ?'المصدر الرسمي بيحدد الحد الأقصى للتمويل بـ '+money+' جنيه، لكنه لا يذكر حدًا أدنى؛ لذلك ما أقدرش أؤكد أقل مبلغ متاح.'
+          :maximumAsked
+            ?'الحد الأقصى للتمويل هو '+money+' جنيه.'
+            :'التمويل يصل إلى '+money+' جنيه.',
+        rateDescription+' ولمدة سنتين، مع خصم '+row.adminFeeDiscountPercent+'% من المصروفات الإدارية.',
         'المبادرة مخصصة لشراء لابتوب واحد كحد أقصى للمستفيد. المستفيدون: '+row.beneficiaries.ar+'.',
         ...(requestedDetails?['الضمانات المنشورة: '+guarantees.join('؛ ')+'.','مستندات العميل: '+(docs.customer??[]).join('؛ ')+'.','مستندات الضامن: '+(docs.guarantor??[]).join('؛ ')+'.']:[]),
         'راجع المصدر الرسمي للتفاصيل؛ المعلومات دي لا تؤكد إن التقديم مفتوح حاليًا.'
