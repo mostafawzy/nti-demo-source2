@@ -1107,9 +1107,9 @@ test('adaptive context grows for detail and memoization isolates different scope
  assert.equal(partial.failed,true);
  assert.equal(partial.evidence.length,1);
  await search(rr,{...input,targets:[hire]});
- assert.equal(calls,2);
- await requestRetrieval(trace)(rr,{...input,targets:[hire]});
  assert.equal(calls,3);
+ await requestRetrieval(trace)(rr,{...input,targets:[hire]});
+ assert.equal(calls,5);
 });
 
 test('schema uses only served IDs and truncated JSON never becomes an answer',async()=>{
