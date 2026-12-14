@@ -144,10 +144,10 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     end=assembled.disposition;
     return json(assembled.body);
   };
-  const resolveInteraction=async question=>{
+  const resolveInteraction=async (question,language)=>{
     if(!env.AI?.run)return null;
     try{
-      const drafted=await run('generation',conversationMessages(question,ar?'ar':'en','interaction'),budgets(question).generation([]));
+      const drafted=await run('generation',conversationMessages(question,language,'interaction'),budgets(question).generation([]));
       const kind=['social','clarify','out_of_scope'].includes(drafted?.kind)?drafted.kind:'';
       const answer=safeConversationText(drafted?.answer);
       if(!kind||!answer||sameAsInput(answer,question))return null;
@@ -262,7 +262,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const shortUnknown=!knownPrograms.length&&!namedTracks.length&&q.trim().split(/\s+/u).length===1;
     const shortUnresolvedTerm=shortUnknown&&!bareTechnical&&!trace.keyboardRecovered&&!route.catalog&&!route.status&&!route.trackStatus&&!route.applicant&&!route.applicationIntent&&!state.ids.length&&!state.choices.length&&!state.turns.length;
     if(shortUnresolvedTerm){
-      const interaction=await resolveInteraction(q);
+      const interaction=await resolveInteraction(q,lang);
       if(interaction){
         path='interaction_'+interaction.kind;active=[];pending=null;nextTopic='';
         trace.actions.push({tool:interaction.kind,reason:'semantic_short_input_classification'});
@@ -931,7 +931,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           const interactionEligible=tool==='search_knowledge'&&!failed&&!hits.length&&!evidence.length&&
             !route.catalog&&!route.browse&&!knownPrograms.length&&!namedTracks.length&&!serviceMatches.length&&
             !explicitFacilityReference&&!isLocationQuestion(q)&&!route.applicationIntent&&!route.status&&!route.applicant;
-          const interaction=interactionEligible?await resolveInteraction(q):null;
+          const interaction=interactionEligible?await resolveInteraction(q,lang):null;
           if(interaction){
             reply=interactionResponse(interaction);
             diag.interactionRecovery=interaction.kind;
