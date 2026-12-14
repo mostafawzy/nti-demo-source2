@@ -99,11 +99,13 @@ export function catalogSubjectReply(question,resolve,{subject,programId,discover
   if(programId && !ids.size)ids.add(programId);
   if(!terms.size)return null; // normal program browsing keeps its own flow
   const groups=[];
+  let recordsScanned=0;
   for(const [id,p] of Object.entries(programs)){
     if(ids.size&&!ids.has(id))continue;
     const hits=new Map();
     for(const cat of Object.values(p.categories)){
       for(const track of Object.values(cat.tracks)){
+        recordsScanned++;
         if(matches(track,cat,terms) && !hits.has(track.url)){
           hits.set(track.url,{title:track.title+(track.code?' ('+track.code+')':''),url:resolve(track.url)});
         }
@@ -111,6 +113,10 @@ export function catalogSubjectReply(question,resolve,{subject,programId,discover
     }
     if(hits.size)groups.push({name:programNames[id]?.[0]??p.title,tracks:[...hits.values()]});
   }
+  const returned=groups.reduce((total,group)=>total+group.tracks.length,0);
+  // This reports the mechanics of the local scan, not semantic recall: a full
+  // scan can still miss a relevant track if the subject matcher is too narrow.
+  const catalogScan={complete:true,recordsScanned,returned,scope:ids.size?'selected_programs':'all_programs',semanticCoverage:'unmeasured'};
   if(!groups.length&&(bare||subject)&&!overrideScope)return null;
   if(!groups.length)return {
     answer:ar?'ملقيتش مسارات مطابقة للمجال ده في الكتالوج. جرّب اسم المجال أو اسم التراك زي ما هو مكتوب.':
@@ -123,7 +129,7 @@ export function catalogSubjectReply(question,resolve,{subject,programId,discover
     answer:[intro,...groups.map(g=>g.name+'\n'+g.tracks.map(t=>'- '+t.title).join('\n')),note].filter(Boolean).join('\n\n'),
     trackList:{intro,note,groups},
     sources:groups.flatMap(g=>g.tracks.map(t=>({title:g.name+' · '+t.title,url:t.url}))).filter(s=>s.url),
-    selection:''
+    selection:'',catalogScan
   };
 }
 
