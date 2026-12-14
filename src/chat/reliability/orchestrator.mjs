@@ -5,11 +5,11 @@ import {isProgram,isTrack,shortTrack,matchingPrograms} from './facts.mjs';
 import {applicantEligibility} from '../track-eligibility.mjs';
 import {applicationTopic,comparisonAction,resolveActions} from './routing.mjs';
 
-export async function compilePlan({route,state,browseTrack,field,wantedKind,trace,run,direct,target,previousTracks,missingTechnical,personal}){
+export async function compilePlan({route,state,browseTrack,field,wantedKind,trace,run,direct,target,previousTracks,missingTechnical,personal,preplanned}){
     const {q,programs:knownPrograms,named:namedTracks}=route;
     let plan=direct?{topicChange:!previousTracks.some(t=>t.id===target?.id),actions:[
       {tool:field==='curriculum'||field==='prerequisites'&&!missingTechnical?'get_track_details':'get_eligibility',ids:[target.id],
-        query:missingTechnical?'Who may apply for '+shortTrack(target)+'? Summarize the published applicant audience only.':q,followUp:!namedTracks.length}]}:null;
+        query:missingTechnical?'Who may apply for '+shortTrack(target)+'? Summarize the published applicant audience only.':q,followUp:!namedTracks.length}]}:preplanned??null;
     const applicant=applicantEligibility(q);
     if(!plan&&applicant?.type==='graduate'&&applicant.faculty&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.compound){
       plan={topicChange:true,actions:[{tool:'get_eligibility',ids:[],query:q,audience:'graduates',followUp:false}]};
