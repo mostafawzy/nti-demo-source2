@@ -17,7 +17,7 @@ export function requestRetrieval(trace,deadline=Infinity){
       trace.searchHits=(trace.searchHits??0)+1;
       return results.get(key);
     }
-    const dense=!sparse&&denseCalls<3;
+    const dense=!sparse&&denseCalls<4;
     if(dense)denseCalls++;
     const remaining=deadline-performance.now();
     if(remaining<=0)return Promise.reject(Object.assign(new Error('Request deadline exceeded'),{code:'REQUEST_DEADLINE_EXCEEDED'}));
