@@ -145,7 +145,7 @@ export function plannerMessages(input,state,route){
     'Use clarify only when two or more materially different interpretations remain after considering context and a broad retrieval cannot resolve them. Ask one specific question. Use out_of_scope only when the request is unmistakably unrelated to NTI and has no plausible institutional, technical-service, programme, or facility intent. Never use either tool merely because a query is short or unfamiliar.',
     'Use social for clear greetings, thanks, farewells, identity questions, and ordinary small talk. Keep the reply in conversation, not query. Do not classify a technical term or a request for NTI information as social. Use account_links for sign-in or account creation.',
     'Use only verified directory IDs for explicit entities. Leave ids empty for unnamed subjects. Do not guess programme ownership. For independent subquestions use separate actions; for one question about one subject prefer one well-targeted retrieval action.'
-  ].join('\\n')},{role:'user',content:JSON.stringify({question:redact(input),
+  ].join('\n')},{role:'user',content:JSON.stringify({question:redact(input),
     history:state.turns,applicant:state.applicant,audience:state.audience,funded:state.funded,previousEntities:state.ids,previousPrograms:state.programIds,topic:state.topic,pending:state.pending,
     programs:programList.map(p=>[p.key,p.id,label(p)]),candidateTracks:options})}];
 }
