@@ -1545,6 +1545,21 @@ test('outside-Cairo location requests ask for a city when none is supplied',()=>
  assert.ok(giza.completeness.returned>0);
 });
 
+test('location queries skip unrelated short-service retriever prefetch',async()=>{
+ let loads=0;
+ const trace=[];
+ const response=await reliabilityAsk(request({question:'موقع فرع طنطا'}),{},siteRoutes,{
+   log:x=>trace.push(x),
+   getRetriever:async()=>{loads++;throw new Error('retriever should not initialize for a location directory query');},
+   model:async()=>({payload:null})
+ });
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(loads,0);
+ assert.equal(data.disposition,'not_found');
+ assert.equal(trace[0].localPlan,'structured_contact_directory');
+});
+
 test('location requests stay on the structured directory path for exact user phrasings',async()=>{
  for(const [question,expected,disposition] of [
    ['موقع فرع العريش',0,'not_found'],
