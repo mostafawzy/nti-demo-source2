@@ -176,12 +176,12 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const accountAction=/\b(?:sign\s*up|create\s+(?:an?\s+)?account|register\s+account)\b|(?:حساب|اكونت|إنشاء حساب|انشاء حساب)/iu.test(q);
     const serviceAction=!accountAction&&(/\b(?:(?:i want|i need|i'd like|looking)\s+to\s+|need to\s+)(?:make|build|design|fabricate|manufacture|prototype)\b|(?:عايز|عاوزه|عايزه|عاوز|محتاج|محتاجه)\s+(?:اعمل|أعمل|اصمم|أصمم|اصنع|أصنع|انفذ|أنفذ|اطبع|أطبع)/iu.test(q));
     const explicitFacilityReference=/\b(?:nti|national telecommunication institute)\b.{0,50}\b(?:service|facility|lab|laboratory|fabrication|manufacturing)\b|\b(?:service|facility|lab|laboratory)\b.{0,50}\b(?:nti|pcb)\b|خدمات|خدمه|خدمة|معمل|مصنع|تصنيع.{0,30}(?:المعهد|nti|pcb)|(?:المعهد|nti).{0,40}(?:بيقدم|بتقدم|يوفر|خدمات|معمل|تصنيع)/iu.test(q);
-    const locationPending=['nearest_location','location_directory_more'].includes(state.pending);
+    const locationPending=['nearest_location','location_directory','location_directory_more'].includes(state.pending);
     const locationAnswer=isLocationFollowUp(q);
     const locationRequest=(isLocationQuestion(q)||locationAnswer)&&!continueDirectory;
     const directory=locationPending&&locationRequest?locationReply(q,ar,resolve):null;
     if(directory&&!explicitFacilityReference){
-      path='location_directory';resetHistory=true;active=[];pending=directory.disposition==='not_found'?'location_directory_more':null;nextTopic='';
+      path='location_directory';resetHistory=true;active=[];pending=directory.disposition==='not_found'?'location_directory_more':directory.disposition==='supported'?'location_directory':null;nextTopic='';
       trace.localPlan='nearest_location_follow_up';
       trace.actions.push({tool:'match_location_from_follow_up',returned:directory.completeness?.returned??0});
       return finish(directory,lang,input,turn.greeted);
@@ -479,11 +479,11 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       plan={topicChange:true,actions:[action]};
       steps=[{action,independent:false,offered:[],targets:[],scope:[],filtered:false}];
       trace.localPlan??='matched_official_service';
-    }else if(isLocationQuestion(q)&&!route.compound&&!directTrackEvidence.length&&!browseTrack&&semanticAllows('find_location','search_knowledge')){
+    }else if(isLocationQuestion(q)&&!route.compound&&!directTrackEvidence.length&&!browseTrack){
       const directory=locationReply(q,ar,resolve);
       if(directory&&!(directory.disposition==='not_found'&&explicitServiceIntent)){
         path='location_directory';resetHistory=true;active=[];const normalizedLocationQuery=q.replace(/[أإآ]/g,'ا');
-        pending=directory.disposition==='clarification_required'&&(/\b(?:nearest|closest|near me)\b|اقرب|الاقرب/u.test(normalizedLocationQuery))?'nearest_location':null;nextTopic='';
+        pending=directory.disposition==='clarification_required'&&(/\b(?:nearest|closest|near me)\b|اقرب|الاقرب/u.test(normalizedLocationQuery))?'nearest_location':directory.disposition==='not_found'?'location_directory_more':directory.disposition==='supported'?'location_directory':null;nextTopic='';
         trace.localPlan='structured_contact_directory';
         trace.actions.push({tool:'list_locations',returned:directory.completeness?.returned??0,
           expected:directory.completeness?.expected??null,complete:directory.completeness?.complete??false});

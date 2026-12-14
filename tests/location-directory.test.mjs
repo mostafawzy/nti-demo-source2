@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {locationReply,isLocationQuestion,isLocationFollowUp} from '../src/chat/reliability/facts.mjs';
+import {parseState} from '../src/chat/reliability/understanding.mjs';
+
+const identity=url=>url;
+
+test('Creativa center discovery returns the structured hub directory',()=>{
+  assert.equal(isLocationQuestion('Creativa centers'),true);
+  const result=locationReply('Creativa centers',false,identity);
+  assert.equal(result.completeness.expected,14);
+  assert.equal(result.completeness.returned,14);
+  assert.equal(result.completeness.complete,true);
+  assert.match(result.answer,/Creativa Digital Egypt Innovation Hubs \(14\)/);
+  assert.doesNotMatch(result.answer,/NTI premises/);
+});
+
+test('location count questions are answered from directory records',()=>{
+  const result=locationReply('How many locations are listed?',false,identity);
+  assert.match(result.answer,/17 published locations/);
+  assert.match(result.answer,/3 NTI premises and 14 Creativa hubs/);
+  assert.equal(result.completeness.expected,17);
+  assert.equal(result.completeness.returned,17);
+});
+
+test('count queries respect a requested location category and locality',()=>{
+  const hubs=locationReply('How many Creativa centers are listed?',false,identity);
+  assert.match(hubs.answer,/14 Creativa hubs/);
+  const asyut=locationReply('How many locations are listed in Asyut?',false,identity);
+  assert.match(asyut.answer,/1 published locations/);
+  assert.equal(asyut.completeness.returned,1);
+});
+
+test('a specific branch address comes from one structured location record',()=>{
+  const result=locationReply('What is the address of the Nasr City branch?',false,identity);
+  assert.match(result.answer,/5 Mahmoud El Miligui Street/);
+  assert.doesNotMatch(result.answer,/B04 knowledge City|B147/);
+  assert.equal(result.completeness.returned,1);
+});
+
+test('location directory context survives and resolves locality follow-ups',()=>{
+  const state=parseState({pending:'location_directory',turns:[
+    {user:'Where is NTI in Cairo?',assistant:'NTI premises in Cairo.'}
+  ]});
+  assert.equal(state.pending,'location_directory');
+  assert.equal(isLocationFollowUp('What about Asyut?'),true);
+});

@@ -229,19 +229,22 @@ export const isLocationFollowUp=question=>{
 
 export const isLocationQuestion=question=>{
   const text=normalizeLocationText(question);
-  // Generic "where can I find..." wording does not prove that the user
-  // is asking for an NTI premises. Use the structured directory only when
-  // the request explicitly concerns addresses, branches, offices or locations.
-  return /\b(?:addresses?|adresses?|adress|addreses|locations?|sites?|branches?|campuses|offices|headquarters)\b|\bwhere\s+(?:is|are)\b|عناوين|عنوان|مواقع|موقع|اماكن|مكان|مقر|فروع|فرع|مكاتب|مكتب|فين.{0,30}(?:فرع|مقر|مركز|معمل|مختبر)|(?:فرع|مقر|مركز|معمل|مختبر).{0,30}فين/u.test(text);
+  return /\b(?:addresses?|adresses?|adress|addreses|locations?|sites?|branches?|campuses|offices|headquarters)\b|\bwhere\s+(?:is|are)\b|\bcreativa\s+(?:innovation\s+)?(?:hubs?|centers?|centres?)\b|عناوين|عنوان|مواقع|موقع|اماكن|مكان|مقر|فروع|فرع|مكاتب|مكتب|مراكز\s+ابداع|مراكز\s+كريتيفا|فين.{0,30}(?:فرع|مقر|مركز|معمل|مختبر)|(?:فرع|مقر|مركز|معمل|مختبر).{0,30}فين/u.test(text);
 };
 
 const locationStopWords=new Set(['nti','institute','national','telecommunication','address','addresses','location','locations',
   'site','sites','branch','branches','campus','campuses','office','offices','headquarters','where','located','what','is','the','of','in','at',
-  'عنوان','عناوين','موقع','مواقع','مكان','اماكن','مقر','مقرات','المقار','الرئيسيه','رئيسيه','مراكز','مركز','محافظه','محافظة','خارج','برا','outside','فروع','فرع','مكاتب','مكتب','المعهد','في','من','عن','كل','جميع','creativa','hub','digital','egypt','مصر','misr','innovation','كريتيفا','كرياتيفا','كرياتيڤا','ابداع','اين','يقع','adresses','adress','addreses']);
+  'how','many','number','count','listed','total','about','center','centers','centre','centres','premises','main','طب','طيب','بالنسبه','بالنسبة',
+  'عنوان','عناوين','موقع','مواقع','مكان','اماكن','مقر','مقرات','المقار','الرئيسيه','رئيسيه','مراكز','مركز','محافظه','محافظة','خارج','برا','outside','فروع','فرع','مكاتب','مكتب','المعهد','في','من','عن','كل','جميع','creativa','hub','hubs','digital','egypt','مصر','misr','innovation','كريتيفا','كرياتيفا','كرياتيڤا','ابداع','اين','يقع','adresses','adress','addreses']);
 export function locationReply(question,ar,resolve){
   const normalized=normalizeLocationText(question);
-  const terms=normalized.split(/\s+/u).filter(x=>x.length>1&&!locationStopWords.has(x));
   const rows=locationKnowledge.locations??[];
+  const countOnly=/\b(?:how many|number of|count of|total number of)\b|عدد|كام/u.test(normalized);
+  const creativaRequested=/\b(?:creativa|hubs?|centers?|centres?)\b|مراكز ابداع|مركز ابداع|كريتيفا/u.test(normalized);
+  const premisesRequested=/\b(?:premises|headquarters|main offices?)\b|مقار|المقار|المقر الرئيسي|المقار الرئيسيه/u.test(normalized);
+  const categoryRows=creativaRequested?rows.filter(row=>row.kind==='creativa_hub')
+    :premisesRequested?rows.filter(row=>row.kind==='nti_premises'):rows;
+  const terms=normalized.split(/\s+/u).filter(x=>x.length>1&&!locationStopWords.has(x));
   const nearest=/\b(?:nearest|closest|near me)\b|اقرب|الاقرب/u.test(normalized);
   const outsideCairo=/خارج القاهره|برا القاهره|outside cairo/u.test(normalized);
   const searchTerms=outsideCairo?terms.filter(term=>!['القاهره','cairo'].includes(term)):terms;
@@ -254,14 +257,15 @@ export function locationReply(question,ar,resolve){
     sources:[],refused:false,disposition:'clarification_required'
   };
   const explicitAll=/\b(?:all|every|rest|remaining)\b|كل|جميع|كافه|كافة|كلها|كلهم|باقي|الباقي/u.test(normalized);
-  const allRequested=explicitAll||!terms.length&&(/\b(?:list|addresses|locations|branches|sites)\b|عناوين|فروع|مواقع/u.test(normalized)||/مقار|مقرات/u.test(normalized));
-  let matched=searchTerms.length?rows.filter(row=>{
+  const allRequested=explicitAll||countOnly&&!searchTerms.length||
+    !searchTerms.length&&(/\b(?:list|addresses|locations|branches|sites|hubs?|centers?|centres?)\b|عناوين|فروع|مواقع|مراكز|مقار/u.test(normalized));
+  let matched=searchTerms.length?categoryRows.filter(row=>{
     const haystack=normalizeLocationText([row.name,row.city,row.city_ar,...(row.aliases??[])].join(' '));
     return searchTerms.every(term=>haystack.includes(term));
-  }):[];
+  }):(allRequested||creativaRequested||premisesRequested?categoryRows:[]);
   if(!matched.length){
-    if(allRequested)matched=rows;
-    else if(terms.length){
+    if(allRequested)matched=categoryRows;
+    else if(searchTerms.length){
       const source=locationKnowledge.source_url;
       return {
         answer:ar
@@ -269,24 +273,38 @@ export function locationReply(question,ar,resolve){
           :'I could not find a published NTI premises or Creativa hub in that area. Would you like me to show the remaining locations?',
         sources:[{title:ar?'صفحة عناوين المعهد الرسمية':'Official NTI Contact Us page',url:resolve(source)}],
         refused:false,disposition:'not_found',requested_match:false,fallback:'offer_full_directory',
-        completeness:{expected:rows.length,returned:0,complete:false},data_version:locationKnowledge.data_version
+        completeness:{expected:categoryRows.length,returned:0,complete:false},data_version:locationKnowledge.data_version
       };
-    }
-    else if(/creativa|hub|مراكز ابداع|مركز ابداع/u.test(normalized))matched=rows.filter(row=>row.kind==='creativa_hub');
-    else if(/\b(?:nti|institute|headquarters|premises)\b|المعهد/u.test(normalized))matched=rows.filter(row=>row.kind==='nti_premises');
-    else return null;
+    }else return null;
   }
   const premises=matched.filter(row=>row.kind==='nti_premises');
   const hubs=matched.filter(row=>row.kind==='creativa_hub');
+  const source=locationKnowledge.source_url;
+  const sourceRow={title:ar?'صفحة عناوين المعهد الرسمية':'Official NTI Contact Us page',url:resolve(source)};
+  if(countOnly){
+    const detail=creativaRequested
+      ?(ar?'مراكز Creativa':'Creativa hubs')
+      :premisesRequested?(ar?'مقار NTI الرئيسية':'NTI premises')
+      :(ar?'المواقع المنشورة':'published locations');
+    const breakdown=!creativaRequested&&!premisesRequested
+      ?(ar?' ('+premises.length+' مقار رئيسية و'+hubs.length+' مركز Creativa)':' ('+premises.length+' NTI premises and '+hubs.length+' Creativa hubs)')
+      :'';
+    return {
+      answer:ar?'الدليل الرسمي يضم '+matched.length+' '+detail+breakdown+'.':'The official directory lists '+matched.length+' '+detail+breakdown+'.',
+      sources:[sourceRow],refused:false,disposition:'supported',
+      completeness:{expected:matched.length,returned:matched.length,complete:true},
+      data_version:locationKnowledge.data_version
+    };
+  }
   const render=row=>row.name+'\n'+(ar?'العنوان: ':'Address: ')+row.address_raw;
   const sections=[];
-  if(allRequested)sections.push(ar?'دي كل العناوين المنشورة في صفحة المعهد: 17 موقعًا (3 مقار رئيسية و14 مركز Creativa).':'All 17 locations published on the Contact Us page (3 NTI premises and 14 Creativa hubs).');
+  if(allRequested)sections.push(ar
+    ?'دي كل العناوين المنشورة في صفحة المعهد: '+matched.length+' موقعًا ('+premises.length+' مقار رئيسية و'+hubs.length+' مركز Creativa).'
+    :'All '+matched.length+' locations published on the Contact Us page ('+premises.length+' NTI premises and '+hubs.length+' Creativa hubs).');
   if(premises.length)sections.push((ar?'مقار المعهد الرئيسية':'NTI premises')+' ('+premises.length+')\n'+premises.map(render).join('\n\n'));
   if(hubs.length)sections.push((ar?'مراكز إبداع مصر الرقمية (Creativa)':'Creativa Digital Egypt Innovation Hubs')+' ('+hubs.length+')\n'+hubs.map(render).join('\n\n'));
-  const source=locationKnowledge.source_url;
-  return {answer:sections.join('\n\n'),sources:[{title:ar?'صفحة عناوين المعهد الرسمية':'Official NTI Contact Us page',url:resolve(source)}],
-    refused:false,disposition:'supported',
-    completeness:{expected:rows.length,returned:matched.length,complete:matched.length===rows.length},
+  return {answer:sections.join('\n\n'),sources:[sourceRow],refused:false,disposition:'supported',
+    completeness:{expected:categoryRows.length,returned:matched.length,complete:matched.length===categoryRows.length},
     data_version:locationKnowledge.data_version};
 }
 
