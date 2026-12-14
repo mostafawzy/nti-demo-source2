@@ -58,6 +58,9 @@ export const catalogProgramIds=question=>[...catalogScope(question).ids];
 
 function queryTerms(text){
   let clean=text.replace(/(?:^| )بايثون(?= |$)/gu,' python ');
+  // "Generative AI" is a phrasing of the AI field, not a literal track-title
+  // requirement. Normalize the modifier before matching published track names.
+  clean=clean.replace(/\bgenerative\s+ai\b/gu,' ai ');
   // The broad AI query covers its subfields, but a query for one subfield still matches its own name.
   clean=clean.replace(/\bartificial intelligence\b|(?:ال)?ذكاء (?:ال)?اصطناعي|ايه اي/gu,' ai ')
     .replace(/الامن السيبراني|امن سيبراني|امن الشبكات|سيكيوريتي|سيكورتي|سيكيورتي|\bcyber security\b/gu,' security ')
