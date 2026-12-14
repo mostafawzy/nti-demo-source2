@@ -1248,7 +1248,7 @@ test('audience discovery includes every published audience while funding remains
      assert.doesNotMatch(data.answer,/مش مخصص للطلبة الحاليين/);
    }else{
      assert.equal(state.audience,'graduates');
-     assert.match(data.answer,/HireReady/);
+     assert.match(data.answer,/HireReady/,JSON.stringify({trace,state:data.state}));
      assert.doesNotMatch(data.answer,/Summer Training/);
    }
  }
