@@ -2013,3 +2013,20 @@ test('farewell meaning is not stripped as a greeting prefix',async()=>{
  assert.deepEqual(splitGreeting('باي باي'),{question:'باي باي',greeted:false});
  assert.deepEqual(splitGreeting('صباح الخير عايز اقدم AI'),{question:'عايز اقدم AI',greeted:true});
 });
+
+
+test('generic location directory requests discard the previous city scope',async()=>{
+ const cairo=await ask({question:'مقر المعهد في القاهرة'});
+ assert.equal(cairo.data.state.pending_state.action,'location_directory');
+ const all=await ask({question:'المقرات',state:cairo.data.state});
+ assert.equal(all.data.completeness.returned,17);
+ assert.match(all.data.answer,/17 موقعًا/u);
+ assert.match(all.data.answer,/NTI Qena/u);
+});
+
+test('goodnight after a location lookup remains conversational',async()=>{
+ const location=await ask({question:'مقر المعهد في السويس'});
+ const goodnight=await ask({question:'تصبح على خير',state:location.data.state});
+ assert.equal(goodnight.data.disposition,'social');
+ assert.match(goodnight.data.answer,/أحلام سعيدة/u);
+});
