@@ -11,7 +11,7 @@ import {catalogScope,catalogSubjectReply,isCatalogBrowse} from '../catalog-searc
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
 import {callModel,conversationTurns,parseState,keyboardCandidate,redact,safeConversationText,conversationMessages,plannerMessages,discoveryPlan,validateUnderstanding} from './understanding.mjs';
-import {browse,eligibility,isTrack,isProgram,label,listCatalog,isLocationQuestion,locationReply,isContactQuestion,contactReply,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison,matchingPrograms,isStudentProgramsRequest,locationDataVersion,isLocationFollowUp,locationContextFromTurns} from './facts.mjs';
+import {browse,eligibility,isTrack,isProgram,label,listCatalog,isLocationQuestion,locationReply,isContactQuestion,contactReply,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison,matchingPrograms,isStudentProgramsRequest,isGraduateProgramsRequest,locationDataVersion,isLocationFollowUp,locationContextFromTurns} from './facts.mjs';
 import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits} from './evidence.mjs';
 
 import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
@@ -272,6 +272,18 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         const follow=ar?'تحب تعرف تفاصيل أنهي برنامج أو مجال تدريبي؟':'Which programme or training field would you like to explore?';
         const choices=eligible.map(p=>({title:label(p),id:p.id,kind:'clarification',control:'browse'}));
         return finish({...details,answer:details.answer+'\n\n'+follow,choices,selection:'browse'},lang,input,turn.greeted);
+      }
+    }
+    const graduateProgramsRequest=isGraduateProgramsRequest(q);
+    if(graduateProgramsRequest&&!route.compound&&!route.status&&!route.applicant&&semanticAllows('get_eligibility','search_catalog','list_programs','list_program_tracks')){
+      const eligible=matchingPrograms(programList,{audience:'graduates',funded:false});
+      const details=eligibility(eligible,ar,{audience:'graduates'});
+      if(details){
+        path='graduate_program_directory';resetHistory=true;active=eligible;pending=null;nextTopic='';
+        audienceFilter={audience:'graduates',funded:false};
+        const follow=ar?'تحب تعرف تفاصيل أنهي برنامج أو مجال تدريبي؟':'Which programme or training field would you like to explore?';
+        const choices=eligible.map(p=>({title:label(p),id:p.id,kind:'clarification',control:'browse'}));
+        return finish({...details,answer:details.answer+'\\n\\n'+follow,choices,selection:'browse'},lang,input,turn.greeted);
       }
     }
     if(personalApplicationStatus(q)){
