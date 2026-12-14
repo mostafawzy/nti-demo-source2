@@ -66,7 +66,7 @@ const allowedNames = new Set(publicTools.map(x=>x.function.name));
 
 const socialOnly = /^(?:hi|hello|hey|good morning|good afternoon|good evening|thanks|thank you|صباح الخير|مساء الخير|اهلا|أهلا|ازيك|إزيك|شكرا|شكرًا|مع السلامة|باي)[!.؟\s]*$/iu;
 const tokens = value => String(value??'').normalize('NFKC').toLowerCase()
-  .replace(/[\u064b-\u065f\u0670]/gu,'').replace(/[أإآ]/gu,'ا').replace(/ة/gu,'ه')
+  .replace(/[ً-ٰٟ]/gu,'').replace(/[أإآ]/gu,'ا').replace(/ة/gu,'ه')
   .match(/[\p{L}\p{N}]{2,}/gu)??[];
 const relevance = (query,item) => {
   const wanted=[...new Set(tokens(query))];
