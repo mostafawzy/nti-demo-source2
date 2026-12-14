@@ -94,6 +94,14 @@ test('typed AI courses lists 15 actual catalog tracks grouped across five progra
   assert.ok(b.sources.some(s=>s.url.endsWith('/summertraining/modulesSumm.php?catID=506#track-9028')));
   assert.ok(b.sources.some(s=>s.url.endsWith('/dey/coursescr.php?catID=403#track-8102')));
 });
+test('an exact category title takes precedence over a colliding individual track title',async()=>{
+  const b=await (await call('Cloud Computing')).json();
+  assert.equal(b.trackList.groups.flatMap(g=>g.tracks).length,6);
+  assert.deepEqual(b.trackList.groups.map(g=>g.name),['Upskilling','NTI–Huawei ETA','Summer Training']);
+  assert.ok(b.answer.includes('Amazon Public Cloud Practitioner'));
+  assert.ok(b.answer.includes('Cloud Essentials'));
+  assert.ok(b.answer.includes('Cloud Computing'));
+});
 test('Generative AI resolves to the published AI catalog subject instead of one title match',async()=>{
   const b=await (await call('Generative AI')).json();
   assert.equal(b.trackList.groups.length,5);
