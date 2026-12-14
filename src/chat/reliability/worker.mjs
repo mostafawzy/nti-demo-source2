@@ -334,10 +334,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     // Resolve short service/action queries against the existing official corpus.
     // This prevents a known NTI facility from being answered as generic DIY advice.
-    const explicitServiceIntent=explicitFacilityReference||(serviceAction&&serviceMatches.length>0);
     const shortCatalog=catalogSubjectReply(q,resolve,{language:lang,registrationNote:false})?.trackList;
     const trackFieldFollowUp=!!trackField(route.normalized)&&state.ids.length>0;
-    const shortServiceQuery=q.split(/\s+/u).length<=3&&!shortCatalog&&!trackFieldFollowUp&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.applicant&&!route.applicationIntent&&!route.catalog&&!route.browse&&!accountAction;
+    const shortServiceQuery=q.split(/\s+/u).length<=3&&!trackFieldFollowUp&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.applicant&&!route.applicationIntent&&!route.catalog&&!route.browse&&!accountAction;
     let r, serviceMatches=[];
     if(isContactQuestion(q)){
       try{
@@ -361,6 +360,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     // Route explicit facility/service intent to the official service corpus.
     // Technical terms alone remain under semantic planning and evidence selection.
+    const explicitServiceIntent=explicitFacilityReference||(serviceAction&&serviceMatches.length>0)||(!shortCatalog&&shortServiceQuery&&serviceMatches.length>0);
     const forceService=explicitServiceIntent&&!isLocationQuestion(q);
     const wantedKind=forceService?'services':requestedEntityKind(q);
     // A bare, uniquely named program is a catalog request, not a general definition.

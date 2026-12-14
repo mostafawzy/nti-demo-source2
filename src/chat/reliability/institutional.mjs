@@ -10,7 +10,7 @@ const vendorTracks=new Map(records.vendors.map(v=>{
 }));
 const local=(ar,a,e)=>ar?a:e;
 const detail=/\b(?:exam|certificate|certification|retake|materials?|equipment|transport|deposit|refund)\b|امتحان|شهاده|اعاده|مواد|معدات|مواصلات|تامين|استرداد/u;
-const hasFee=q=>/\b(?:fees?|tuition|costs?|paid|free|price|funded|how much)\b|بفلوس|رسوم|تكلفه|مجاني|مدفوع|مموله|بكام|كام جنيه/u.test(q);
+const hasFee=q=>/\b(?:fees?|tuition|costs?|paid|free|price|funded|scholarships?|grants?|how much)\b|بفلوس|رسوم|تكلفه|مجاني|مدفوع|مموله|منح|منحه|بكام|كام جنيه/u.test(q);
 const cadence=q=>/\b(?:how often|cadence|frequency|every (?:how many|\d+|four) months?)\b|كل قد اي|كل كام شهر|دوريه|دوري|كل (?:4|٤|اربع) شهور/u.test(q);
 const concise=q=>q.split(' ').length<=15&&!/\b(?:location|address|duration|prerequisites?|requirements?|where|what (?:will|does))\b|مكان|عنوان|شروط|مده|بتعلم/u.test(q);
 export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,allowFunding=true,onlyFunding=false}={}){
