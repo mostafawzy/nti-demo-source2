@@ -735,7 +735,8 @@ test('multi-program comparisons reuse one embedding, preserve independent scope 
  });
  assert.equal(embedded,1);
  assert.equal(reply.trace.calls.understanding,0);
- assert.equal(reply.trace.actions[0].retrieval.length,4);
+ assert.ok(reply.trace.actions[0].retrieval.some(row=>row.variant==='broad_unfiltered'));
+ assert.equal(reply.trace.actions[0].retrieval.filter(row=>row.variant==='scoped_recall').length,2);
  assert.equal(reply.data.sources.length,2);
 });
 test('missing technical prerequisites never substitute an eligibility list and keep the track in context',async()=>{
