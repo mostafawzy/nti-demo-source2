@@ -187,6 +187,11 @@ export const isStudentProgramsRequest=question=>{
   return /\b(?:programs?|courses?|tracks?)\s+(?:for|available to)\s+students?\b|\bstudents?\s+(?:programs?|courses?|tracks?)\b|البرامج?\s+(?:الخاصه\s+)?بالطلبه|برامج?\s+الطلبه|مسارات?\s+الطلبه|برامج?\s+للطلاب|برامج?\s+للطلبه/u.test(text);
 };
 
+export const isGraduateProgramsRequest=question=>{
+  const text=normalizeLocationText(question);
+  return /\\b(?:programs?|courses?|tracks?)\\s+(?:for|available to)\\s+graduates?\\b|\\bgraduates?\\s+(?:programs?|courses?|tracks?)\\b|البرامج?\\s+(?:الخاصه\\s+)?بالخريجين|برامج?\\s+الخريجين|مسارات?\\s+الخريجين|برامج?\\s+للخريجين/u.test(text);
+};
+
 export const isContactQuestion=question=>{
   const text=normalizeLocationText(question);
   return /\b(?:phone|telephone|tel|call|fax|contact)\b|(?:رقم.{0,18}(?:تليفون|هاتف|اتصال|تواصل)|(?:تليفون|هاتف|فاكس).{0,18}رقم)/u.test(text);
