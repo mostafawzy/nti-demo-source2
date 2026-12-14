@@ -334,7 +334,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     // Resolve short service/action queries against the existing official corpus.
     // This prevents a known NTI facility from being answered as generic DIY advice.
-    const explicitServiceIntent=explicitFacilityReference;
+    const explicitServiceIntent=explicitFacilityReference||(serviceAction&&serviceMatches.length>0);
     const shortCatalog=catalogSubjectReply(q,resolve,{language:lang,registrationNote:false})?.trackList;
     const trackFieldFollowUp=!!trackField(route.normalized)&&state.ids.length>0;
     const shortServiceQuery=q.split(/\s+/u).length<=3&&!shortCatalog&&!trackFieldFollowUp&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.applicant&&!route.applicationIntent&&!route.catalog&&!route.browse&&!accountAction;
@@ -439,7 +439,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
 
     // Explicit selections and unambiguous directory operations need no model.
     // Free text is interpreted before any legacy lookup can consume part of it.
-    const directoryOnly=route.browse&&!state.turns.length&&!state.pending&&!state.audience&&!state.ids.length||
+    const directoryOnly=(route.browse||route.catalog)&&!state.turns.length&&!state.pending&&!state.audience&&!state.ids.length||
       trace.keyboardRecovered||route.trackStatus&&namedTracks.length&&!route.compound;
     if(directoryOnly&&!directTrackEvidence.length&&!browseTrack){
       const exact=exactFast(route,ar,resolve,state);
@@ -549,7 +549,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }
     }
     resetHistory=plan?.topicChange??resetHistory;
-    trace.plan=plan?{topicChange:plan.topicChange,actions:plan.actions.map(action=>({...action,conversation:action.conversation?redact(action.conversation).slice(0,800):''}))}:null;
+    trace.plan=plan?{topicChange:plan.topicChange,actions:plan.actions.map(action=>({tool:action.tool,entityIds:(action.ids??[]).slice(0,12),queryLength:String(action.query??'').length,topicLength:String(action.topic??'').length,followUp:!!action.followUp,scope:action.scope??null,audience:action.audience??null,funded:action.funded??null}))}:null;
     trace.context={pending:state.pending,topicChange:plan?.topicChange??null};
     trace.understanding=plan?'validated':trace.understandingFailure??'invalid_or_missing';
     path=directTrackEvidence.length?'track_field':plan?'semantic':'fallback';
