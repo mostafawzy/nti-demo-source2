@@ -137,6 +137,12 @@ export function resolveActions(route,plan,{browseTrack,state,field,wantedKind,di
   if(direct||status||applicant)return actions.slice(0,MAX_ACTIONS);
   return actions.slice(0,MAX_ACTIONS).map(action=>{
     if(action.audience||action.funded)return action;
+    // A request framed as a course/track/program search needs catalog evidence
+    // even when the planner also recognizes a related official service. The
+    // catalog path can then distinguish an absent course from a documented
+    // service without treating the service as proof of training.
+    if(route.catalog&&action.tool==='find_official_service')
+      return {...action,tool:'search_catalog',entityKind:'training',query:q,topic:action.topic||q};
     // The planner's selected tool is intentional: do not coerce a general
     // knowledge action into catalog or service retrieval from a broad turn-level hint.
     // Entity kind only annotates the evidence domain; it does not replace the tool.
