@@ -1379,7 +1379,8 @@ test('flat provider filters resolve funded audience discovery without generated 
      assert.match(options.messages[0].content,/Use get_eligibility/);
      return {response:JSON.stringify({audience,funded:true,followUp:false})};
    }};
-   const res=await reliabilityAsk(request({question}),{AI},{},{log:()=>{}});
+   const trace=[];
+   const res=await reliabilityAsk(request({question}),{AI},{},{log:x=>trace.push(x)});
    const data=await res.json();
    assert.equal(res.headers.get('x-nti-model-calls'),'1,0,0');
    assert.equal(data.state.audience,audience,JSON.stringify({trace,dataState:data.state}));
