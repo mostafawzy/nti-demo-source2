@@ -46,13 +46,17 @@ test('rewritten agent queries cannot suppress original-query broad retrieval',as
       return [{id:query,title:'Source',text:query,source:{url:resolve('/dey/HireReady.html')}}];
     }
   });
-  const result=await tools.execute('search_policies',{query:'HireReady applicant eligibility'});
-  assert.equal(result.type,'knowledge');
+  const first=await tools.execute('search_policies',{query:'HireReady applicant eligibility'});
+  const second=await tools.execute('search_website',{query:'HireReady programme entry criteria'});
+  assert.equal(first.type,'knowledge');
+  assert.equal(second.type,'knowledge');
   assert.deepEqual(calls.map(x=>x.query).sort(),[
     'HireReady applicant eligibility',
+    'HireReady programme entry criteria',
     'What are the eligibility requirements for HireReady?'
   ].sort());
-  assert.equal(result.evidence.length,2);
+  assert.equal(first.evidence.length,2);
+  assert.equal(second.evidence.length,2);
 });
 
 test('catalog, eligibility, registration and portal tools adapt to existing semantic executor',async()=>{
