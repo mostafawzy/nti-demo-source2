@@ -243,7 +243,7 @@ export const isLocationQuestion=question=>{
 const locationStopWords=new Set(['nti','institute','national','telecommunication','address','addresses','location','locations',
   'site','sites','branch','branches','campus','campuses','office','offices','headquarters','where','located','what','is','the','of','in','at',
   'how','many','number','count','listed','total','about','are','there','here','that','area','center','centers','centre','centres','premises','main','طب','طيب','بالنسبه','بالنسبة',
-  'عنوان','عناوين','موقع','مواقع','مكان','اماكن','مقر','مقرات','المقار','الرئيسيه','رئيسيه','مراكز','مركز','محافظه','محافظة','خارج','برا','outside','فروع','فرع','مكاتب','مكتب','المعهد','في','من','عن','كل','جميع','creativa','hub','hubs','digital','egypt','مصر','misr','innovation','كريتيفا','كرياتيفا','كرياتيڤا','ابداع','اين','يقع','adresses','adress','addreses']);
+  'عنوان','عناوين','موقع','مواقع','مكان','اماكن','مقر','مقرات','المقار','الرئيسيه','رئيسيه','مراكز','المراكز','مركز','المقرات','المقر','محافظه','محافظة','خارج','برا','outside','فروع','فرع','مكاتب','مكتب','المعهد','في','من','عن','كل','جميع','creativa','hub','hubs','digital','egypt','مصر','misr','innovation','كريتيفا','كرياتيفا','كرياتيڤا','ابداع','اين','يقع','adresses','adress','addreses']);
 export function locationContextFromTurns(turns){
   for(const turn of [...(Array.isArray(turns)?turns:[])].reverse()){
     const question=normalizeLocationText(turn?.user??'');
@@ -281,7 +281,7 @@ export function locationReply(question,ar,resolve,context=''){
   };
   const explicitAll=/\b(?:all|every|rest|remaining)\b|كل|جميع|كافه|كافة|كلها|كلهم|باقي|الباقي/u.test(normalized);
   const allRequested=explicitAll||countOnly&&!searchTerms.length||
-    !searchTerms.length&&(/\b(?:list|addresses|locations|branches|sites|hubs?|centers?|centres?)\b|عناوين|فروع|مواقع|مراكز|مقار|مقرات/u.test(normalized));
+    !searchTerms.length&&(/\b(?:list|addresses|locations|branches|sites|hubs?|centers?|centres?)\b|عناوين|فروع|مواقع|مراكز|مقار|مقرات|المقرات|المراكز|اماكن|اماكن المعهد/u.test(normalized));
   let matched=searchTerms.length?categoryRows.filter(row=>{
     const haystack=normalizeLocationText([row.name,row.city,row.city_ar,...(row.aliases??[])].join(' '));
     return searchTerms.every(term=>haystack.includes(term));
