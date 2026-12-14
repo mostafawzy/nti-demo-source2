@@ -1745,6 +1745,31 @@ test('graduate programme discovery handles audience-only wording without semanti
  assert.doesNotMatch(data.answer,/Summer Training|التدريب الصيفي/);
 });
 
+test('audience-only programme directories render each programme name as a direct official link',async()=>{
+ const {data:graduates}=await ask({question:'البرامج الخاصة بالخريجين'},{bindings:{}});
+ const {data:students}=await ask({question:'البرامج الخاصة بالطلبة'},{bindings:{}});
+ const expected={
+  graduates:['dey-hireready','dey-upskilling-evening','dey-creativa','dey-career-launch','nti-erp-courses','nti-huawei-eta'],
+  students:['dey-upskilling-evening','dey-creativa','nti-erp-courses','nti-huawei-eta','nti-summer-training']
+ };
+ const links=answer=>[...answer.matchAll(/^- \[([^\]]+)\]\((https:\/\/[^)]+)\) — /gmu)].map(m=>({name:m[1],url:m[2]}));
+ for(const [data,audience,ids] of [[graduates,'graduates',expected.graduates],[students,'students',expected.students]]){
+  const rows=links(data.answer);
+  assert.equal(data.state.audience,audience);
+  assert.equal(rows.length,ids.length,data.answer);
+  assert.match(data.answer,/^- \[[^\]]+\]\(https:\/\//mu);
+  assert.doesNotMatch(data.answer,/\\\(|\\\)|<https:\/\//u);
+  for(const id of ids){
+   const program=programList.find(item=>item.id===id);
+   assert.ok(program,id);
+   const expectedPath=new URL(program.overview,'https://www.nti.sci.eg').pathname;
+   assert.ok(rows.some(item=>new URL(item.url).pathname===expectedPath),'missing official link for '+id+' in '+data.answer);
+  }
+ }
+ assert.doesNotMatch(graduates.answer,/Summer Training|التدريب الصيفي/u);
+ assert.doesNotMatch(students.answer,/HireReady|Career Launch/u);
+});
+
 test('combined replies do not expose a generic refusal when another action has grounded content',async()=>{
  const {combineReplies}=await import('../src/chat/reliability/responses.mjs');
  const grounded={answer:'The NTI PCB Lab provides design and fabrication services.',sources:[{title:'NTI PCB Fabrication',url:nti+'/pcbfab/'}],refused:false,disposition:'supported'};
