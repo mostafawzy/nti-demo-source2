@@ -64,10 +64,10 @@ const publicTools = Object.freeze([
 ]);
 const allowedNames = new Set(publicTools.map(x=>x.function.name));
 
-const socialOnly = /^(?:hi|hello|hey|good morning|good afternoon|good evening|thanks|thank you|صباح الخير|مساء الخير|اهلا|أهلا|ازيك|إزيك|شكرا|شكرًا|مع السلامة|باي)[!.؟\\s]*$/iu;
+const socialOnly = /^(?:hi|hello|hey|good morning|good afternoon|good evening|thanks|thank you|صباح الخير|مساء الخير|اهلا|أهلا|ازيك|إزيك|شكرا|شكرًا|مع السلامة|باي)[!.؟\s]*$/iu;
 const tokens = value => String(value??'').normalize('NFKC').toLowerCase()
-  .replace(/[\\u064b-\\u065f\\u0670]/gu,'').replace(/[أإآ]/gu,'ا').replace(/ة/gu,'ه')
-  .match(/[\\p{L}\\p{N}]{2,}/gu)??[];
+  .replace(/[\u064b-\u065f\u0670]/gu,'').replace(/[أإآ]/gu,'ا').replace(/ة/gu,'ه')
+  .match(/[\p{L}\p{N}]{2,}/gu)??[];
 const relevance = (query,item) => {
   const wanted=[...new Set(tokens(query))];
   if(!wanted.length)return 0;
@@ -80,11 +80,11 @@ const resultEvidence = result => [
   ...(Array.isArray(result?.retrieved)?result.retrieved:[])
 ];
 const queryFamily = query => {
-  if(/\\b(?:compare|versus|vs|difference between)\\b|الفرق بين|قارن|مقارنه/u.test(query))return 'comparison';
-  if(/\\b(?:address|location|office|branch|headquarters|where is)\\b|عنوان|عناوين|مقر|مقرات|موقع|مواقع|فروع/u.test(query))return 'location';
-  if(/\\b(?:eligible|eligibility|requirements|qualify|who can apply)\\b|شروط|مؤهل|ينفع اقدم|اقدر اقدم/u.test(query))return 'eligibility';
-  if(/\\b(?:registration|apply|application|sign.?up)\\b|التسجيل|التقديم|اسجل|اقدم/u.test(query))return 'application';
-  if(/\\b(?:programs|programmes|tracks|catalog|courses)\\b|البرامج|المسارات|التراكات|الكورسات/u.test(query))return 'discovery';
+  if(/\b(?:compare|versus|vs|difference between)\b|الفرق بين|قارن|مقارنه/u.test(query))return 'comparison';
+  if(/\b(?:address|location|office|branch|headquarters|where is)\b|عنوان|عناوين|مقر|مقرات|موقع|مواقع|فروع/u.test(query))return 'location';
+  if(/\b(?:eligible|eligibility|requirements|qualify|who can apply)\b|شروط|مؤهل|ينفع اقدم|اقدر اقدم/u.test(query))return 'eligibility';
+  if(/\b(?:registration|apply|application|sign.?up)\b|التسجيل|التقديم|اسجل|اقدم/u.test(query))return 'application';
+  if(/\b(?:programs|programmes|tracks|catalog|courses)\b|البرامج|المسارات|التراكات|الكورسات/u.test(query))return 'discovery';
   return 'knowledge';
 };
 const toolFamily = name => ({
