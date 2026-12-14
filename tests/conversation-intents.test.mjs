@@ -107,3 +107,13 @@ test('Arabic acknowledgement is not rewritten as a greeting', () => {
   assert.equal(reply.kind, 'acknowledgement');
   assert.match(reply.answer, /تمام، أنا معاك/u);
 });
+
+
+test('goodnight expressions are handled as conversation rather than location or RAG requests',()=>{
+  for(const question of ['تصبح على خير','تصبحي على خير','good night']){
+    const reply=socialReply(question);
+    assert.equal(reply.kind,'farewell',question);
+    assert.equal(reply.endConversation,true,question);
+    assert.match(reply.answer,/خير|sleep well/u);
+  }
+});
