@@ -1537,6 +1537,22 @@ test('Arabic scholarship discovery preserves audience and funded filters',()=>{
  }
 });
 
+test('combined replies do not expose a generic refusal when another action has grounded content',async()=>{
+ const {combineReplies}=await import('../src/chat/reliability/responses.mjs');
+ const grounded={answer:'The NTI PCB Lab provides design and fabrication services.',sources:[{title:'NTI PCB Fabrication',url:nti+'/pcbfab/'}],refused:false,disposition:'supported'};
+ const empty={answer:'The available NTI sources don’t verify that answer.',sources:[],refused:true,disposition:'insufficient_evidence'};
+ const combined=combineReplies([empty,grounded]);
+ assert.equal(combined.answer,grounded.answer);
+ assert.deepEqual(combined.sources,grounded.sources);
+ assert.equal(combined.refused,false);
+ assert.equal(combined.disposition,'partially_supported');
+});
+test('out-of-scope prompt treats ordinary personal disclosures as conversation, not prohibited requests',()=>{
+ const {conversationMessages}=require('../src/chat/reliability/understanding.mjs');
+ const prompt=conversationMessages('want to sleep','en','out_of_scope')[0].content;
+ assert.match(prompt,/simple personal statement or expression of an ordinary need/);
+ assert.match(prompt,/without saying you are unable to help/);
+});
 test('outside-scope replies are composed naturally when the planner omits conversation text',async()=>{
  const {data,trace,prompts}=await ask({question:'عايز أنام'},{plans:plan('out_of_scope',{conversation:'أنا NTI Assistant، أقدر أساعدك في معلومات المعهد وبرامجه وخدماته.'}),
    answer:()=>({answer:'واضح إنك محتاج ترتاح شوية. أنا NTI Assistant، أقدر أساعدك في برامج المعهد وخدماته.'})});
