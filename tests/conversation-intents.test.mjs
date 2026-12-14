@@ -64,7 +64,7 @@ test('student audience requests are recognized deterministically', () => {
 test('nearest-location requests ask for an area instead of silently falling into RAG', () => {
   const reply = locationReply('فين أقرب مقر للمعهد ليا؟', true, value => value);
   assert.equal(reply.disposition, 'clarification_required');
-  assert.match(reply.answer, /أنهي محافظة أو منطقة/);
+  assert.match(reply.answer, /إنت موجود فين/);
 });
 
 
