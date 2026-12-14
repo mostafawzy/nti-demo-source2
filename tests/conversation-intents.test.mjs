@@ -72,9 +72,23 @@ test('unknown cities never fall back to every NTI headquarters', () => {
   for (const question of ['مقر المعهد في العريش', 'مقر المعهد في طنطا', 'عناوين المعهد في طنطا']) {
     const reply = locationReply(question, true, value => value);
     assert.equal(reply.disposition, 'not_found', question);
-    assert.equal(reply.completeness.returned, 0, question);
+    assert.equal(reply.completeness.returned, 17, question);
+    assert.equal(reply.fallback, 'full_directory', question);
     assert.match(reply.answer, /مش لاقي موقعًا منشورًا/u);
+    assert.match(reply.answer, /كل العناوين المنشورة/u);
+    assert.match(reply.answer, /NTI Qena/u);
   }
+});
+
+
+test('Cairo address requests return all three main NTI premises', () => {
+  const reply = locationReply('عناوين المعهد في القاهرة', true, value => value);
+  assert.equal(reply.disposition, 'supported');
+  assert.equal(reply.completeness.returned, 3);
+  assert.match(reply.answer, /Nasr City/u);
+  assert.match(reply.answer, /Smart Village/u);
+  assert.match(reply.answer, /New Capital/u);
+  assert.doesNotMatch(reply.answer, /NTI Qena/u);
 });
 
 test('known governorates still return their matching Creativa hub', () => {
