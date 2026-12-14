@@ -204,7 +204,7 @@ export function validateUnderstanding(raw,input,state,route){
     // field and keep the original user input as the non-operative query value.
     // This preserves natural model phrasing without treating it as retrieval text.
     const socialConversation=a.tool==='social'
-      ?safeConversationText(a.conversation)
+      ?safeConversationText(a.conversation)||(a.query!==input?safeConversationText(a.query):'')
       :'';
     const action={...a,
       conversation:a.tool==='explain_concept'?a.conversation?.trim():
