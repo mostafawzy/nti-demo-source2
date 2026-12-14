@@ -231,8 +231,8 @@ export const isLocationFollowUp=question=>{
   if(locationAnswerNames.has(text))return true;
   // Match a known multi-word city or locality after conversational prepositions.
   if([...locationAnswerNames].some(name=>name.length>=3&&(text===name||text.endsWith(' '+name)||name.endsWith(' '+text))))return true;
-  // A bare Arabic locality is a valid answer to "where are you?".
-  return /^[\p{Script=Arabic}]{3,24}$/u.test(text);
+  // Only a known locality is a valid location follow-up; arbitrary Arabic messages start a new topic.
+  return false;
 };
 
 export const isLocationQuestion=question=>{
@@ -264,7 +264,7 @@ export function locationReply(question,ar,resolve,context=''){
   const rows=locationKnowledge.locations??[];
   const countOnly=/\b(?:how many|number of|count of|total number of)\b|عدد|كام/u.test(normalized);
   const creativaRequested=/\b(?:creativa|hubs?|centers?|centres?)\b|مراكز ابداع|مركز ابداع|كريتيفا/u.test(normalized);
-  const premisesRequested=/\b(?:premises|headquarters|main offices?)\b|مقار|المقار|المقر الرئيسي|المقار الرئيسيه/u.test(normalized);
+  const premisesRequested=/\b(?:premises|headquarters|main offices?)\b|المقار الرئيسية|مقار المعهد الرئيسية|المقر الرئيسي|المقار الرئيسيه/u.test(normalized);
   const categoryRows=creativaRequested?rows.filter(row=>row.kind==='creativa_hub')
     :premisesRequested?rows.filter(row=>row.kind==='nti_premises'):rows;
   const terms=normalized.split(/\s+/u).filter(x=>x.length>1&&!locationStopWords.has(x));
