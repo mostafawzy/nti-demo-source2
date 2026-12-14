@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {analyzeQuestion,resolveActions} from '../src/chat/reliability/routing.mjs';
 import {relatedServiceHits} from '../src/chat/reliability/evidence.mjs';
 import {socialReply} from '../src/chat/api.mjs';
-import {parseState} from '../src/chat/reliability/understanding.mjs';
+import {parseState,plannerMessages,validateUnderstanding} from '../src/chat/reliability/understanding.mjs';
 
 test('generic availability is not misclassified as registration status',()=>{
   const initiatives=analyzeQuestion('المبادرات المتاحة');
@@ -67,4 +67,22 @@ test('ambiguous availability on a named track can be routed to registration stat
   assert.equal(route.status,false);
   const actions=resolveActions(route,{actions:[{tool:'get_registration_status',ids:[],query:'availability'}]},{browseTrack:null,state:parseState(null),field:null,wantedKind:null,direct:false});
   assert.equal(actions[0].tool,'get_registration_status');
+});
+
+test('social planner actions never reuse the user query as an assistant reply',()=>{
+  const question='عايز ارقص';
+  const action=validateUnderstanding({topicChange:true,actions:[{tool:'social',ids:[],query:question}]},question,parseState(null),analyzeQuestion(question)).actions[0];
+  assert.equal(action.query,question);
+  assert.equal(action.conversation,'');
+});
+test('scope guidance separates casual statements, unrelated tasks, and NTI service intent',()=>{
+  const casual=plannerMessages('انا جعان',parseState(null),analyzeQuestion('انا جعان'))[0].content;
+  assert.match(casual,/casual statement of a feeling or wish/u);
+  assert.match(casual,/Never echo the user’s message/u);
+  assert.match(casual,/recipe, medical prescription/u);
+  assert.match(casual,/retrieve before refusing/u);
+  const pcb=analyzeQuestion('عمل دائرة pcb');
+  assert.equal(pcb.catalog,false);
+  const location=analyzeQuestion('فين أقرب مقر للمعهد ليا؟');
+  assert.equal(location.catalog,false);
 });
