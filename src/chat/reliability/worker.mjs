@@ -455,12 +455,14 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       // contains a relevant match; never replace a planner-selected catalog action.
       const plannerRequestedClarification=plan?.actions?.length===1&&plan.actions[0].tool==='clarify';
       const technicalEvidenceTurn=!route.catalog&&!route.browse&&!knownPrograms.length&&!namedTracks.length&&!route.applicationIntent&&!route.status;
-      if(technicalEvidenceTurn&&serviceMatches.length&&plannerRequestedClarification)
+      if(technicalEvidenceTurn&&serviceMatches.length&&plannerRequestedClarification){
+        const recovered={tool:'find_official_service',ids:[],query:q,topic:q,entityKind:'services',followUp:false};
+        plan={...plan,actions:[recovered]};
+        steps=[{action:recovered,independent:false,offered:[],targets:[],scope:[],filtered:false}];
         trace.clarificationRecovery='matched_official_service_evidence';
-      if(technicalEvidenceTurn&&serviceMatches.length&&plan?.actions?.some(action=>['search_knowledge','search_catalog','clarify'].includes(action.tool))){
-        const actions=plan.actions.filter(action=>action.tool!=='clarify');
+      }else if(technicalEvidenceTurn&&serviceMatches.length&&plan?.actions?.some(action=>['search_knowledge','search_catalog'].includes(action.tool))){
+        const actions=[...plan.actions];
         if(!actions.some(action=>action.tool==='find_official_service'))actions.push({tool:'find_official_service',ids:[],query:q,topic:'',entityKind:'services',followUp:false});
-        if(!actions.some(action=>action.tool==='search_knowledge'))actions.unshift({tool:'search_knowledge',ids:[],query:q,followUp:false});
         plan={...plan,actions:actions.slice(0,3)};
         steps=plan.actions.map(action=>({action,independent:true,offered:[],targets:[],scope:[],filtered:false}));
         trace.serviceEvidenceAugmentation={matched:serviceMatches.length,actions:plan.actions.map(action=>action.tool)};
