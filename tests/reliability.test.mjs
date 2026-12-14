@@ -10,7 +10,7 @@ import {requestRetrieval} from '../src/chat/reliability/retrieval.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate,discoveryPlan,conversationMessages,plannerMessages} from '../src/chat/reliability/understanding.mjs';
 import {socialReply} from '../src/chat/api.mjs';
 import {selectEvidence,validateClaims,packEvidence,comparisonLayout,generationMessages} from '../src/chat/reliability/evidence.mjs';
-import {registrationFact,registration,trackFacts,isLocationQuestion,isLocationFollowUp,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog,assessTrackEligibility,eligibility,isContactQuestion,contactReply,locationDataVersion} from '../src/chat/reliability/facts.mjs';
+import {registrationFact,registration,trackFacts,isLocationQuestion,isLocationFollowUp,locationReply,trackCurriculumEvidence,matchingPrograms,listCatalog,assessTrackEligibility,eligibility,isStudentProgramsRequest,isGraduateProgramsRequest,isContactQuestion,contactReply,locationDataVersion} from '../src/chat/reliability/facts.mjs';
 import {analyzeQuestion,comparisonAction,resolveActions,guardConversation} from '../src/chat/reliability/routing.mjs';
 import {tracks,programList,entity,portalList} from '../src/chat/semantic/entities.mjs';
 import {applicantEligibility} from '../src/chat/track-eligibility.mjs';
