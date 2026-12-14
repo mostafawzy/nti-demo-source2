@@ -62,7 +62,6 @@ function trackLink(t,resolve){
 function exactFast(route,ar,resolve,state){
   const question=route.q;
   const {programs,named,remainder}=route;
-  // Genuinely closed-world operations only; do not preempt multi-intent or semantic lookup.
   const q=route.normalized;
   const account=publicAccountAction(question);
   if(account&&(!route.compound||account.length===2))return {tool:'account_links',reply:accountLinks(account,ar,resolve)};
@@ -85,7 +84,6 @@ function exactFast(route,ar,resolve,state){
   if(route.browse&&programs.length<=1&&!state.pending&&!state.ids.length&&!state.audience&&!state.turns.length){
     return {tool:programs.length?'list_program_tracks':'list_programs',reply:listCatalog(programs,ar,resolve),entities:programs};
   }
-  // Preserve references to a previously selected program or track for the planner.
   if(route.browse&&!programs.length)return null;
   const catalogRequest=route.catalog&&programs.length<=1;
   if(catalogRequest||state.pending!=='get_registration_status'&&q.split(' ').length<=4){
@@ -134,9 +132,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     return json(assembled.body);
   };
   try{
-    // Pages branch-preview hostnames can differ from the configured canonical
-    // hostname. The same-origin check below is the request boundary; do not
-    // reject valid preview deployments before the API handler is reached.
     if(request.method!=='POST')return json({error:'Send questions using POST.'},405);
     const origin=request.headers.get('origin');
     if(origin&&origin!==url.origin)return json({error:'Origin not allowed.'},403);
@@ -148,7 +143,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     if(typeof raw!=='string'||raw.length>500)return json({error:'Enter a question of up to 500 characters.'},400);
     const input=raw.trim();
     state=parseState(body.state,body.recentUserTurns);
-    // Trace only bounded structural metadata; never persist raw questions, turns, or profile values.
     trace.state={version:state.v,serializedBytes:new TextEncoder().encode(JSON.stringify(body.state??{})).length,
       turns:state.turns.length,activePrograms:state.active.programs.length,activeTracks:state.active.tracks.length,
       resultPrograms:state.result_set.programs.length,offeredChoices:state.choices.length,
@@ -174,8 +168,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       path='registration_control';active=[selected];return finish(registration([selected],ar),lang,input);
     }
     if(!input)return json({error:'Enter a question.'},400);
-    // Exact conversational intents are deterministic in every environment.
-    // This prevents the planner from turning a clear farewell into a clarification.
     const continueDirectory=state.pending==='location_directory_more'&&/\b(?:yes|show|list|all|sure|okay|ok)\b|اه|أه|أيوه|ايوه|نعم|وريني|اعرض|اعرضلي|هات|باقي|الباقي|كل/u.test(input);
     const social=socialReply(input);
     if(social&&!continueDirectory){path=social.kind==='farewell'?'farewell':'social';return finish({answer:social.answer,historyBoundary:true,endConversation:social.endConversation===true,sources:[],refused:false,disposition:'social'},lang,input);}
@@ -184,8 +176,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const accountAction=/\b(?:sign\s*up|create\s+(?:an?\s+)?account|register\s+account)\b|(?:حساب|اكونت|إنشاء حساب|انشاء حساب)/iu.test(q);
     const serviceAction=!accountAction&&(/\b(?:(?:i want|i need|i'd like|looking)\s+to\s+|need to\s+)(?:make|build|design|fabricate|manufacture|prototype)\b|(?:عايز|عاوزه|عايزه|عاوز|محتاج|محتاجه)\s+(?:اعمل|أعمل|اصمم|أصمم|اصنع|أصنع|انفذ|أنفذ|اطبع|أطبع)/iu.test(q));
     const explicitFacilityReference=/\b(?:nti|national telecommunication institute)\b.{0,50}\b(?:service|facility|lab|laboratory|fabrication|manufacturing)\b|\b(?:service|facility|lab|laboratory)\b.{0,50}\b(?:nti|pcb)\b|خدمات|خدمه|خدمة|معمل|مصنع|تصنيع.{0,30}(?:المعهد|nti|pcb)|(?:المعهد|nti).{0,40}(?:بيقدم|بتقدم|يوفر|خدمات|معمل|تصنيع)/iu.test(q);
-    // Location state is reusable only for a location-shaped answer or an
-    // explicit new location query. A new subject must start with clean context.
     const locationPending=['nearest_location','location_directory_more'].includes(state.pending);
     const locationAnswer=isLocationFollowUp(q);
     const locationRequest=(isLocationQuestion(q)||locationAnswer)&&!continueDirectory;
@@ -224,10 +214,23 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     const route=analyzeQuestion(q);
     const {programs:knownPrograms,named:namedTracks}=route;
-    // Audience-only discovery is deterministic: never let planner sampling
-    // turn a clear student-program request into a clarification.
+    const semanticDecisionNeeded=route.compound||
+      (knownPrograms.length>0&&!!route.remainder)||(namedTracks.length>0&&!!route.remainder)||
+      (state.turns.length>0&&(knownPrograms.length>0||namedTracks.length>0))||
+      (!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.trackStatus&&!route.browse);
+    let semanticPlan=null;
+    if(semanticDecisionNeeded&&env.AI?.run){
+      try{
+        const budget=budgets(q,{targets:knownPrograms,parts:route.compound?2:1});
+        const raw=await run('understanding',plannerMessages(q,state,route),budget.planner);
+        semanticPlan=discoveryPlan(raw,q)??validateUnderstanding(raw,q,state,route);
+        trace.semanticDecision=semanticPlan?'planner_selected':'planner_unavailable_or_invalid';
+      }catch(error){trace.semanticDecision=error.truncated?'planner_output_truncated':'planner_failed';}
+    }
+    const semanticTools=new Set(semanticPlan?.actions?.map(action=>action.tool)??[]);
+    const semanticAllows=(...tools)=>!semanticPlan||tools.some(tool=>semanticTools.has(tool));
     const studentProgramsRequest=isStudentProgramsRequest(q);
-    if(studentProgramsRequest&&!route.compound&&!route.status&&!route.applicant){
+    if(studentProgramsRequest&&!route.compound&&!route.status&&!route.applicant&&semanticAllows('get_eligibility','search_catalog','list_programs','list_program_tracks')){
       const eligible=matchingPrograms(programList,{audience:'students',funded:false});
       const details=eligibility(eligible,ar,{audience:'students'});
       if(details){
@@ -271,7 +274,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       ['directory','search','search_catalog','eligibility','get_eligibility','application','get_application_steps',
        'get_registration_status','compare'].includes(state.result_set.operation);
     if(!state.pending&&!previousCatalogContext&&!route.compound&&!route.status&&!route.applicant&&
-       !knownPrograms.length&&!namedTracks.length&&isCatalogBrowse(q)){
+       !knownPrograms.length&&!namedTracks.length&&isCatalogBrowse(q)&&semanticAllows('list_programs','search_catalog','list_program_tracks')){
       path='list_programs';
       return finish(listCatalog([],ar,resolve),lang,input,turn.greeted);
     }
@@ -309,10 +312,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }
     }
 
-    if(!state.pending&&!state.audience&&!route.audience&&!route.compound&&!route.status&&!route.applicant&&!route.conceptIntent){
+    if(!state.pending&&!state.audience&&!route.audience&&!route.compound&&!route.status&&!route.applicant&&!route.conceptIntent&&semanticAllows('search_catalog','list_program_tracks','get_track_details')){
       const listed=catalogSubjectReply(q,resolve,{language:lang,registrationNote:false});
-      // A phrase that is itself a published category title is a catalog
-      // discovery request, even when an individual track shares that title.
       if(listed?.trackList?.categoryExact){
         const listedIds=trackIdsFromList(listed);
         if(state.turns.length&&!listedIds.some(id=>state.ids.includes(id)||state.choices.includes(id)))resetHistory=true;
@@ -330,13 +331,10 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         return finishExact({tool:'search_catalog',entities:knownPrograms,topic:q,reply:listed});
       }
     }
-    // Resolve verified funding facts before loading the retriever or planner.
-    if(!browseTrack&&!route.status&&!route.applicant&&!route.compound){
+    if(!browseTrack&&!route.status&&!route.applicant&&!route.compound&&semanticAllows('get_funding')){
       const institutional=institutionalReply(q,knownPrograms,ar,resolve,{hadTrack:route.tracks.length>0,allowFunding:true});
       if(institutional?.tool==='get_funding')return finishExact({...institutional,entities:knownPrograms});
     }
-    // Resolve short service/action queries against the existing official corpus.
-    // This prevents a known NTI facility from being answered as generic DIY advice.
     const shortCatalog=catalogSubjectReply(q,resolve,{language:lang,registrationNote:false})?.trackList;
     const trackFieldFollowUp=!!trackField(route.normalized)&&state.ids.length>0;
     const shortServiceQuery=q.split(/\s+/u).length<=3&&!trackFieldFollowUp&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.applicant&&!route.applicationIntent&&!route.catalog&&!route.browse&&!accountAction;
@@ -361,20 +359,16 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         serviceMatches=relatedServiceHits(r.payloads??[],q,q);
       }catch{}
     }
-    // Route explicit facility/service intent to the official service corpus.
-    // Technical terms alone remain under semantic planning and evidence selection.
     const explicitServiceIntent=explicitFacilityReference||(serviceAction&&serviceMatches.length>0);
-    const forceService=explicitServiceIntent&&!isLocationQuestion(q);
+    const forceService=explicitServiceIntent&&!isLocationQuestion(q)&&semanticAllows('find_official_service');
     const wantedKind=forceService?'services':requestedEntityKind(q);
-    // A named programme can fill the subject slot of the previous requirements question.
-    // Resolve its published audience criteria and catalog registration facts together.
     const previousQuestion=state.turns.at(-1)?.user??'';
     const currentRequirement=trackField(q);
     const previousRequirement=trackField(previousQuestion);
     const programRequirementField=['requirements','prerequisites'].includes(currentRequirement)||
       route.programs.length===1&&!route.remainder&&!route.tracks.length&&
       ['requirements','prerequisites'].includes(previousRequirement);
-    if(route.programs.length===1&&!route.tracks.length&&programRequirementField&&!route.compound){
+    if(route.programs.length===1&&!route.tracks.length&&programRequirementField&&!route.compound&&semanticAllows('get_eligibility','get_registration_status','get_track_details')){
       const program=route.programs[0];
       const criteria=eligibility([program],ar);
       const status=registration([program],ar);
@@ -388,10 +382,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       trace.actions.push({tool:'get_registration_status',entityIds:[program.id],source:'catalog_registration_snapshot'});
       return finish(reply,lang,input,turn.greeted);
     }
-    // A bare, uniquely named program is a catalog request, not a general definition.
-    // Existing pending application/registration flows take precedence.
     if(!state.pending&&!state.audience&&!route.compound&&!route.status&&!route.applicant&&
-       route.programs.length===1&&!route.remainder&&!route.tracks.length){
+       route.programs.length===1&&!route.remainder&&!route.tracks.length&&semanticAllows('list_program_tracks','search_catalog','list_programs')){
       const reply=listCatalog(route.programs,ar,resolve);
       if(reply){
         const programId=route.programs[0].id;
@@ -462,11 +454,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         selection:target.id,refused:false,disposition:'field_not_documented'},lang,input,turn.greeted);
     }
 
-    // Explicit selections and unambiguous directory operations need no model.
-    // Free text is interpreted before any legacy lookup can consume part of it.
     const directoryOnly=(route.browse||route.catalog)&&!route.audience&&!state.turns.length&&!state.pending&&!state.audience&&!state.ids.length||
       trace.keyboardRecovered||route.trackStatus&&namedTracks.length&&!route.compound;
-    if(directoryOnly&&!directTrackEvidence.length&&!browseTrack){
+    if(directoryOnly&&!directTrackEvidence.length&&!browseTrack&&semanticAllows('account_links','get_registration_status','get_track_details','list_programs','list_program_tracks','search_catalog')){
       const exact=exactFast(route,ar,resolve,state);
       if(exact)return finishExact(exact);
     }
@@ -476,14 +466,13 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       trace.actions.push({tool:path,entityIds:active.map(e=>e.id),evidenceId:exact.evidenceId,factIds:exact.factIds,outcome:exact.reply.disposition??'supported'});
       return finish(exact.reply,lang,input,turn.greeted);
     }
-    // Address questions use indexed chunks and their original source URLs.
     let plan,steps;
     if(forceService){
       const action={tool:'find_official_service',ids:[],query:q,topic:q,entityKind:'services',followUp:false};
       plan={topicChange:true,actions:[action]};
       steps=[{action,independent:false,offered:[],targets:[],scope:[],filtered:false}];
       trace.localPlan??='matched_official_service';
-    }else if(isLocationQuestion(q)&&!route.compound&&!directTrackEvidence.length&&!browseTrack){
+    }else if(isLocationQuestion(q)&&!route.compound&&!directTrackEvidence.length&&!browseTrack&&semanticAllows('find_location','search_knowledge')){
       const directory=locationReply(q,ar,resolve);
       if(directory&&!(directory.disposition==='not_found'&&explicitServiceIntent)){
         path='location_directory';resetHistory=true;active=[];const normalizedLocationQuery=q.replace(/[أإآ]/g,'ا');
@@ -501,19 +490,11 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       ({plan,steps}=await compilePlan({
         route,state,browseTrack,field,wantedKind,trace,run:env.AI?.run?run:null,
         direct:directTrackEvidence.length>0,target,previousTracks,missingTechnical,
-        personal:!!applicantEligibility(q)||requirementDimension(route.normalized)
+        personal:!!applicantEligibility(q)||requirementDimension(route.normalized),preplanned:semanticPlan,run:semanticDecisionNeeded?null:(env.AI?.run?run:null)
       }));
-      // Persist the filters from the resolved plan, not as a side effect of one execution branch.
       const resolvedFilter=steps.map(step=>step.action).find(action=>action.audience||typeof action.funded==='boolean');
       if(resolvedFilter)audienceFilter={...(resolvedFilter.audience?{audience:resolvedFilter.audience}:{}),
         funded:resolvedFilter.funded??state.funded??false};
-      // A clarification is not the end of the pipeline when the indexed
-      // official corpus already contains evidence matching the user's terms.
-      // Recover through the same service retrieval/generation path used by an
-      // explicit service request; this is evidence-driven, not phrase-driven.
-      // A technical query can use general knowledge, NTI training and documented
-      // services together. Add service retrieval only when the official corpus
-      // contains a relevant match; never replace a planner-selected catalog action.
       const plannerRequestedClarification=plan?.actions?.length===1&&plan.actions[0].tool==='clarify';
       const technicalEvidenceTurn=!route.catalog&&!route.browse&&!knownPrograms.length&&!namedTracks.length&&!route.applicationIntent&&!route.status;
       if(technicalEvidenceTurn&&serviceMatches.length&&plannerRequestedClarification){
@@ -530,10 +511,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }
       const clarificationOnly=plan?.actions?.length===1&&plan.actions[0].tool==='clarify';
       if(clarificationOnly&&!serviceMatches.length){
-        // Clarification is provisional: first run the original query through
-        // the retriever, then retain only semantically retrieved official
-        // service/facility records. Corpus-wide lexical matching is a useful
-        // supplement, but must not be the only recovery mechanism.
         try{
           if(!r)r=await getRetriever(env);
           const recovered=await r.retrieve(q,{top_k:12,parallel:true,auto_filters:false,mode:'hybrid'});
@@ -551,9 +528,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         steps=[{action:recovered,independent:false,offered:[],targets:[],scope:[],filtered:false}];
         trace.clarificationRecovery='matched_official_service_evidence';
       }
-      // A planner must not invent social intent for an isolated word such as
-      // "high". Clear social intents were already handled deterministically
-      // above by socialReply().
       if(plan?.actions?.some(action=>action.tool==='social')&&!socialReply(q)&&q.split(/\s+/u).length===1){
         const replacement={tool:'clarify',ids:[],query:q,topic:'',careerGoal:'',followUp:false,
           conversation:ar?'تقصد إيه بكلمة «'+q+'»؟':'What do you mean by "'+q+'"?'}; 
@@ -596,8 +570,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       const diag={tool:action.tool,entityIds:targets.map(e=>e.id),contextUsed:action.followUp===true,
         rewritten:action.query!==q,rewrittenLength:action.query.length,topicLength:action.topic?.length??0};
       trace.actions.push(diag);
-      // Only catalog discovery establishes a persistent training topic.
-      // General concepts and service lookups are one-turn evidence retrievals.
       nextTopic=toolTopic(action, state, nextTopic);
       let reply=null,facultyReview=false;
       try{
@@ -657,9 +629,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         const facultyDiscovery=applicant?.type==='graduate'&&!!applicant.faculty&&!targets.length;
         facultyReview=false;
         if(facultyDiscovery){
-          // Programme-level audience rules are the published source of truth
-          // when the site does not state a faculty restriction. Do not refuse
-          // solely because no faculty-specific vector chunk exists.
           const eligible=matchingPrograms(programList,{audience:'graduates',funded});
           const requirements=eligibility(eligible,ar,{applicant,audience:'graduates',funded});
           if(requirements){
@@ -746,8 +715,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         let relatedOnly=false;
         if(tool==='search_catalog'){
           const found=rankCatalogEvidence(hits,topic,scope);
-          // A general service mentioning a course term never becomes a track.
-          // A specifically related official service can still be useful.
           if(!filtered&&kind==='training'&&!found.length){
             const related=relatedServiceHits([...hits,...(r.payloads??[])],q,action.topic||action.query);
             if(related.length){evidence=selectEvidence(related,[]);relatedOnly=evidence.length>0;}
@@ -765,8 +732,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           }
           const packStarted=performance.now();
           evidence=packEvidence(evidence,{query:retrievalQuery,budget,tool:answerTool,targets:relatedOnly?[]:evidenceTargets});
-          // Old objects with exact quotes are accepted only against served
-          // evidence cards, never against unselected corpus content.
           diag.evidence=evidence.map(e=>({chunk:e.chunkId,program:e.programId,track:e.trackId,fact:e.factType}));
           diag.confidenceSignals={evidenceCount:evidence.length,
             targetCount:evidenceTargets.length,coveredTargetCount:evidenceTargets.filter(e=>evidence.some(x=>isTrack(e)?x.trackId===e.id:x.programId===e.id)).length,
