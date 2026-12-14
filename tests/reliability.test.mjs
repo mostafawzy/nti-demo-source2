@@ -196,6 +196,25 @@ test('a service action matching an official facility routes to its source, not g
     assert.ok(data.sources.some(s=>s.url.includes('/pcbfab/')));
   }
 });
+test('planner clarification recovers through matching official service evidence for short technical queries',async()=>{
+ const facility={title:'PCB Design and Fabrication Facility',url:nti+'/pcbfab/',
+   text:'PCB fabrication includes prototype design and assembly.',chunk_id:'PCB-fixture',
+   entityType:'facility',metadata:{program_type:'facility'}};
+ const rr={payloads:[facility],retrieve:async()=>result([facility])};
+ for(const question of ['pcb circuit','دائرة pcb']){
+  const arabic=/[\u0600-\u06ff]/u.test(question);
+  const {data,trace}=await ask({question},{rr,
+   plans:plan('clarify',{conversation:arabic?'ممكن توضّح قصدك؟':'Could you clarify what you mean?'}),
+   answer:{claims:[['E1',arabic?'المرفق الرسمي بيوضح إن خدمة PCB تشمل تصميم النموذج الأولي والتجميع.':'The NTI PCB facility provides prototype design and assembly.']]},
+   verification:{supported:[1]}});
+  assert.equal(trace.clarificationRecovery,'matched_official_service_evidence',question);
+  assert.equal(trace.actions[0].tool,'find_official_service',question);
+  assert.match(data.answer,arabic?/تصميم النموذج الأولي/:/prototype design/,JSON.stringify({question,data,actions:trace.actions}));
+  assert.ok(data.sources.some(source=>source.url.includes('/pcbfab/')),question);
+  assert.notEqual(data.disposition,'clarification_required',question);
+ }
+});
+
 test('a bare PCB concept is not forced into the NTI facility route',async()=>{
  const {data,trace}=await ask({question:'دائرة PCB'},{plans:plan('explain_concept',{conversation:'دائرة PCB هي لوحة إلكترونية مطبوعة بتربط المكونات الإلكترونية.'})});
  assert.equal(trace.actions[0].tool,'explain_concept');
