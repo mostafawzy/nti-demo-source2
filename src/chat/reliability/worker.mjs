@@ -321,7 +321,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const trackFieldFollowUp=!!trackField(route.normalized)&&state.ids.length>0;
     const shortServiceQuery=q.split(/\s+/u).length<=3&&!shortCatalog&&!trackFieldFollowUp&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.applicant&&!route.applicationIntent&&!route.catalog&&!route.browse&&!accountAction;
     let r, serviceMatches=[];
-    if((serviceAction||shortServiceQuery)&&!route.compound){
+    if((serviceAction||shortServiceQuery)&&!route.compound&&!isLocationQuestion(q)){
       try{
         r=await getRetriever(env);
         serviceMatches=relatedServiceHits(r.payloads??[],q,q);
