@@ -147,8 +147,8 @@ test('generation trace records bounded claim diagnostics with contact redaction'
  await run('generation',[{role:'user',content:'test'}],32);
  assert.equal(trace.generationOutputs[0].claimCount,1);
  assert.equal(trace.generationOutputs[0].claims[0].source,'S1');
- assert.match(trace.generationOutputs[0].claims[0].text,/\\[number\\]/);
- assert.match(trace.generationOutputs[0].claims[0].text,/\\[email\\]/);
+  assert.match(trace.generationOutputs[0].claims[0].text,/\[number\]/);
+  assert.match(trace.generationOutputs[0].claims[0].text,/\[email\]/);
  assert.doesNotMatch(JSON.stringify(trace.generationOutputs),/01012345678|person@example\\.com/);
 });
 

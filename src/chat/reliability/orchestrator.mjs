@@ -15,6 +15,24 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
       plan={topicChange:true,actions:[{tool:'get_eligibility',ids:[],query:q,audience:'graduates',followUp:false}]};
       trace.localPlan='graduate_faculty_discovery';
     }
+    if(!plan&&route.conceptIntent){
+      plan={topicChange:true,actions:[{tool:'search_knowledge',ids:[],query:q,topic:'',followUp:false}]};
+      trace.localPlan='concept_knowledge';
+    }
+    if(!plan&&!run&&!browseTrack&&!route.status&&!route.trackStatus&&!route.compound&&!route.compare&&!knownPrograms.length&&!namedTracks.length){
+      const audienceText=String(q??'').normalize('NFKC').toLowerCase()
+        .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+        .replace(/[\u064b-\u065f]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+      const audience=/graduates?|alumni|degree holders|الخريجين|خريجين|الخريجات|خريجات/.test(audienceText)?'graduates':
+        /students?|undergraduates?|الطلبه|الطلاب|الطالبات|طلبه|طلاب|طالبات/.test(audienceText)?'students':null;
+      const directoryIntent=/program|programme|course|training|opportunit|scholarship|grant|منح|المنح|منحه|منحة|برامج|برنامج|تدريب|فرص|مسارات/.test(audienceText);
+      const personalRequest=/\b(?:can i apply|am i eligible|my eligibility|eligibility for me)\b|انا|هل ينفع|اقدر|ممكن اقدم|شروط التقديم|اهليتي|مؤهل اقدم/u.test(audienceText);
+      if(audience&&directoryIntent&&!personalRequest){
+        const funded=/scholarship|grant|funded|free|منح|المنح|منحه|منحة|مموله|ممول|مجاني|مجانيه/.test(audienceText);
+        plan={topicChange:true,actions:[{tool:'get_eligibility',ids:[],query:q,audience,funded,scope:'all',followUp:false}]};
+        trace.localPlan='audience_directory';
+      }
+    }
     if(!plan&&route.applicationIntent&&!route.applicant&&!route.status&&!route.compound){
       plan={topicChange:true,actions:[{tool:'get_application_steps',ids:[],query:q,topic:applicationTopic(q)}]};
       trace.localPlan='application_intent';
@@ -28,7 +46,7 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
     // Explicit course/program discovery is a deterministic catalog operation.
     // Keep semantic planning for audience filters, personal eligibility and mixed intents.
     if(!plan&&route.catalog&&!route.applicant&&!route.applicationIntent&&!route.status&&!route.trackStatus&&
-       !route.compound&&!state.pending&&!state.audience&&!personal){
+       !route.compound&&!state.pending&&!state.audience&&!state.ids.length&&!state.choices.length&&!personal){
       plan={topicChange:true,actions:[{tool:'search_catalog',ids:[],query:q,topic:q,followUp:false}]};
       trace.localPlan='direct_search_catalog';
     }
