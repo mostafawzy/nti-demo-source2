@@ -264,7 +264,10 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         path='program_ordinal';return finish(listCatalog([ordinalTarget],ar,resolve),lang,input,turn.greeted);
       }
     }
+    const previousTurn=state.turns.at(-1);
+    const previousRoute=previousTurn?.user?analyzeQuestion(previousTurn.user):null;
     const previousCatalogContext=state.ids.length>0||state.choices.length>0||state.audience!==null||!!state.topic||
+      !!(previousRoute?.catalog&&previousRoute?.applicant)||
       ['directory','search','search_catalog','eligibility','get_eligibility','application','get_application_steps',
        'get_registration_status','compare'].includes(state.result_set.operation);
     if(!state.pending&&!previousCatalogContext&&!route.compound&&!route.status&&!route.applicant&&
