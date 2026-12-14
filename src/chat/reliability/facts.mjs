@@ -298,9 +298,13 @@ export function locationReply(question,ar,resolve){
   }
   const render=row=>row.name+'\n'+(ar?'العنوان: ':'Address: ')+row.address_raw;
   const sections=[];
-  if(allRequested)sections.push(ar
-    ?'دي كل العناوين المنشورة في صفحة المعهد: '+matched.length+' موقعًا ('+premises.length+' مقار رئيسية و'+hubs.length+' مركز Creativa).'
-    :'All '+matched.length+' locations published on the Contact Us page ('+premises.length+' NTI premises and '+hubs.length+' Creativa hubs).');
+  if(allRequested){
+    if(creativaRequested)sections.push(ar?'دي كل مراكز Creativa المنشورة: '+matched.length+' مركزًا.':'All '+matched.length+' published Creativa hubs.');
+    else if(premisesRequested)sections.push(ar?'دي كل مقار NTI الرئيسية المنشورة: '+matched.length+' مقار.':'All '+matched.length+' published NTI premises.');
+    else sections.push(ar
+      ?'دي كل العناوين المنشورة في صفحة المعهد: '+matched.length+' موقعًا ('+premises.length+' مقار رئيسية و'+hubs.length+' مركز Creativa).'
+      :'All '+matched.length+' locations published on the Contact Us page ('+premises.length+' NTI premises and '+hubs.length+' Creativa hubs).');
+  }
   if(premises.length)sections.push((ar?'مقار المعهد الرئيسية':'NTI premises')+' ('+premises.length+')\n'+premises.map(render).join('\n\n'));
   if(hubs.length)sections.push((ar?'مراكز إبداع مصر الرقمية (Creativa)':'Creativa Digital Egypt Innovation Hubs')+' ('+hubs.length+')\n'+hubs.map(render).join('\n\n'));
   return {answer:sections.join('\n\n'),sources:[sourceRow],refused:false,disposition:'supported',
