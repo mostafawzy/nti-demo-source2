@@ -48,7 +48,7 @@ const missing=(ar,disposition='insufficient_evidence')=>({
   answer:fallbackText[disposition][ar?'ar':'en'],sources:[],selection:'',refused:true,disposition
 });
 const safeMessage=s=>redact(s).slice(0,500);
-const toolTopic=(action,state,current)=>action.tool==='search_catalog'?action.topic||'':action.followUp?state.topic:'';
+const toolTopic=(action,state,current)=>action.tool==='search_catalog'?action.topic||(action.followUp?state.topic:''):action.followUp?state.topic:'';
 
 
 function isTrackTitle(input,t){
@@ -262,8 +262,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       return finish({answer:textFor(ar,'ممكن تكمل سؤالك أو تكتب اسم البرنامج أو المسار؟','Could you complete the question or enter a program or track name?'),
         sources:[],selection:'',refused:false,disposition:'clarification_required'},lang,input,turn.greeted);
     }
-    const shortUnclearCandidate=q.split(/\s+/u).length<=2&&!knownPrograms.length&&!route.tracks.length&&
-      !catalogSubjectReply(q,resolve,{registrationNote:false})?.trackList;
     if(browseTrack&&body.control==='track_requirements'){
       path='requirements_control';active=[browseTrack];return finish(eligibility([browseTrack],ar),lang,input);
     }
