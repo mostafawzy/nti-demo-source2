@@ -199,6 +199,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const raw=body?.question??body?.message??'';
     if(typeof raw!=='string'||raw.length>500)return json({error:'Enter a question of up to 500 characters.'},400);
     const input=raw.trim();
+    // Persist the sanitized user message so Observability can display the actual question.
+    trace.question=safeMessage(input);
     if(typeof body.eval_id==='string'&&/^NTI_EVAL_\d{4}$/u.test(body.eval_id))trace.eval_id=body.eval_id;
     state=parseState(body.state,body.recentUserTurns);
     trace.state={version:state.v,serializedBytes:new TextEncoder().encode(JSON.stringify(body.state??{})).length,
