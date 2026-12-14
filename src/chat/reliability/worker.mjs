@@ -833,7 +833,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           r=await getRetriever(env);
           trace.stages.initialization_ms=performance.now()-load;
         }
-        const retrievalTool=route.compare&&targets.length>1?'compare_tracks':tool;
+        const retrievalTool=(route.compare||route.bareComparison)&&targets.length>1?'compare_tracks':tool;
         const comparison=retrievalTool==='compare_tracks';
         diag.resolvedRetrievalTool=retrievalTool;
         let fallback;
