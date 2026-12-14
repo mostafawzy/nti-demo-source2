@@ -205,6 +205,13 @@ export function validateUnderstanding(raw,input,state,route){
         ['out_of_scope','clarify'].includes(a.tool)?safeConversationText(a.conversation):'',
       ids,followUp,query:a.tool==='social'?bounded(input,220):rewritten,
       topic:bounded(a.topic,90),careerGoal:bounded(a.careerGoal,80)};
+    // A subject match is not training intent. If the user did not ask to
+    // browse or discover NTI training, keep the request on the knowledge path.
+    if(action.tool==='search_catalog'&&!route?.catalog&&!route?.browse&&!programs.length&&!named.length){
+      action.tool='search_knowledge';
+      action.topic='';
+      delete action.entityKind;
+    }
     const key=JSON.stringify(action,Object.keys(action).sort());
     if(!seen.has(key))all.push(action);
     seen.add(key);
