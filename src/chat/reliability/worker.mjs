@@ -160,6 +160,29 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       return null;
     }
   };
+  const resolveUnverifiedAnswer=async(question,language)=>{
+    if(!env.AI?.run)return null;
+    const messages=[
+      {role:'system',content:[
+        'You are NTI Assistant. The retrieval system did not provide supporting NTI source material for this question.',
+        'Understand the actual request before deciding how to respond. If it is an ordinary conversational statement, wish, greeting or feeling, reply naturally and briefly. If it is a general-knowledge or conceptual question that does not require an official current NTI fact, answer it directly using your general knowledge.',
+        'If the user asks for a specific official NTI policy, address, programme condition, registration status, contact detail or other institution-specific fact that is not supplied in evidence, never invent or guess it. Give a concise, specific explanation of what cannot be confirmed, or ask one useful clarification if the question itself is ambiguous.',
+        'Do not use generic phrases such as “available sources are insufficient”. Do not pretend a general-knowledge answer is an official NTI statement. Do not invent citations or links.',
+        'Use the user language. Return JSON only: {"kind":"answer|social|clarify|unsupported","answer":"..."}. Keep the answer concise and directly responsive.'
+      ].join(' ')},
+      {role:'user',content:JSON.stringify({question:redact(question).slice(0,500),language:language==='ar'?'Arabic':'English',recentConversation:conversationTurns(state.turns)})}
+    ];
+    try{
+      const result=await run('generation',messages,budgets(question).generation([]));
+      const kind=['answer','social','clarify','unsupported'].includes(result?.kind)?result.kind:'';
+      const answer=typeof result?.answer==='string'?redact(result.answer).trim().slice(0,2200):'';
+      if(!kind||!answer||sameAsInput(answer,question))return null;
+      return {kind,answer};
+    }catch(error){
+      trace.unverifiedAnswerFallbackFailure=error.truncated?'output_truncated':'provider_error';
+      return null;
+    }
+  };
   const interactionResponse=interaction=>({
     answer:interaction.answer,sources:[],refused:false,
     disposition:interaction.kind==='clarify'?'clarification_required':interaction.kind,
@@ -962,6 +985,17 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           if(interaction){
             reply=interactionResponse(interaction);
             diag.interactionRecovery=interaction.kind;
+          }else if(tool==='search_knowledge'&&!failed&&!hits.length&&!evidence.length){
+            const fallback=await resolveUnverifiedAnswer(q,lang);
+            if(fallback){
+              reply={answer:fallback.answer,sources:[],selection:'',refused:false,
+                disposition:fallback.kind==='clarify'?'clarification_required':'model_knowledge'};
+              diag.unverifiedAnswerFallback=fallback.kind;
+              path='model_fallback';
+            }else if(isolatedUnresolvedTerm||unresolvedCatalog){
+              reply=clarification(ar);
+              diag.outcome='clarification_required';
+            }else reply=missing(ar,'invalid_generation');
           }else if(isolatedUnresolvedTerm||unresolvedCatalog){
             reply=clarification(ar);
             diag.outcome='clarification_required';
