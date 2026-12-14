@@ -172,10 +172,12 @@ export function eligibility(entities,ar,{applicant=null,audience=null,funded=fal
     const mismatchNote=graduateOnlyMismatch
       ?(ar?' (مخصص للخريجين، وليس للطلبة الحاليين)':' (for graduates, not current students)')
       :studentOnlyMismatch?(ar?' (مش مخصص للخريجين)':' (for students, not graduates)'):'';
-    return label(e)+': '+(grant?grant[ar?'ar':'en']+' · ':'')+(base||unknown)+mismatchNote+(reviewNote?'\n'+reviewNote:'')+(notMet?(ar?'؛ الشرط المنشور ده مش متحقق في الحالة اللي ذكرتها.':'; this published criterion is not met in the situation you described.'):'');
+    const name=label(e);
+    const linkedName=f.url?'['+name.replaceAll('\\\\','\\\\\\\\').replaceAll('[','\\\\[').replaceAll(']','\\\\]')+'](<'+f.url+'>)':name;
+    return linkedName+': '+(grant?grant[ar?'ar':'en']+' · ':'')+(base||unknown)+mismatchNote+(reviewNote?'\n'+reviewNote:'')+(notMet?(ar?'؛ الشرط المنشور ده مش متحقق في الحالة اللي ذكرتها.':'; this published criterion is not met in the situation you described.'):'');
   };
   return {answer:rows.map(line).join('\n\n'),
-    sources:rows.filter(({f})=>f.url).map(({e,f})=>({title:label(e),url:f.url})),
+    sources:[],
     ...(assessments.length?{eligibility_assessments:assessments}:{}),selection:entities.length===1?entities[0].id:'',refused:false};
 }
 const normalizeLocationText=s=>String(s??'').normalize('NFKC').toLowerCase()
