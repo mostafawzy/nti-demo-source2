@@ -63,7 +63,7 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
           :maximumAsked
             ?'الحد الأقصى للتمويل هو '+money+' جنيه.'
             :'التمويل يصل إلى '+money+' جنيه.',
-        rateDescription+' ولمدة سنتين، مع خصم '+row.adminFeeDiscountPercent+'% من المصروفات الإدارية.',
+        ...(minimumAsked?[]:[rateDescription+' ولمدة سنتين، مع خصم '+row.adminFeeDiscountPercent+'% من المصروفات الإدارية.']),
         'المبادرة مخصصة لشراء لابتوب واحد كحد أقصى للمستفيد. المستفيدون: '+row.beneficiaries.ar+'.',
         ...(requestedDetails?['الضمانات المنشورة: '+guarantees.join('؛ ')+'.','مستندات العميل: '+(docs.customer??[]).join('؛ ')+'.','مستندات الضامن: '+(docs.guarantor??[]).join('؛ ')+'.']:[]),
         'راجع المصدر الرسمي للتفاصيل؛ المعلومات دي لا تؤكد إن التقديم مفتوح حاليًا.'
