@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {listAdminRecords,persistTrace} from '../src/chat/reliability/trace-store.mjs';
+import {listAdminRecords,persistTrace,submitFeedback} from '../src/chat/reliability/trace-store.mjs';
 
 test('trace listing uses one bounded KV page and bounded concurrent reads',async()=>{
   const calls=[];
@@ -50,4 +50,35 @@ test('trace listing rejects invalid oversized cursors before KV access',async()=
   }),{NTI_TRACE_TOKEN:'test-token',NTI_CORPUS:kv},'traces');
   assert.equal(response.status,400);
   assert.equal(listed,false);
+});
+
+
+test('feedback endpoint rejects oversized and cross-origin requests before KV writes',async()=>{
+  let writes=0;
+  const env={NTI_CORPUS:{put:async()=>{writes++;}}};
+  const large=await submitFeedback(new Request('https://example.test/api/feedback',{
+    method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({rating:5,comment:'x'.repeat(5000)})
+  }),env);
+  assert.equal(large.status,413);
+  const crossOrigin=await submitFeedback(new Request('https://example.test/api/feedback',{
+    method:'POST',headers:{origin:'https://attacker.test','content-type':'application/json'},
+    body:JSON.stringify({rating:5})
+  }),env);
+  assert.equal(crossOrigin.status,403);
+  assert.equal(writes,0);
+});
+
+test('feedback endpoint accepts bounded validated feedback and redacts contact details',async()=>{
+  let saved;
+  const response=await submitFeedback(new Request('https://example.test/api/feedback',{
+    method:'POST',headers:{origin:'https://example.test','content-type':'application/json'},
+    body:JSON.stringify({rating:5,category:'assistant',comment:'Contact me at user@example.com'})
+  }),{NTI_CORPUS:{put:async(name,value,options)=>{saved={name,body:JSON.parse(value),options};}}});
+  const result=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(result.ok,true);
+  assert.match(saved.name,/^ops:feedback:/);
+  assert.equal(saved.body.comment,'Contact me at [email]');
+  assert.equal(saved.options.expirationTtl,15552000);
 });
