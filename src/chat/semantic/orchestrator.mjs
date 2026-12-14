@@ -246,6 +246,15 @@ export async function orchestrate({question,selection,recent,browse,control,ai,r
     }
     return {...call,args};
   });
+  // Native tool-call providers can return duplicate calls in one response.
+  // Execute each semantic action once so duplicated planner output cannot
+  // multiply retrieval cost or duplicate evidence.
+  const uniquePlan=new Map();
+  for(const call of plan){
+    const key=JSON.stringify([call.name,call.args??{}]);
+    if(!uniquePlan.has(key))uniquePlan.set(key,call);
+  }
+  plan=[...uniquePlan.values()];
   const execute=createExecutor({resolve,retrieve,now});
   const from=performance.now();
   const results=await Promise.all(plan.map(async call=>{
