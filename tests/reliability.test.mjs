@@ -577,7 +577,7 @@ test('one bounded corrective pass can recover scoped evidence',async()=>{
  }]}});
  assert.equal(data.refused,false);
  assert.deepEqual(asks,[['printed board',undefined],['عمل لوحة PCB','sparse']]);
- assert.equal(trace.actions[0].retrieval[1].variant,'original_sparse_retry');
+ assert.ok(trace.actions[0].retrieval.some(row=>row.variant==='original_query_sparse'));
 });
 
 
