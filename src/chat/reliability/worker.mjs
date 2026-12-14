@@ -260,7 +260,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const exactCatalog=route.catalog&&!route.audience&&!route.compound&&!route.applicant&&!route.status&&!availabilityQuestion;
     const applicationRequest=route.applicationIntent&&!route.compound&&!route.status;
     const shortUnknown=!knownPrograms.length&&!namedTracks.length&&q.trim().split(/\s+/u).length===1;
-    const shortUnresolvedTerm=shortUnknown&&!bareTechnical&&!trace.keyboardRecovered&&!route.catalog&&!route.status&&!route.trackStatus&&!route.applicant&&!route.applicationIntent&&!state.ids.length&&!state.choices.length;
+    const shortUnresolvedTerm=shortUnknown&&!bareTechnical&&!trace.keyboardRecovered&&!route.catalog&&!route.status&&!route.trackStatus&&!route.applicant&&!route.applicationIntent&&!state.ids.length&&!state.choices.length&&!state.turns.length;
     if(shortUnresolvedTerm){
       const interaction=await resolveInteraction(q,lang);
       if(interaction){
