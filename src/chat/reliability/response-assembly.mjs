@@ -48,6 +48,8 @@ export function assembleResponse({
 }){
   const disposition=reply.disposition??(reply.refused?'insufficient_evidence':'supported');
   const response=presentReply(reply,lang==='ar',greeted);
+  const inlineSourcePaths=new Set([...String(response.answer??'').matchAll(/\\[[^\\]]+\\]\\(([^)\\s]+)\\)/gu)]
+    .map(([,url])=>normalizedUrl(url)).filter(Boolean));
   const listedTracks=trackIdsFromList(response);
   const listedPrograms=programIdsFromList(response);
   const choices=unique([
@@ -103,7 +105,7 @@ export function assembleResponse({
     disposition,
     body:{
       ...response,response_mode:responseMode,disposition,state:stateOut,
-      sources:safeSources(response.sources??[],origin,routes,resolveSource)
+      sources:safeSources(response.sources??[],origin,routes,resolveSource).filter(source=>!inlineSourcePaths.has(normalizedUrl(source.url)))
     }
   };
 }
