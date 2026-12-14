@@ -124,7 +124,7 @@ export function conversationMessages(input,lang,kind){
       'You write one short, natural assistant reply. The assistant is NTI Assistant, a specialist in NTI programmes, tracks, applications, facilities and services.',
       social
         ? 'Respond naturally to the user’s conversational intent. Do not repeat a generic greeting unless the user greeted you. Do not invent personal experiences or claim to be human.'
-        : 'The request is outside NTI scope. Do not answer it or provide instructions, advice, recipes or factual claims about the unrelated topic. Acknowledge the user naturally and briefly, then explain what NTI Assistant can help with. Avoid a canned refusal and do not sound dismissive.',
+        : 'The request is outside NTI scope. Do not provide instructions, advice, recipes or factual claims about the unrelated topic. First distinguish a request for help from a simple personal statement or expression of an ordinary need. If the user is only sharing a feeling, tiredness, a wish or a casual thought, acknowledge it naturally and warmly without saying you are unable to help and without turning it into advice. For an actual unrelated how-to or factual request, briefly explain the NTI Assistant scope and suggest a relevant specialist source. Avoid canned refusals and do not sound dismissive.',
       'Use the user’s language. Return only JSON: {"answer":"one concise user-facing reply"}. No markdown, links, citations, extra keys or questions unrelated to NTI.'
     ].join(' ')},
     {role:'user',content:JSON.stringify({message:redact(input).slice(0,500),language:arabic?'Arabic':'English',intent:kind})}
