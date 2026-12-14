@@ -268,8 +268,8 @@ test('returns complete catalog directly, independent of model and Top-K',async()
  }
 });
 test('single-subject searches use dedicated category evidence without leaking unrelated members of mixed categories',()=>{
- const relevant=track=>/security|cyber|fortinet|\\bGRC\\b/i.test(track.title)||
-  /\\bAI\\b|artificial intelligence|machine learning|deep learning|natural language processing|computer vision/i.test(track.title);
+ const relevant=track=>/security|cyber|fortinet|\bGRC\b/i.test(track.title)||
+  /\bAI\b|artificial intelligence|machine learning|deep learning|natural language processing|computer vision/i.test(track.title);
  const urlsInCategories=pattern=>Object.values(catalog).flatMap(program=>
   Object.values(program.categories??{}).filter(category=>pattern.test(category.title))
    .flatMap(category=>Object.values(category.tracks??{}).filter(relevant).map(track=>track.url)));
