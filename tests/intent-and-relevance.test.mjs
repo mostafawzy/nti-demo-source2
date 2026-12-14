@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {analyzeQuestion,resolveActions} from '../src/chat/reliability/routing.mjs';
+import {relatedServiceHits} from '../src/chat/reliability/evidence.mjs';
+import {socialReply} from '../src/chat/api.mjs';
+import {parseState} from '../src/chat/reliability/understanding.mjs';
+
+test('generic availability is not misclassified as registration status',()=>{
+  const initiatives=analyzeQuestion('المبادرات المتاحة');
+  assert.equal(initiatives.status,false);
+  const generic=analyzeQuestion('ايه المتاح؟');
+  assert.equal(generic.status,false);
+  const named=analyzeQuestion('Is HireReady available?');
+  assert.equal(named.status,true);
+  const registration=analyzeQuestion('هل التسجيل مفتوح دلوقتي؟');
+  assert.equal(registration.status,true);
+});
+
+test('planner registration-status actions are rejected without a status intent',()=>{
+  const route=analyzeQuestion('المبادرات المتاحة');
+  const actions=resolveActions(route,{actions:[{tool:'get_registration_status',ids:[],query:'availability'}]},{
+    browseTrack:null,state:parseState(null),field:null,wantedKind:null,direct:false
+  });
+  assert.equal(actions[0].tool,'search_knowledge');
+});
+
+test('a single generic term cannot select an unrelated service by lexical coincidence',()=>{
+  const cctv={entityType:'service',title:'Closed Circuit Television',text:'Closed circuit television services and systems.'};
+  assert.deepEqual(relatedServiceHits([cctv],'circuit','circuit'),[]);
+  assert.equal(relatedServiceHits([cctv],'closed circuit television','closed circuit television').length,1);
+});
+
+test('explicit service category terms remain discoverable',()=>{
+  const lab={entityType:'facility',title:'NTI Labs',text:'NTI labs and laboratories provide technical training and testing.'};
+  assert.equal(relatedServiceHits([lab],'NTI labs','NTI labs').length,1);
+});
+
+test('help requests receive a useful assistant introduction',()=>{
+  const reply=socialReply('Can you help me?');
+  assert.match(reply.answer,/I can help with NTI programmes/);
+  assert.equal(reply.kind,'help');
+});

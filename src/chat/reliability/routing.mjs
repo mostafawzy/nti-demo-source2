@@ -40,7 +40,8 @@ const withoutNames=(catalogText,tracks)=>{
   for(const part of phrases)text=text.replaceAll(' '+part+' ',' ');
   return text.trim();
 };
-const statusGuard=remainder=>/\b(?:when (?:does|do|will|can)|next intake|deadline|accepting applications|registration status|still open|open for enrollment|open for registration|registration open|open now|currently (?:open|closed))\b|(?:متاحه?|متوفره?|مفتوحه?|بيفتح|بتفتح|كل قد ايه|مقفوله?|مغلقه?|ميعاد|موعد|هتفتح|هيفتح|هتتفتح)(?:\s|$)|(?:التسجيل|التقديم).*?(?:امتي|متى|دلوقتي|حاليا)|(?:امتي|متى).*?(?:التقديم|التسجيل)/iu.test(remainder);
+const statusGuard=remainder=>/\b(?:when (?:does|do|will|can)|next intake|deadline|accepting applications|registration status|still open|open for enrollment|open for registration|registration open|open now|currently (?:open|closed))\b|(?:بيفتح|بتفتح|كل قد ايه|ميعاد|موعد|هتفتح|هيفتح|هتتفتح)(?:\s|$)|(?:التسجيل|التقديم).*?(?:امتي|متى|دلوقتي|حاليا)|(?:امتي|متى).*?(?:التقديم|التسجيل)/iu.test(remainder);
+const availabilityGuard=remainder=>/\b(?:available|availability|open|closed)\b|متاحه?|متوفره?|مفتوحه?|مقفوله?|مغلقه?/iu.test(remainder);
 const simpleTrackStatus=remainder=>/\b(?:open|closed)\b|مفتوح|مغلق|مقفول/u.test(remainder);
 const applicantGuard=q=>/\b(?:eligib\w*|qualify|previous scholarship|second scholarship|can i apply|who can apply|requirements|conscription|military service)\b|شروط|ينفع اقدم|اقدر اقدم|منحه (?:تانيه|ثانيه)|منحه من قبل|اهليتي|مؤهل اقدم|(?:^| )(?:جيش|تجنيد|الخدمه العسكريه)(?: |$)/u.test(q);
 const applicationIntentGuard=q=>/\b(?:i want to apply|i need to apply|i would like to apply|how (?:do|can) i apply|apply (?:for|to)|enroll (?:in|for)|register (?:for|in))\b|(?:^| )(?:عايز|عايزه|عاوزه|عاوز|محتاج|اريد|نفسي) اقدم(?: |$)|(?:^| )ازاي اقدم(?: |$)|(?:^| )التقديم على(?: |$)/u.test(q);
@@ -90,7 +91,8 @@ export function analyzeQuestion(q){
   const audienceOnly=!!audience&&catalogGuard(normalized)&&!audienceRemainder;
   const remainder=withoutNames(catalogText,tracks);
   const browse=isCatalogBrowse(text);
-  const status=statusGuard(remainder)&&!browse,applicant=applicantGuard(normalized);
+  const registrationIntent=/\b(?:registration|enrollment|application|intake)\b|التسجيل|التقديم|القبول|باب التقديم/u.test(remainder);
+  const status=(statusGuard(remainder)||availabilityGuard(remainder)&&(programs.length>0||named.length>0||registrationIntent))&&!browse,applicant=applicantGuard(normalized);
   const applicationIntent=applicationIntentGuard(normalized);
   const compare=programs.length>1&&programs.length<=MAX_ACTIONS&&comparisonIntent(normalized)&&!status;
   const bareComparison=compare&&!tracks.length&&!applicant&&
@@ -143,7 +145,10 @@ function resolveContext(action,state){
 export function resolveActions(route,plan,{browseTrack,state,field,wantedKind,direct}){
   const {q,status,trackStatus,applicant,compound,compare}=route;
   const ids=browseTrack?[browseTrack.id]:[];
-  const actions=plan?.actions.map(a=>resolveContext(guardConversation(a,route,state,browseTrack),state))??[{tool:'search_knowledge',ids,query:q,topic:browseTrack?state.topic:''}];
+  const actions=(plan?.actions.map(a=>resolveContext(guardConversation(a,route,state,browseTrack),state))??[{tool:'search_knowledge',ids,query:q,topic:browseTrack?state.topic:''}]).map(action=>
+    action.tool==='get_registration_status'&&!status&&!trackStatus
+      ?{...action,tool:route.catalog?'search_catalog':'search_knowledge',ids:[],query:q,followUp:false}
+      :action);
   const single=actions.length===1?actions[0]:null;
   const scoped=tool=>[{tool,query:q,ids:plan?[]:ids,followUp:actions.some(a=>a.followUp)}];
   if((status||trackStatus)&&(!plan||!compound)&&!actions.some(a=>a.tool==='get_registration_status')&&!actions.some(a=>a.tool==='search_catalog'))
