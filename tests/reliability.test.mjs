@@ -39,7 +39,7 @@ async function ask(body,{plans,answer,verification,rr,bindings=env,origin=nti}={
   log:x=>trace.push(x),getRetriever:async()=>rr??{retrieve:async(query,options)=>{q.push([query,options]);return result([pcb]);}},
   model:async(ai,m,messages)=>{
     prompts.push(messages);
-    const payload=messages[0].content.startsWith('You plan')?plans:messages[0].content.startsWith('You audit')?verification:typeof answer==='function'?answer(messages):answer;
+    const payload=messages[0].content.includes('retrieval planner')?plans:messages[0].content.startsWith('You audit')?verification:typeof answer==='function'?answer(messages):answer;
     return {payload,usage:{input:20,output:10}};
   }
  });
