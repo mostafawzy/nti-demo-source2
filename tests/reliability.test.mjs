@@ -1717,6 +1717,23 @@ test('Arabic scholarship discovery preserves audience without inventing a fundin
  }
 });
 
+test('graduate programme discovery handles audience-only wording without semantic search failure',async()=>{
+ const question='البرامج الخاصة بالخريجين';
+ const route=analyzeQuestion(question);
+ assert.equal(route.audience,'graduates');
+ assert.equal(route.audienceOnly,true);
+ const logs=[];
+ const response=await reliabilityAsk(request({question}),{AI:{run:async()=>{throw Error('audience discovery should not invoke the planner');}}},{},{log:x=>logs.push(x)});
+ const data=await response.json();
+ assert.equal(response.headers.get('x-nti-model-calls'),'0,0,0');
+ assert.equal(data.state.audience,'graduates');
+ assert.equal(data.state.funded,false);
+ assert.ok(data.sources.length>0);
+ assert.ok(data.choices.length>0);
+ assert.match(data.answer,/HireReady|Upskilling|الخريجين/);
+ assert.doesNotMatch(data.answer,/Summer Training|التدريب الصيفي/);
+});
+
 test('combined replies do not expose a generic refusal when another action has grounded content',async()=>{
  const {combineReplies}=await import('../src/chat/reliability/responses.mjs');
  const grounded={answer:'The NTI PCB Lab provides design and fabrication services.',sources:[{title:'NTI PCB Fabrication',url:nti+'/pcbfab/'}],refused:false,disposition:'supported'};
