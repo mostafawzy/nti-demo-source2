@@ -1545,6 +1545,31 @@ test('outside-Cairo location requests ask for a city when none is supplied',()=>
  assert.ok(giza.completeness.returned>0);
 });
 
+test('location requests stay on the structured directory path for exact user phrasings',async()=>{
+ for(const [question,expected,disposition] of [
+   ['موقع فرع العريش',0,'not_found'],
+   ['موقع فرع طنطا',0,'not_found'],
+   ['مركز فرع المعهد في طنطا',0,'not_found'],
+   ['موقع فرع المعهد في اسوان',1,'supported']
+ ]){
+   const {data,trace,q}=await ask({question},{bindings:{}});
+   assert.equal(trace.localPlan,'structured_contact_directory',question);
+   assert.equal(trace.actions[0]?.tool,'list_locations',question);
+   assert.equal(data.completeness.returned,expected,question);
+   assert.equal(data.disposition,disposition,question);
+   assert.equal(q.length,0,question);
+ }
+});
+
+test('nearest premises wording asks for a city without initializing retrieval',async()=>{
+ const {data,trace,q,status}=await ask({question:'فين أقرب مقر للمعهد ليا؟'},{bindings:{}});
+ assert.equal(status,200);
+ assert.equal(trace.localPlan,'structured_contact_directory');
+ assert.equal(data.state.pending_state.action,'nearest_location');
+ assert.match(data.answer,/إنت موجود فين/u);
+ assert.equal(q.length,0);
+});
+
 test('specific unsupported cities never fall back to unrelated Cairo premises',()=>{
  for(const question of ['موقع فرع العريش','موقع فرع طنطا','مركز فرع المعهد في طنطا']){
    const reply=locationReply(question,true,url=>url);
