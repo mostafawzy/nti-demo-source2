@@ -453,7 +453,10 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       // A technical query can use general knowledge, NTI training and documented
       // services together. Add service retrieval only when the official corpus
       // contains a relevant match; never replace a planner-selected catalog action.
+      const plannerRequestedClarification=plan?.actions?.length===1&&plan.actions[0].tool==='clarify';
       const technicalEvidenceTurn=!route.catalog&&!route.browse&&!knownPrograms.length&&!namedTracks.length&&!route.applicationIntent&&!route.status;
+      if(technicalEvidenceTurn&&serviceMatches.length&&plannerRequestedClarification)
+        trace.clarificationRecovery='matched_official_service_evidence';
       if(technicalEvidenceTurn&&serviceMatches.length&&plan?.actions?.some(action=>['search_knowledge','search_catalog','clarify'].includes(action.tool))){
         const actions=plan.actions.filter(action=>action.tool!=='clarify');
         if(!actions.some(action=>action.tool==='find_official_service'))actions.push({tool:'find_official_service',ids:[],query:q,topic:'',entityKind:'services',followUp:false});
