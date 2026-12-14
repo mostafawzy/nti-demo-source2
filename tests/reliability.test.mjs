@@ -84,6 +84,8 @@ test('explicit course discovery bypasses the planner and queries the catalog dir
 test('broad Arabic and English training-track requests are catalog browsing, not topic searches',()=>{
  assert.equal(isCatalogBrowse('كل المسارات التدريبية'),true);
  assert.equal(isCatalogBrowse('all training tracks'),true);
+ assert.equal(isCatalogBrowse('البرامج المتاحة'),true);
+ assert.equal(isCatalogBrowse('Browse programs and tracks'),true);
 });
 test('English personal scholarship requests are not misrouted to audience directory discovery',async()=>{
  const route=analyzeQuestion('Can I apply for scholarships for graduates?');
