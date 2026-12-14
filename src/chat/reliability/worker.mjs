@@ -704,6 +704,19 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         trace.socialIntentGuard='non_social_input_reclassified';
       }
     }
+    // Deduplicate identical planner actions and their corresponding execution
+    // steps before tracing or running tools.
+    if(plan?.actions?.length&&steps?.length){
+      const seen=new Set();
+      steps=steps.filter(step=>{
+        const action=step.action??{};
+        const key=JSON.stringify([action.tool,action.ids??[],action.query??'',action.topic??'',action.scope??null,
+          action.audience??null,action.funded??null,action.followUp===true]);
+        if(seen.has(key))return false;
+        seen.add(key);return true;
+      });
+      plan={...plan,actions:steps.map(step=>step.action)};
+    }
     if(!browseTrack&&!directTrackEvidence.length){
       const single=plan?.actions.length===1?plan.actions[0]:null;
       if(!plan||single&&['get_funding','get_registration_status','search_catalog'].includes(single.tool)){
