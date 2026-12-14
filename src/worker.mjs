@@ -4,6 +4,7 @@ import widget from './widget.mjs';
 import {baselineStatus} from './chat/baseline/cloudflare.mjs';
 
 import {reliabilityAsk, VERSION, HOST} from './chat/reliability/worker.mjs';
+import {agenticAsk} from './chat/agentic/worker.mjs';
 import {confidenceLab} from './chat/baseline/confidence-lab.mjs';
 import {submitFeedback,listAdminRecords,clearAdminRecords} from './chat/reliability/trace-store.mjs';
 
@@ -28,6 +29,7 @@ export default {
     if (pathname === '/nti-favicon.png') {
       return env.ASSETS.fetch(request);
     }
+    if (pathname === '/api/ask' && ['1','true','enabled'].includes(String(env.NTI_AGENTIC_PREVIEW??'').toLowerCase())) return agenticAsk(request, env, routes, {ctx});
     if (pathname === '/api/ask') return reliabilityAsk(request, env, routes, {ctx});
     const response = await site.fetch(request, env);
     if (request.method !== 'GET' || !response.ok || !response.headers.get('content-type')?.includes('text/html')) {
