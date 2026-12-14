@@ -205,3 +205,18 @@ test('programme Markdown links render as safe inline anchors without duplicate s
  assert.equal(anchors[0].children.map(node=>node.textContent).join(''),'HireReady');
  assert.equal(reply.children.filter(node=>node.className==='nti-chat-source-links').length,0);
 });
+
+
+test('official inline links suppress equivalent preview-host source links',async()=>{
+ const official='https://www.nti.sci.eg/dey/HireReady.html';
+ const preview='https://preview.example/dey/HireReady.html';
+ const a=harness([Response.json({
+   answer:'- [HireReady]('+official+') — graduates',
+   sources:[{title:'HireReady',url:preview}]
+ })]);
+ await a.ask('Graduate programs');
+ const reply=a.lastReply();
+ assert.equal(reply.children.filter(node=>node.className==='nti-chat-source-links').length,0);
+ const list=reply.children.find(node=>node.tagName==='UL');
+ assert.equal(list.children[0].children[0].href,official);
+});
