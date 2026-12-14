@@ -1496,6 +1496,13 @@ test('a subject, funding and audience constrain the same catalog search across t
 });
 
 
+test('unresolved single-word technical terms do not trigger lexical-only service answers',async()=>{
+ const circuit=await ask({question:'circuit'});
+ assert.equal(circuit.data.disposition,'clarification_required');
+ assert.doesNotMatch(circuit.data.answer,/Closed Circuit Television|CCTV/u);
+ const arabic=await ask({question:'دائرة'});
+ assert.equal(arabic.data.disposition,'clarification_required');
+});
 test('generic training duration requests ask for a programme instead of mixing durations',async()=>{
  const result=await ask({question:'مدة التدريب كام؟'});
  assert.equal(result.data.disposition,'clarification_required');

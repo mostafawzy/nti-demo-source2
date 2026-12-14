@@ -81,8 +81,6 @@ export function relatedServiceHits(rows,question,topic){
  const combined=[question,topic].filter(Boolean).join(' ');
  const rawTokens=new Set((combined.toLowerCase().match(/[a-z0-9\u0600-\u06ff+#]+/gu)??[]));
  const words=[...significant(combined)].filter(w=>!generic.has(w));
- const serviceCategoryTerms=new Set(['lab','labs','laboratory','laboratories','service','services','facility','facilities','department','departments','معمل','معامل','مختبر','مختبرات','خدمه','خدمات','قسم','اقسام']);
- if(rawTokens.size===1&&words.length===1&&!serviceCategoryTerms.has(words[0]))return [];
  const matches=[];
  for(const h of rows??[]){
    if(!isServiceEvidence(h))continue;

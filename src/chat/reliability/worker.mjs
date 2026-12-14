@@ -227,6 +227,15 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const exactCatalog=route.catalog&&!route.audience&&!route.compound&&!route.applicant&&!route.status;
     const applicationRequest=route.applicationIntent&&!route.compound&&!route.status;
     const shortUnknown=!knownPrograms.length&&!namedTracks.length&&q.trim().split(/\s+/u).length===1;
+    const shortUnresolvedTerm=shortUnknown&&!bareTechnical&&!route.catalog&&!route.status&&!route.trackStatus&&!route.applicant&&!route.applicationIntent&&!state.ids.length&&!state.choices.length&&!state.topic;
+    if(shortUnresolvedTerm){
+      path='clarify_ambiguous_term';active=[];pending=null;nextTopic='';
+      trace.actions.push({tool:'clarify',reason:'unresolved_single_term'});
+      return finish({
+        answer:textFor(ar,'تقصد إيه بالمصطلح ده؟ هل بتسأل عن مسار تدريبي في NTI ولا معمل أو خدمة تابعة للمعهد؟','Could you clarify what you mean by this term? Are you asking about an NTI training track, or an institute lab or service?'),
+        sources:[],choices:[],selection:'',refused:false,disposition:'clarification_required'
+      },lang,input,turn.greeted);
+    }
     const applicationContinuation=(state.pending==='get_application_steps'||state.result_set.operation==='application')&&(bareTechnical||route.catalog||namedTracks.length>0);
     const ordinalInput=ordinalIndex(q);
     const hasOrdinalTarget=ordinalInput>=0&&!!entity(state.choices[ordinalInput]);
@@ -440,7 +449,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         return finish(clarification(ar,previousTracks),lang,input,turn.greeted);
     }
     const previousPrograms=uniq([...state.ids,...state.choices]).map(entity).filter(isProgram);
-    if(field==='duration'&&!target&&!previousTracks.length&&!route.compound){
+    const factMarkers=q.match(/\b(?:rate|interest|amount|price|cost|duration|length|requirements|prerequisites|documents)\b|الفايده|الفائدة|الفائده|المبلغ|السعر|التكلفه|التكلفة|المدة|مده|الشروط|المتطلبات|المستندات/gu)??[];
+    const multipleFactRequest=factMarkers.length>1;
+    if(field==='duration'&&!target&&!previousTracks.length&&!route.compound&&!multipleFactRequest){
       const durationPrograms=knownPrograms.length?knownPrograms:previousPrograms;
       if(durationPrograms.length===1){
         const duration=programDuration(durationPrograms[0].id,ar,resolve);
