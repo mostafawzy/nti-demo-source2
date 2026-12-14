@@ -208,11 +208,11 @@ test('programme Markdown links render as safe inline anchors without duplicate s
 
 
 test('Arabic reply bubbles use automatic RTL direction and consistent link colors',()=>{
- assert.match(script,/reply\\.dir = 'auto'/);
+ assert.match(script,/reply\.dir = 'auto'/);
  const css=readFileSync(new URL('../dist/ask-nti-chat-hd.css',import.meta.url),'utf8');
- assert.match(css,/nti-chat-inline-track,\\.nti-chat-preview \\.nti-chat-inline-link \\{ color: #075599/);
- assert.match(css,/nti-chat-reply ul,\\.nti-chat-preview \\.nti-chat-reply ol\\{padding-inline-start:18px/);
- assert.doesNotMatch(css,/nti-chat-reply\\{[^}]*direction:inherit/);
+ assert.match(css,/nti-chat-inline-track,\.nti-chat-preview \.nti-chat-inline-link \{ color: #075599/);
+ assert.match(css,/nti-chat-reply ul,\.nti-chat-preview \.nti-chat-reply ol\{padding-inline-start:18px/);
+ assert.doesNotMatch(css,/nti-chat-reply\{[^}]*direction:inherit/);
 });
 test('official inline links suppress equivalent preview-host source links',async()=>{
  const official='https://www.nti.sci.eg/dey/HireReady.html';
