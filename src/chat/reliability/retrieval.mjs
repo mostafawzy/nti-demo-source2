@@ -40,6 +40,7 @@ export function requestRetrieval(trace,deadline=Infinity){
     const retrievalStart=performance.now();
     const foundScopes=await Promise.allSettled(scopes.map(async scope=>{
       const scopedFilters=contextualFilters(scope);
+      let scopedFailed=false;
       // Phase 2: retrieve broadly before applying entity scope. The broad pass
       // protects relevant chunks from an incorrect or incomplete early route;
       // the scoped pass is an additional recall path, never a replacement.
@@ -50,6 +51,7 @@ export function requestRetrieval(trace,deadline=Infinity){
         candidates:x.candidates,selected:traceRows(x.hits??[])});
       const scopedPromise=Object.keys(scopedFilters).length
         ?search(r,retrievalQuery,scopedOpts).catch(error=>{
+          scopedFailed=true;
           diag.retrieval.push({variant:'scoped_recall',filters:scopedFilters,errors:['scoped_retrieval_failed'],
             code:typeof error?.code==='string'?error.code:'retrieval_failed'});
           return null;
@@ -84,7 +86,8 @@ export function requestRetrieval(trace,deadline=Infinity){
       const merged=[...contactDirectory,...overview,...conceptScope(broadResult.hits??[]),
         ...conceptScope(scopedResult?.hits??[]),...originalQueryHits,...locationHits];
       const uniqueCandidates=[...new Map(merged.map(h=>[h.chunk_id??h.id,h])).values()];
-      const candidates=rerankCandidates(uniqueCandidates,retrievalQuery,{targets:scope,limit:tool==='search_catalog'?36:tool==='find_location'?64:28});
+      const candidates=tool==='find_location'?uniqueCandidates:
+        rerankCandidates(uniqueCandidates,retrievalQuery,{targets:scope,limit:tool==='search_catalog'?36:28});
       diag.reranking={input:uniqueCandidates.length,output:candidates.length,top:candidates.slice(0,10).map(h=>({chunk_id:h.chunk_id??h.id,score:h.rerank_score,coverage:h.rerank_diagnostics?.coverage}))};
       let scopedEvidence=selectEvidence(candidates,scope,budget.contextBytes,{limits:budget,diversity:tool==='find_official_service'});
       if((!scopedEvidence.length||tool==='search_catalog'&&!rankCatalogEvidence(candidates,topic,scope).length)&&retrievalQuery!==q){
@@ -93,9 +96,9 @@ export function requestRetrieval(trace,deadline=Infinity){
         const expanded=[...candidates,...conceptScope(retry.hits??[])];
         const unique=[...new Map(expanded.map(h=>[h.chunk_id??h.id,h])).values()];
         scopedEvidence=selectEvidence(unique,scope,budget.contextBytes,{limits:budget,diversity:tool==='find_official_service'});
-        return {candidates:unique,scopedEvidence,failed:broadResult.result_status==='degraded_empty'&&(!scopedResult||scopedResult.result_status==='degraded_empty')};
+        return {candidates:unique,scopedEvidence,failed:scopedFailed||broadResult.result_status==='degraded_empty'&&(!scopedResult||scopedResult.result_status==='degraded_empty')};
       }
-      return {candidates,scopedEvidence,failed:broadResult.result_status==='degraded_empty'&&(!scopedResult||scopedResult.result_status==='degraded_empty')};
+      return {candidates,scopedEvidence,failed:scopedFailed||broadResult.result_status==='degraded_empty'&&(!scopedResult||scopedResult.result_status==='degraded_empty')};
     }));
     trace.stages.retrieval_ms=(trace.stages.retrieval_ms??0)+Math.round(performance.now()-retrievalStart);
     for(const settled of foundScopes){
