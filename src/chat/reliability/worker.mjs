@@ -10,7 +10,7 @@ import {applicantEligibility} from '../track-eligibility.mjs';
 import {catalogScope,catalogSubjectReply,isCatalogBrowse} from '../catalog-search.mjs';
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
-import {callModel,conversationTurns,parseState,keyboardCandidate,redact,safeConversationText,conversationMessages} from './understanding.mjs';
+import {callModel,conversationTurns,parseState,keyboardCandidate,redact,safeConversationText,conversationMessages,plannerMessages,discoveryPlan,validateUnderstanding} from './understanding.mjs';
 import {browse,eligibility,isTrack,isProgram,label,listCatalog,isLocationQuestion,locationReply,isContactQuestion,contactReply,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison,matchingPrograms,isStudentProgramsRequest,locationDataVersion,isLocationFollowUp} from './facts.mjs';
 import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits} from './evidence.mjs';
 
