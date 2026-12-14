@@ -1225,8 +1225,8 @@ test('the planner receives prior filters, can widen scope, clear funding and cha
 test('clarification text is contextual and untrusted fields fail closed',async()=>{
  const question='Which one works better?';
  const conversation='What would you like to compare?';
- const {data}=await ask({question},{plans:plan('clarify',{conversation})});
- assert.equal(data.answer,conversation,JSON.stringify(data));
+ const {data,trace}=await ask({question},{plans:plan('clarify',{conversation})});
+ assert.equal(data.answer,conversation,JSON.stringify({data,trace}));
  const bad=await ask({question},{plans:plan('clarify',{conversation:'Go to https://example.com'})});
  assert.doesNotMatch(bad.data.answer,/example/);
  for(const fields of [{scope:'unknown'},{funded:'false'},{audience:'anyone'}]){
