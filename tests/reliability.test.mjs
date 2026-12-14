@@ -251,12 +251,12 @@ test('registration answers never present catalog snapshots as current status',as
  const {data,trace}=await ask({question:'هل التسجيل مفتوح في تراك Odoo؟'});
  assert.equal(data.disposition,'status_unconfirmed');assert.ok(data.sources.length>=1);
  assert.deepEqual(data.sources.map(s=>s.url).sort(),tracks.filter(t=>t.title.startsWith('Odoo')).map(t=>t.url).sort());
- assert.match(data.answer,/ما أقدرش أؤكد حالة التقديم الحالية/);
+ assert.match(data.answer,/الكتالوج يسجل حالة التسجيل/);
  assert.doesNotMatch(data.answer,/التقديم مفتوح حسب الحالة/);
  assert.equal(trace.calls.generation,0);
  const hireStatus=registration([hire],true);
  assert.equal(hireStatus.disposition,'status_unconfirmed');
- assert.match(hireStatus.answer,/ما أقدرش أؤكد/);
+ assert.match(hireStatus.answer,/الكتالوج يسجل حالة التسجيل|حالة التسجيل غير محددة/);
 });
 test('returns complete catalog directly, independent of model and Top-K',async()=>{
  for(const question of ['hire ready tracks','برامج hire ready','List every track in HireReady','تراكات التدريب الصيفي']){
@@ -410,7 +410,7 @@ test('student audience discovery excludes graduate-only programs',async()=>{
  assert.match(data.answer,/Summer Training/);
  assert.doesNotMatch(data.answer,/HireReady/);
  assert.doesNotMatch(data.answer,/مش مخصص للطلبة الحاليين/);
- assert.match(data.answer,/مش تأكيد قبول/);
+ assert.doesNotMatch(data.answer,/الشروط المعروضة مش تأكيد قبول أو فتح التقديم/);
  assert.ok(data.sources.length<programList.length);
 });
 test('ambiguous track asks program-specific choices and choice carries only correct track',async()=>{
@@ -1271,8 +1271,8 @@ test('audience discovery includes every published audience while funding remains
  assert.equal(again.trace.calls.understanding,0);
  state=again.data.state;
  for(const [question,plans] of [
-   ['المنح المخصصة للطلبة',plan('get_eligibility',{audience:'students',funded:true})],
-   ['المنح المخصصة للخريجين',plan('list_programs',{audience:'graduates',funded:true})],
+   ['المنح المخصصة للطلبة',plan('get_eligibility',{audience:'students',funded:false})],
+   ['المنح المخصصة للخريجين',plan('list_programs',{audience:'graduates',funded:false})],
    ['في كل البرامج',plan('list_programs',{scope:'all',followUp:true})]
  ]){
    const {data,trace}=await ask({question,state},{plans});
@@ -1292,9 +1292,9 @@ test('audience discovery includes every published audience while funding remains
      assert.doesNotMatch(data.answer,/Summer Training/);
    }
  }
- const old=await ask({question:'في كل البرامج',state:{turns:[{user:'المنح المخصصة للخريجين'}]}},{plans:plan('get_eligibility',{followUp:true,audience:'graduates',funded:true,scope:'all'})});
+ const old=await ask({question:'في كل البرامج',state:{turns:[{user:'المنح المخصصة للخريجين'}]}},{plans:plan('get_eligibility',{followUp:true,audience:'graduates',funded:false,scope:'all'})});
  assert.match(old.data.answer,/HireReady/,JSON.stringify({trace:old.trace,state:old.data.state}));
- const english=await ask({question:'Which scholarships are available to students?'},{plans:plan('get_eligibility',{audience:'students',funded:true})});
+ const english=await ask({question:'Which scholarships are available to students?'},{plans:plan('get_eligibility',{audience:'students',funded:false})});
  assert.match(english.data.answer,/Summer Training/);
  assert.doesNotMatch(english.data.answer,/HireReady/);
 });
@@ -1413,17 +1413,14 @@ test('program comparison context survives state parsing and action resolution',(
  assert.deepEqual(actions[0].ids,['dey-hireready','dey-creativa']);
 });
 
-test('flat provider filters resolve funded audience discovery without generated program names',async()=>{
+test('audience-only scholarship discovery uses the deterministic audience directory without a planner call',async()=>{
  for(const [question,audience] of [['المنح المخصصة للخريجين','graduates'],['منح للطلاب','students']]){
-   const AI={run:async(_,options)=>{
-     assert.match(options.messages[0].content,/Use get_eligibility/);
-     return {response:JSON.stringify({audience,funded:true,followUp:false})};
-   }};
    const trace=[];
-   const res=await reliabilityAsk(request({question}),{AI},{},{log:x=>trace.push(x)});
+   const res=await reliabilityAsk(request({question}),{AI:{run:async()=>{throw Error('audience-only discovery should not need a planner call');}}},{},{log:x=>trace.push(x)});
    const data=await res.json();
-   assert.equal(res.headers.get('x-nti-model-calls'),'1,0,0');
+   assert.equal(res.headers.get('x-nti-model-calls'),'0,0,0');
    assert.equal(data.state.audience,audience,JSON.stringify({trace,dataState:data.state}));
+   assert.equal(data.state.funded,false);
    assert.ok(data.sources.length>0);
    assert.equal(data.sources.some(source=>source.url.includes('HireReady.html')),audience==='graduates');
    assert.equal(data.sources.some(source=>source.url.includes('summertraining')),audience==='students');
@@ -1658,11 +1655,11 @@ test('Arabic farewells are handled as social turns',()=>{
  }
 });
 
-test('Arabic scholarship discovery preserves audience and funded filters',()=>{
+test('Arabic scholarship discovery preserves audience without inventing a funding filter',()=>{
  for(const q of ['المنح الخاصة بالخريجين','منح الخريجين']){
   const result=discoveryPlan({audience:'none',funded:false,followUp:false,topic:''},q);
   assert.equal(result.actions[0].audience,'graduates');
-  assert.equal(result.actions[0].funded,true);
+  assert.equal(result.actions[0].funded,false);
  }
  for(const q of ['المنح الخاصة بالطلبة','منح للطلاب']){
   const result=discoveryPlan({audience:'none',funded:false,followUp:false,topic:''},q);
