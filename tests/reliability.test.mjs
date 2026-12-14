@@ -19,7 +19,7 @@ import {corpus} from '../src/chat/baseline/cloudflare.mjs';
 import worker from '../src/worker.mjs';
 import {routes as siteRoutes} from '../src/site.mjs';
 import catalog from '../src/catalog.json' with {type:'json'};
-import {catalogSubjectReply} from '../src/chat/catalog-search.mjs';
+import {catalogSubjectReply,isCatalogBrowse} from '../src/chat/catalog-search.mjs';
 
 const host='https://fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
 const nti='https://www.nti.sci.eg';
@@ -54,6 +54,27 @@ test('planner uses retrieval-first intent routing without contradictory short-qu
  assert.doesNotMatch(prompt,/bare technical field or domain name with no explicit question/);
  assert.doesNotMatch(prompt,/For a technical subject without an explicit NTI training request, do not use search_catalog/);
 });
+test('open-ended questions bypass the LLM router and go directly to evidence retrieval',async()=>{
+ for(const question of [
+  'What is DevOps?',
+  'Explain cybersecurity',
+  'What is RAG?',
+  'Where can I find PCB fabrication services at NTI?'
+ ]){
+  const route=analyzeQuestion(question);
+  const trace={format:[]};let plannerCalls=0;
+  const compiled=await compilePlan({route,state:parseState(null),browseTrack:null,field:null,
+   wantedKind:null,trace,run:async()=>{plannerCalls++;return null;},direct:false,target:null,
+   previousTracks:[],missingTechnical:false,personal:false});
+  assert.equal(plannerCalls,0,question);
+  assert.equal(compiled.plan.actions[0].tool,'search_knowledge',question);
+  assert.equal(compiled.plan.actions[0].query,question);
+ }
+});
+test('broad Arabic and English training-track requests are catalog browsing, not topic searches',()=>{
+ assert.equal(isCatalogBrowse('كل المسارات التدريبية'),true);
+ assert.equal(isCatalogBrowse('all training tracks'),true);
+});
 test('English personal scholarship requests are not misrouted to audience directory discovery',async()=>{
  const route=analyzeQuestion('Can I apply for scholarships for graduates?');
  const trace={format:[]};let plannerCalls=0;
@@ -79,6 +100,7 @@ test('branch addresses are already present in the existing indexed corpus; no ne
   assert.equal(isLocationQuestion(question),true,question);
  assert.equal(isLocationQuestion('عايز اقدم AI For Business'),false);
  assert.equal(isLocationQuestion('Where do I submit my Odoo paperwork?'),false);
+ assert.equal(isLocationQuestion('Where can I find PCB fabrication services at NTI?'),false);
  for(const question of ['عناوين فروع المعهد','فروع NTI','مواقع المعهد','branches','all branch addresses','NTI locations'])
   assert.equal(isLocationQuestion(question),true,question);
  const contact=readFileSync(new URL('../src/chuncks.jsonl',import.meta.url),'utf8');
