@@ -11,7 +11,7 @@ import {catalogScope,catalogSubjectReply,isCatalogBrowse} from '../catalog-searc
 import {accountLinks,publicAccountAction,splitGreeting,present} from '../baseline/preview-turn.mjs';
 import {retriever} from '../baseline/cloudflare.mjs';
 import {callModel,conversationTurns,parseState,keyboardCandidate,redact,safeConversationText,conversationMessages} from './understanding.mjs';
-import {browse,eligibility,isTrack,isProgram,label,listCatalog,isLocationQuestion,locationReply,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison,matchingPrograms,isStudentProgramsRequest,locationDataVersion} from './facts.mjs';
+import {browse,eligibility,isTrack,isProgram,label,listCatalog,isLocationQuestion,locationReply,isContactQuestion,contactReply,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison,matchingPrograms,isStudentProgramsRequest,locationDataVersion} from './facts.mjs';
 import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits} from './evidence.mjs';
 
 import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
@@ -328,6 +328,20 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const trackFieldFollowUp=!!trackField(route.normalized)&&state.ids.length>0;
     const shortServiceQuery=q.split(/\s+/u).length<=3&&!shortCatalog&&!trackFieldFollowUp&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.applicant&&!route.applicationIntent&&!route.catalog&&!route.browse&&!accountAction;
     let r, serviceMatches=[];
+    if(isContactQuestion(q)){
+      try{
+        r=await getRetriever(env);
+        const contact=contactReply(q,r.payloads,ar,resolve);
+        if(contact){
+          path='contact_directory';resetHistory=true;active=[];
+          trace.localPlan='official_contact_fact';
+          trace.actions.push({tool:'read_official_contact_directory',source:'contact_us.html'});
+          return finish(contact,lang,input,turn.greeted);
+        }
+      }catch(error){
+        trace.contactDirectoryFailure=typeof error?.code==='string'?error.code:'retrieval_failed';
+      }
+    }
     if((serviceAction||shortServiceQuery)&&!route.compound&&!isLocationQuestion(q)){
       try{
         r=await getRetriever(env);
