@@ -75,3 +75,27 @@ test('a validated semantic plan is preserved by orchestration instead of being r
   assert.equal(result.plan.actions[0].tool,'search_knowledge');
   assert.equal(result.steps[0].action.tool,'search_knowledge');
 });
+
+
+test('semantic planner interprets multilingual and informal training discovery as catalog intent',()=>{
+  const q='Devops تراكات';
+  const parsed=route(q);
+  const messages=plannerMessages(q,{ids:[],choices:[],turns:[],applicant:null,audience:null,funded:false,
+    programIds:[],topic:'',pending:null},parsed);
+  const system=messages[0].content;
+  assert.match(system,/Arabic, Egyptian Arabic, English, Arabizi, transliteration, or mixed language/i);
+  assert.match(system,/choose search_catalog and preserve the domain as the search topic/i);
+  assert.match(system,/use list_programs only when the user asks for the programme directory without a subject/i);
+  assert.match(system,/does not ask for labs, facilities, services/i);
+});
+
+test('catalog answer prompt keeps training discovery separate from related facilities',async()=>{
+  const {generationMessages,verificationMessages}=await import('../src/chat/reliability/evidence.mjs');
+  const rows=[{id:'c1',title:'DevOps track',text:'Official track details',trackId:'d1',programId:'p1',entityType:'track'}];
+  const generation=generationMessages('Devops تراكات',rows,'ar','search_catalog')[0].content;
+  assert.match(generation,/Answer that task directly before adding context/i);
+  assert.match(generation,/Do not mix in laboratories, equipment, facilities, services/i);
+  const verification=verificationMessages('Devops تراكات',[{id:1,text:'DevOps track',quote:'Official track details',source:rows[0]}])[0].content;
+  assert.match(verification,/exact requested intent and scope/i);
+  assert.match(verification,/training-track request is not supported by a laboratory or service card/i);
+});
