@@ -807,7 +807,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           const isolatedUnresolvedTerm=tool==='search_knowledge'&&q.trim().split(/\s+/u).length===1&&
             !route.catalog&&!knownPrograms.length&&!namedTracks.length&&!serviceMatches.length&&
             !hits.length&&!evidence.length;
-          if(isolatedUnresolvedTerm){
+          const unresolvedCatalog=tool==='search_catalog'&&route.catalog&&!knownPrograms.length&&!namedTracks.length&&
+            !serviceMatches.length&&!hits.length&&!evidence.length;
+          if(isolatedUnresolvedTerm||unresolvedCatalog){
             reply=clarification(ar);
             diag.outcome='clarification_required';
           }else{
