@@ -1547,6 +1547,17 @@ test('failed general retrieval falls back to safe conversational classification,
  assert.equal(unrelated.data.disposition,'out_of_scope');
  assert.doesNotMatch(unrelated.data.answer,/طريقة|وصفة|مكونات/u);
 });
+test('minor Arabic spelling errors do not break graduate programme discovery',async()=>{
+ const question='البرامج الخصة بالخريجين';
+ assert.equal(isGraduateProgramsRequest(question),true);
+ const {data,trace}=await ask({question},{bindings:{}});
+ assert.equal(trace.path,'graduate_program_directory');
+ assert.equal(data.state.audience,'graduates');
+ for(const id of ['dey-hireready','dey-upskilling-evening','dey-creativa','dey-career-launch','nti-erp-courses','nti-huawei-eta']){
+   const program=programList.find(item=>item.id===id);
+   assert.ok(data.answer.includes(label(program)));
+ }
+});
 test('British programme wording is treated as catalogue and audience intent',()=>{
  assert.equal(isCatalogBrowse('show all programmes'),true);
  assert.equal(analyzeQuestion('show all programmes').catalog,true);
