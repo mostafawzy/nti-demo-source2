@@ -23,6 +23,7 @@ export function parseGoldenDataset(text){
 const traceQuestion=trace=>trace.question??trace.request?.question??trace.input?.question??'';
 const traceId=trace=>trace.eval_id??trace.golden_id??trace.id??'';
 const traceBody=trace=>trace.trace??trace;
+const behaviorFromDisposition=disposition=>({supported:'answer',partially_supported:'partial_answer',insufficient_evidence:'abstain',clarification_required:'ask_clarification'}[disposition]??null);
 function chunksFromTrace(trace){
   const body=traceBody(trace),chunks=new Set();
   for(const action of body.actions??[]){
@@ -46,11 +47,12 @@ export function evaluateGoldenTraces(dataset,traces=[],{k=10}={}){
     const found=trace?chunksFromTrace(trace):new Set();
     const top=[...found].slice(0,k);
     const overlap=top.filter(id=>expected.has(id)).length;
+    const actualDisposition=trace?(traceBody(trace).disposition??traceBody(trace).response?.disposition??null):null;
+    const actualBehavior=behaviorFromDisposition(actualDisposition);
     return {id:item.id,matched:!!trace,expected:expected.size,retrieved:found.size,
       recallAtK:expected.size?overlap/expected.size:item.answerability==='answerable'?0:null,
-      missing:[...expected].filter(id=>!found.has(id)),
-      expectedBehavior:item.expected_behavior,
-      actualDisposition:trace?(traceBody(trace).disposition??traceBody(trace).response?.disposition??null):null};
+      missing:[...expected].filter(id=>!found.has(id)),expectedBehavior:item.expected_behavior,
+      actualDisposition,actualBehavior,behaviorMatch:actualBehavior?actualBehavior===item.expected_behavior:null};
   });
   const matched=rows.filter(row=>row.matched);
   const measurable=matched.filter(row=>row.recallAtK!==null);
@@ -58,6 +60,9 @@ export function evaluateGoldenTraces(dataset,traces=[],{k=10}={}){
     total:dataset.length,traces:traces.length,matched:matched.length,unmatched:rows.length-matched.length,
     meanRecallAtK:measurable.length?measurable.reduce((sum,row)=>sum+row.recallAtK,0)/measurable.length:null,
     zeroRecall:measurable.filter(row=>row.recallAtK===0).length,
+    behaviorMeasured:matched.filter(row=>row.behaviorMatch!==null).length,
+    behaviorAccuracy:matched.some(row=>row.behaviorMatch!==null)
+      ?matched.filter(row=>row.behaviorMatch===true).length/matched.filter(row=>row.behaviorMatch!==null).length:null,
     rows
   };
 }
