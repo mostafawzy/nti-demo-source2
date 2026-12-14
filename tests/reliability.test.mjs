@@ -180,7 +180,7 @@ test('returns complete catalog directly, independent of model and Top-K',async()
  }
 });
 test('single-subject searches use dedicated category evidence without leaking unrelated members of mixed categories',()=>{
- const relevant=track=>/security|cyber|fortinet/i.test(track.title)||
+ const relevant=track=>/security|cyber|fortinet|\\bGRC\\b/i.test(track.title)||
   /\\bAI\\b|artificial intelligence|machine learning|deep learning|natural language processing|computer vision/i.test(track.title);
  const urlsInCategories=pattern=>Object.values(catalog).flatMap(program=>
   Object.values(program.categories??{}).filter(category=>pattern.test(category.title))
@@ -1558,7 +1558,7 @@ test('out-of-scope prompt treats ordinary personal disclosures as conversation, 
  assert.match(prompt,/without saying you are unable to help/);
 });
 test('generic NTI catalog browsing remains available after an unrelated conversation turn',async()=>{
- const {data,trace}=await ask({question:'nti tracks',state:{v:2,topic:'',
+ const {data,trace}=await ask({question:'nti tracks',state:{v:2,topic:'',result_set:{operation:'entity_facts'},
   turns:[{user:'دائرة pcb',assistant:'The NTI PCB Lab provides fabrication services.'}]}},{bindings:{}});
  assert.equal(trace.path,'list_programs');
  assert.equal(trace.calls.understanding,0);
