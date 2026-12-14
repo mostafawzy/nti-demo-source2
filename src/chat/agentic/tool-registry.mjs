@@ -71,11 +71,33 @@ const allowedNames = new Set(publicTools.map(x=>x.function.name));
  * path. Any rewritten or entity-scoped search belongs inside that adapter as an
  * additional path, never as a replacement.
  */
-export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={}}={}){
+export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},originalQuery}={}){
   if(typeof resolve!=='function')throw new TypeError('Tool registry requires a source resolver.');
   if(typeof retrieve!=='function')throw new TypeError('Tool registry requires a knowledge retrieval adapter.');
-  const executeSemantic=createExecutor({resolve,retrieve,now});
   const requestState=state&&typeof state==='object'?state:{};
+  const original=String(originalQuery??requestState.question??'').trim();
+  const retrievalCache=new Map();
+  const retrieveWithRecallFloor=async(query,program)=>{
+    const key=JSON.stringify([query,program?.id??null]);
+    if(retrievalCache.has(key))return retrievalCache.get(key);
+    const paths=[];
+    if(original)paths.push({query:original,program:null});
+    if(query!==original||program)paths.push({query,program:program??null});
+    if(!paths.length)paths.push({query,program:program??null});
+    const unique=[...new Map(paths.map(path=>[JSON.stringify([path.query,path.program?.id??null]),path])).values()];
+    const pending=Promise.allSettled(unique.map(path=>retrieve(path.query,path.program)));
+    const result=pending.then(results=>{
+      const fulfilled=results.filter(x=>x.status==='fulfilled').map(x=>Array.isArray(x.value)?x.value:[]);
+      if(!fulfilled.length||results.every(x=>x.status==='rejected'))throw results.find(x=>x.status==='rejected')?.reason??new Error('Retrieval failed');
+      const merged=fulfilled.flat();
+      return [...new Map(merged.map((item,index)=>[
+        item?.chunk_id??item?.id??JSON.stringify([item?.source?.url,item?.title,item?.text,index]),item
+      ])).values()];
+    }).catch(error=>{retrievalCache.delete(key);throw error;});
+    retrievalCache.set(key,result);
+    return result;
+  };
+  const executeSemantic=createExecutor({resolve,retrieve:retrieveWithRecallFloor,now});
 
   function validate(name,args){
     const schema=schemas.get(name);
