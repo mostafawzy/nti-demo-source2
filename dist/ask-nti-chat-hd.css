@@ -108,3 +108,6 @@
 
 /* Keep list markers comfortably inside the reply bubble in both writing directions. */
 .nti-chat-preview .nti-chat-reply ul,.nti-chat-preview .nti-chat-reply ol{list-style-position:outside;padding-inline-start:32px;padding-inline-end:0;margin-inline:0;text-align:start}
+
+/* Keep RTL list markers inset from the bubble edge, even in mixed-direction replies. */
+.nti-chat-preview .nti-chat-reply ul,.nti-chat-preview .nti-chat-reply ol{list-style-position:outside;padding-inline-start:1.5em;padding-inline-end:0;margin-inline-start:.45em;margin-inline-end:0;text-align:start}
