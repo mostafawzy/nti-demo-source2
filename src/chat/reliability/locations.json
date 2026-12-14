@@ -65,7 +65,11 @@
       "address_raw": "مراكز إبداع مصر الرقمية شارع استاد الجامعه بجوار المستشفى العسكري خلف حمام السباحه الأولمبي - شبين الكوم – المنوفية",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
       "city": "Shebin El Kom",
-      "city_ar": "شبين الكوم"
+      "city_ar": "شبين الكوم",
+      "aliases": [
+        "المنوفية",
+        "Monufia"
+      ]
     },
     {
       "id": "creativa-nti-mansoura",
@@ -92,7 +96,11 @@
       "address_raw": "مراكز إبداع مصر الرقمية - القرية التكنولوجية بجوار بوابات الكارتة - بنى سويف الجديدة",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
       "city": "New Beni Suef",
-      "city_ar": "بني سويف"
+      "city_ar": "بني سويف",
+      "aliases": [
+        "بني سويف",
+        "Beni Suef"
+      ]
     },
     {
       "id": "creativa-nti-minya",
@@ -137,7 +145,11 @@
       "address_raw": "مركز إبداع مصر الرقمية - ديوان عام محافظة الوادى الجديد - الوادى الجديد/ مدينة الخارجة",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
       "city": "Kharga",
-      "city_ar": "الخارجة"
+      "city_ar": "الخارجة",
+      "aliases": [
+        "الوادي الجديد",
+        "New Valley"
+      ]
     },
     {
       "id": "creativa-nti-banha",
@@ -146,7 +158,11 @@
       "address_raw": "مركز إبداع مصر الرقمية - بجانب طريق القاهرة الإسكندرية الزراعى - خلف كلية الحاسبات والذكاء الاصطناعى بجامعة بنها - بنها الجديدة - القليوبية",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
       "city": "Banha",
-      "city_ar": "بنها"
+      "city_ar": "بنها",
+      "aliases": [
+        "القليوبية",
+        "Qalyubia"
+      ]
     },
     {
       "id": "creativa-nti-port-said",
