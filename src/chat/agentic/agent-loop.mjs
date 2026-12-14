@@ -51,6 +51,7 @@ export async function runAgent({
   const snapshot = step => ({
     request,
     context,
+    tools: registry?.tools ?? [],
     observations: observations.slice(-maxObservations),
     remaining: {
       steps: Math.max(0, maxSteps - step),
