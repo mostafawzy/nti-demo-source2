@@ -260,7 +260,7 @@ export function discoveryPlan(raw,input){
     /(?:graduates?|alumni|degree holders|الخريجين|خريجين|الخريجات|خريجات|للخريجين|للخريجات)/u.test(text)?'graduates':
     /(?:students?|undergraduates?|الطلبه|الطلاب|الطالبات|طلبه|طلاب|طالبات|للطلاب|للطلبه)/u.test(text)?'students':null;
   if(!audience)return null;
-  const funded=raw.funded||/(?:scholarships?|grants?|funded|free training|منح|المنح|منحه|منحة|مموله|ممول|مجاني|مجانيه|مجانية)/u.test(text);
+  const funded=raw.funded;
   return {topicChange:!raw.followUp,actions:[{tool:'get_eligibility',query:redact(input),ids:[],scope:'all',
     audience,topic:bounded(raw.topic,90),funded,followUp:raw.followUp}]};
 }
