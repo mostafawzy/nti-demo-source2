@@ -447,6 +447,18 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         direct:directTrackEvidence.length>0,target,previousTracks,missingTechnical,
         personal:!!applicantEligibility(q)||requirementDimension(route.normalized)
       }));
+      // A clarification is not the end of the pipeline when the indexed
+      // official corpus already contains evidence matching the user's terms.
+      // Recover through the same service retrieval/generation path used by an
+      // explicit service request; this is evidence-driven, not phrase-driven.
+      const clarificationOnly=plan?.actions?.length===1&&plan.actions[0].tool==='clarify';
+      if(clarificationOnly&&serviceMatches.length){
+        const recovered={tool:'find_official_service',ids:[],query:q,topic:q,
+          entityKind:'services',followUp:false};
+        plan={...plan,actions:[recovered]};
+        steps=[{action:recovered,independent:false,offered:[],targets:[],scope:[],filtered:false}];
+        trace.clarificationRecovery='matched_official_service_evidence';
+      }
       // A planner must not invent social intent for an isolated word such as
       // "high". Clear social intents were already handled deterministically
       // above by socialReply().
@@ -614,7 +626,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         const {hits:retrievedHits,evidence:retrieved,failed}=directTrackEvidence.length
           ?{hits:[],evidence:directTrackEvidence,failed:false}
           :await retrieve(r,{targets,tool,q,retrievalQuery,topic,diag,budget});
-        const hits=forceService&&tool==='find_official_service'
+        const hits=tool==='find_official_service'&&serviceMatches.length
           ?[...new Map([...retrievedHits,...serviceMatches].map(hit=>[hit.chunk_id??hit.id,hit])).values()]
           :retrievedHits;
         let evidence=retrieved;
