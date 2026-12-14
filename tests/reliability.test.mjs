@@ -1473,8 +1473,10 @@ test('unrelated practical how-to questions are redirected warmly without answeri
 
 test('location matching uses branch identity and city, never road-name fragments',()=>{
  const cairo=locationReply('مقر القاهرة',true,url=>url);
- assert.equal(cairo.completeness.returned,1);
+ assert.equal(cairo.completeness.returned,3);
  assert.match(cairo.answer,/Nasr City/);
+ assert.match(cairo.answer,/Smart Village/);
+ assert.match(cairo.answer,/New Capital/);
  const university=locationReply('مقر جامعة القاهرة',true,url=>url);
  assert.equal(university,null);
  const qena=locationReply('مقر قنا',true,url=>url);
