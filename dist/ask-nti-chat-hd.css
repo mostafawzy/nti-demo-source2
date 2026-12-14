@@ -43,10 +43,10 @@
 .nti-chat-preview #nti-chat-mic,.nti-chat-preview #nti-chat-stop{min-width:35px;padding-inline:6px}
 .nti-chat-preview #nti-chat-mic[aria-pressed=true]{background:#a11c38}
 .nti-chat-preview .nti-chat-user-message{margin:14px 0 6px auto;background:#e9f3fa;width:fit-content;max-width:92%;overflow-wrap:anywhere}
-.nti-chat-preview .nti-chat-reply{margin:0 0 12px;padding:10px 12px;border:1px solid #e1e8ef;border-radius:8px;background:#fff;overflow-wrap:anywhere;text-align:start;direction:inherit}
+.nti-chat-preview .nti-chat-reply{margin:0 0 12px;padding:10px 12px;border:1px solid #e1e8ef;border-radius:8px;background:#fff;overflow-wrap:anywhere;text-align:start}
 .nti-chat-preview .nti-chat-reply p{margin:0 0 8px;padding:0;border:0}
 .nti-chat-preview .nti-chat-reply p:last-child{margin-bottom:0}
-.nti-chat-preview .nti-chat-reply ul,.nti-chat-preview .nti-chat-reply ol{padding-inline-start:18px;padding-inline-end:0;margin:5px 0 8px;text-align:start;direction:inherit}
+.nti-chat-preview .nti-chat-reply ul,.nti-chat-preview .nti-chat-reply ol{padding-inline-start:18px;padding-inline-end:0;margin:5px 0 8px;text-align:start}
 .nti-chat-preview .nti-chat-source-links{font-size:13px}
 @font-face{font-family:NTIControlIcons;src:url('/webfonts/fa-solid-900.woff2') format('woff2');font-display:block}
 .nti-chat-preview .nti-control-icon{font:14px/1 NTIControlIcons}
