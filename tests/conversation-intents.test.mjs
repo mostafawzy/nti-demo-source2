@@ -68,16 +68,18 @@ test('nearest-location requests ask for an area instead of silently falling into
 });
 
 
-test('unknown cities never fall back to every NTI headquarters', () => {
+test('unknown cities offer the full directory without dumping it automatically', () => {
   for (const question of ['مقر المعهد في العريش', 'مقر المعهد في طنطا', 'عناوين المعهد في طنطا']) {
     const reply = locationReply(question, true, value => value);
     assert.equal(reply.disposition, 'not_found', question);
-    assert.equal(reply.completeness.returned, 17, question);
-    assert.equal(reply.fallback, 'full_directory', question);
-    assert.match(reply.answer, /مش لاقي موقعًا منشورًا/u);
-    assert.match(reply.answer, /كل العناوين المنشورة/u);
-    assert.match(reply.answer, /NTI Qena/u);
+    assert.equal(reply.completeness.returned, 0, question);
+    assert.equal(reply.fallback, 'offer_full_directory', question);
+    assert.match(reply.answer, /مش لاقي مقرًا/u);
+    assert.match(reply.answer, /تحب أعرض لك باقي/u);
+    assert.doesNotMatch(reply.answer, /NTI Qena/u);
   }
+  const all = locationReply('باقي الفروع', true, value => value);
+  assert.equal(all.completeness.returned, 17);
 });
 
 
