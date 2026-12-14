@@ -16,37 +16,7 @@ const concise=q=>q.split(' ').length<=15&&!/\b(?:location|address|duration|prere
 export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,allowFunding=true,onlyFunding=false}={}){
   const q=norm(question),ids=programs.map(x=>x.id);
   const mentions=alias=>(' '+q+' ').includes(' '+norm(alias)+' ');
-  const financing=records.financing??[];
-  const financingIntent=/\b(?:financ(?:e|ing)|loan|credit|purchase|buy|buying|progig|pro\s+gig)\b|تمويل|قرض|شراء|بروجيج|برو\s+جيج|منح\s+شراء/iu.test(q);
-  const financingMatches=financing.filter(row=>(row.aliases??[]).some(mentions));
-  if(financingIntent&&financingMatches.length){
-    const details=/\b(?:documents?|guarantees?|requirements?|papers?)\b|مستندات|ضمانات|الأوراق|الاوراق|الشروط/iu.test(q);
-    const money=value=>Number(value).toLocaleString('en-US');
-    const paragraphs=financingMatches.map(row=>{
-      const basic=ar
-        ?row.name+': تمويل لابتوب للعاملين بالعمل الحر من خريجي أو متدربي مبادرات وزارة الاتصالات والجهات التابعة لها. الحد الأقصى '+money(row.maxAmount)+' جنيه، ومعدل الفائدة السنوي المنشور '+row.annualRatePercent+'%، ومدة التمويل '+row.durationMonths+' شهرًا'+(row.durationMonths%12===0?'، أي '+(row.durationMonths/12===2?'سنتين':row.durationMonths/12+' سنوات'):'')+'، مع خصم '+row.adminFeeDiscountPercent+'% من المصروفات الإدارية. التمويل لجهاز '+row.device+' واحد كحد أقصى، ومش منحة مجانية.'
-        :row.name+': laptop financing for freelancers who graduated from or trained in MCIT initiatives and affiliated entities. Maximum amount: '+row.currency+' '+money(row.maxAmount)+'; published annual rate: '+row.annualRatePercent+'%; term: '+row.durationMonths+' months; administrative-fee discount: '+row.adminFeeDiscountPercent+'%. Limited to one '+row.device+'; this is financing, not a free scholarship.';
-      const rateConflict=(row.annualRateSources??[]).filter(source=>source.ratePercent!==row.annualRatePercent);
-      const rateNote=rateConflict.length
-        ?(ar?'ملاحظة: الصفحة الرسمية تذكر '+row.annualRatePercent+'%، بينما ملف التمويل المرتبط يذكر '+rateConflict.map(x=>x.ratePercent+'%').join(' و ')+'؛ أكّد النسبة السارية مع المعهد قبل التقديم.'
-          :'Note: the official page lists '+row.annualRatePercent+'%, while the linked financing document lists '+rateConflict.map(x=>x.ratePercent+'%').join(' and ')+'; confirm the applicable rate with NTI before applying.')
-        :'';
-      const extra=details?[
-        ar?'الضمانات المنشورة:':'Published guarantees:',
-        ...(row.guarantees?.[ar?'ar':'en']??[]).map(x=>'- '+x),
-        ar?'مستندات العميل والضامن:':'Customer and guarantor documents:',
-        ...Object.entries(row.documents?.[ar?'ar':'en']??{}).flatMap(([group,items])=>[
-          (ar?(group==='customer'?'العميل':'الضامن'):(group==='customer'?'Customer':'Guarantor'))+':',
-          ...items.map(x=>'- '+x)
-        ])
-      ].join('\n'):'';
-      return [basic,rateNote,extra].filter(Boolean).join('\n\n');
-    });
-    return {tool:'get_funding',reply:{answer:paragraphs.join('\n\n'),
-      sources:financingMatches.map(row=>({title:row.name,url:resolve(row.url)})),
-      refused:false,selection:'',disposition:'partially_supported'},
-      factIds:financingMatches.map(row=>row.id+':financing')};
-  }
+  const mentions=alias=>(' '+q+' ').includes(' '+norm(alias)+' ');
   if(!onlyFunding&&cadence(q)&&ids.length===1&&!hadTrack&&concise(q)){
     const row=records.cadence.find(x=>x.id===ids[0]);
     if(row?.cadenceStatus==='not_documented')return {tool:'get_registration_status',reply:{answer:local(ar,
