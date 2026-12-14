@@ -13,7 +13,9 @@
       "address_raw": "5 Mahmoud El Miligui Street, 6th district - Nasr City. Cairo - Egypt.",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
       "aliases": [
-        "مدينة نصر"
+        "مدينة نصر",
+        "القاهرة",
+        "Cairo main premises"
       ],
       "city": "Cairo",
       "city_ar": "القاهرة"
@@ -25,7 +27,9 @@
       "address_raw": "KM 28, Cairo Alexandria Desert Road - Building B147 - Smart Village. Egypt.",
       "source_url": "https://www.nti.sci.eg/contact_us.html",
       "aliases": [
-        "القرية الذكية"
+        "القرية الذكية",
+        "القاهرة",
+        "Cairo main premises"
       ],
       "city": "Giza",
       "city_ar": "الجيزة"
@@ -38,7 +42,9 @@
       "source_url": "https://www.nti.sci.eg/contact_us.html",
       "aliases": [
         "العاصمة الجديدة",
-        "العاصمة الادارية"
+        "العاصمة الادارية",
+        "القاهرة",
+        "Cairo main premises"
       ],
       "city": "New Capital",
       "city_ar": "العاصمة الجديدة"
