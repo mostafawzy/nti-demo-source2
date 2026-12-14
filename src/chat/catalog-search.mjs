@@ -86,7 +86,7 @@ function matches(track,category,wanted){
   // subject named in it. Category-level matching requires a dedicated category.
   return [...wanted].every(k=>{
     if(titleTokens.has(k)|| (broad.includes(k)&&related(title,k)))return true;
-    return exactCategory&&(!broad.includes(k)||!titleConcepts.size||titleConcepts.has(k));
+    return exactCategory&&(!broad.includes(k)||titleConcepts.has(k));
   });
 }
 

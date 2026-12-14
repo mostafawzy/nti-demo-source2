@@ -360,7 +360,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     // Route explicit facility/service intent to the official service corpus.
     // Technical terms alone remain under semantic planning and evidence selection.
-    const explicitServiceIntent=explicitFacilityReference||(serviceAction&&serviceMatches.length>0)||(shortServiceQuery&&serviceMatches.length>0);
+    const explicitServiceIntent=explicitFacilityReference||(serviceAction&&serviceMatches.length>0);
     const forceService=explicitServiceIntent&&!isLocationQuestion(q);
     const wantedKind=forceService?'services':requestedEntityKind(q);
     // A bare, uniquely named program is a catalog request, not a general definition.

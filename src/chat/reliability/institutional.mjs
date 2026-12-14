@@ -10,7 +10,8 @@ const vendorTracks=new Map(records.vendors.map(v=>{
 }));
 const local=(ar,a,e)=>ar?a:e;
 const detail=/\b(?:exam|certificate|certification|retake|materials?|equipment|transport|deposit|refund)\b|امتحان|شهاده|اعاده|مواد|معدات|مواصلات|تامين|استرداد/u;
-const hasFee=q=>/\b(?:fees?|tuition|costs?|paid|free|price|funded|scholarships?|grants?|how much)\b|بفلوس|رسوم|تكلفه|مجاني|مدفوع|مموله|منح|منحه|بكام|كام جنيه/u.test(q);
+const hasFee=q=>/\b(?:fees?|tuition|costs?|paid|free|price|funded|how much)\b|بفلوس|رسوم|تكلفه|مجاني|مدفوع|مموله|بكام|كام جنيه/u.test(q);
+const hasScholarshipIntent=q=>/\b(?:scholarships?|grants?)\b|منح|منحه/u.test(q);
 const cadence=q=>/\b(?:how often|cadence|frequency|every (?:how many|\d+|four) months?)\b|كل قد اي|كل كام شهر|دوريه|دوري|كل (?:4|٤|اربع) شهور/u.test(q);
 const concise=q=>q.split(' ').length<=15&&!/\b(?:location|address|duration|prerequisites?|requirements?|where|what (?:will|does))\b|مكان|عنوان|شروط|مده|بتعلم/u.test(q);
 export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,allowFunding=true,onlyFunding=false}={}){
@@ -24,7 +25,7 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
       refused:false,disposition:'status_unconfirmed',selection:row.id},factIds:[row.id+':duration']};
   }
 
-  if(allowFunding&&(hasFee(q)||onlyFunding)&&!hadTrack&&(onlyFunding||concise(q))){
+  if(allowFunding&&(hasFee(q)||onlyFunding||hasScholarshipIntent(q)&&ids.length>0)&&!hadTrack&&(onlyFunding||concise(q))){
     const named=records.funding.filter(f=>f.aliases?.some(mentions));
     const wanted=[...new Set([...ids,...named.map(x=>x.id)])];
     const generic=/\b(?:courses?|programs?|training|scholarships?|fees?|tuition)\b|كورسات|الكورس|برامج|البرامج|منح|التدريب|التدريبات|الرسوم/u.test(q)
