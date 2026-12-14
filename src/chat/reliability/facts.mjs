@@ -193,7 +193,8 @@ export function locationReply(question,ar,resolve){
   const rows=locationKnowledge.locations??[];
   const nearest=/\b(?:nearest|closest|near me)\b|اقرب|الاقرب/u.test(normalized);
   const outsideCairo=/خارج القاهره|برا القاهره|outside cairo/u.test(normalized);
-  if(outsideCairo&&!terms.some(term=>!['القاهره','cairo'].includes(term)))return {
+  const searchTerms=outsideCairo?terms.filter(term=>!['القاهره','cairo'].includes(term)):terms;
+  if(outsideCairo&&!searchTerms.length)return {
     answer:ar?'تقصد أنهي محافظة أو مدينة؟':'Which governorate or city do you mean?',
     sources:[],refused:false,disposition:'clarification_required'
   };
@@ -203,9 +204,9 @@ export function locationReply(question,ar,resolve){
   };
   const explicitAll=/\b(?:all|every|rest|remaining)\b|كل|جميع|كافه|كافة|كلها|كلهم|باقي|الباقي/u.test(normalized);
   const allRequested=explicitAll||!terms.length&&(/\b(?:list|addresses|locations|branches|sites)\b|عناوين|فروع|مواقع/u.test(normalized)||/مقار|مقرات/u.test(normalized));
-  let matched=terms.length?rows.filter(row=>{
+  let matched=searchTerms.length?rows.filter(row=>{
     const haystack=normalizeLocationText([row.name,row.city,row.city_ar,...(row.aliases??[])].join(' '));
-    return terms.every(term=>haystack.includes(term));
+    return searchTerms.every(term=>haystack.includes(term));
   }):[];
   if(!matched.length){
     if(allRequested)matched=rows;
