@@ -218,5 +218,6 @@ test('official inline links suppress equivalent preview-host source links',async
  const reply=a.lastReply();
  assert.equal(reply.children.filter(node=>node.className==='nti-chat-source-links').length,0);
  const list=reply.children.find(node=>node.tagName==='UL');
- assert.equal(list.children[0].children[0].href,official);
+ const anchor=list.children[0].children.find(node=>node.tagName==='A');
+ assert.equal(anchor.href,official);
 });
