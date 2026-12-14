@@ -1730,7 +1730,7 @@ test('a new technical request clears stale nearest-location memory before planni
  assert.equal(trace.localPlan,'new_topic_after_location_prompt');
  assert.ok(trace.actions.some(action=>action.tool==='find_official_service'));
  assert.ok(!trace.actions.some(action=>action.tool==='list_locations'));
- assert.equal(data.disposition,'supported');
+ assert.equal(data.disposition,'supported',JSON.stringify({data,trace}));
 });
 
 test('PCB facility-location questions do not become a false branch-directory miss',async()=>{
