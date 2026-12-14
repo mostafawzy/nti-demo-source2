@@ -6,6 +6,7 @@ import {runAgent} from '../src/chat/agentic/agent-loop.mjs';
 test('agent loop validates tool names and arguments through the registry before execution',async()=>{
   const executed=[];
   const registry={
+    tools:[{type:'function',function:{name:'search_knowledge'}}],
     has:name=>name==='search_knowledge',
     validate:(name,args)=>{
       if(name!=='search_knowledge'||typeof args.query!=='string'||!args.query.trim()||Object.keys(args).some(k=>k!=='query'))
@@ -16,11 +17,14 @@ test('agent loop validates tool names and arguments through the registry before 
   const result=await runAgent({
     request:'What does NTI offer?',
     registry,
-    decide:async()=>({action:'tools',calls:[
+    decide:async state=>{
+      assert.equal(state.tools[0].function.name,'search_knowledge');
+      return {action:'tools',calls:[
       {name:'search_knowledge',arguments:{query:'NTI programmes'}},
       {name:'unregistered_tool',arguments:{}},
       {name:'search_knowledge',arguments:{query:'',extra:true}}
-    ]}),
+    ]};
+    },
     maxSteps:1
   });
   assert.equal(result.status,'step_budget_exhausted');
