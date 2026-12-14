@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
+import {compilePlan} from '../src/chat/reliability/orchestrator.mjs';
+import {modelRunner} from '../src/chat/reliability/generation.mjs';
 import {budgets} from '../src/chat/reliability/budgets.mjs';
 import {requestRetrieval} from '../src/chat/reliability/retrieval.mjs';
 import {validateUnderstanding,parseState,keyboardCandidate,discoveryPlan} from '../src/chat/reliability/understanding.mjs';
@@ -41,6 +43,26 @@ async function ask(body,{plans,answer,verification,rr,bindings=env,origin=nti}={
  });
  return {data:await response.json(),trace:trace[0],q,prompts,status:response.status,version:response.headers.get('x-nti-pipeline')};
 }
+
+test('English personal scholarship requests are not misrouted to audience directory discovery',async()=>{
+ const route=analyzeQuestion('Can I apply for scholarships for graduates?');
+ const trace={format:[]};let plannerCalls=0;
+ const compiled=await compilePlan({route,state:{ids:[],choices:[],pending:null,audience:null,funded:false,turns:[],topic:''},
+  browseTrack:null,field:null,wantedKind:null,trace,run:async()=>{plannerCalls++;return {topicChange:true,actions:[{tool:'clarify',ids:[],query:'Can I apply for scholarships for graduates?'}]};},
+  direct:false,target:null,previousTracks:[],missingTechnical:false,personal:true});
+ assert.equal(plannerCalls,1);
+ assert.notEqual(trace.localPlan,'audience_directory');
+ assert.equal(compiled.plan.actions[0].tool,'clarify');
+});
+
+test('model trace redaction masks email addresses and phone-like numbers',async()=>{
+ const trace={model:'test-model',calls:{generation:0},stages:{},format:[],usage:[]};
+ const run=modelRunner({AI:{}},'test-model',trace);
+ await run('generation',[{role:'user',content:'Contact person@example.com or call 01012345678'}],32);
+ assert.match(trace.modelInputs[0].messages[0].content,/\[email\]/);
+ assert.match(trace.modelInputs[0].messages[0].content,/\[number\]/);
+ assert.doesNotMatch(trace.modelInputs[0].messages[0].content,/person@example\.com|01012345678/);
+});
 
 test('branch addresses are already present in the existing indexed corpus; no new chunks are needed',()=>{
  for(const question of ['عنوان فرع العاصمة','موقع العاصمة','عنوان العاصمة الإدارية','عنوان المعهد في قنا','Cairo University location'])
