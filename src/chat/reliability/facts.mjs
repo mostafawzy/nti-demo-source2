@@ -179,9 +179,10 @@ export const isStudentProgramsRequest=question=>{
 
 export const isLocationQuestion=question=>{
   const text=normalizeLocationText(question);
-  if(/\b(?:addresses?|locations?|sites?|branches?|campuses|offices|headquarters)\b|عناوين|عنوان|مواقع|موقع|اماكن|مكان|مقر|فروع|فرع|مكاتب|مكتب/u.test(text))return true;
-  return (/\b(?:where|located)\b|فين|اين|يقع/u.test(text)&&
-    !/\b(?:apply|submit|register|enroll|send|upload|download)\b|تقديم|اقدم|التسجيل|ابعت|ارفع/u.test(text));
+  // Generic "where can I find..." wording does not prove that the user
+  // is asking for an NTI premises. Use the structured directory only when
+  // the request explicitly concerns addresses, branches, offices or locations.
+  return /\b(?:addresses?|locations?|sites?|branches?|campuses|offices|headquarters)\b|عناوين|عنوان|مواقع|موقع|اماكن|مكان|مقر|فروع|فرع|مكاتب|مكتب/u.test(text);
 };
 
 const locationStopWords=new Set(['nti','institute','national','telecommunication','address','addresses','location','locations',
