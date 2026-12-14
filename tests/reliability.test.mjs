@@ -1177,7 +1177,7 @@ test('apply intent resolves a subject through the training catalog, not the faci
 test('ProGIG financing is answered from retrieved official evidence, not a fixed template',async()=>{
  const question='بروجيج الفايدة السنوية كام ومدة التمويل قد ايه؟';
  const chunk={title:'ProGIG Laptop Financing',url:nti+'/ProGIG/',chunk_id:'progig-financing-fixture',
-  text:'التمويل مخصص للعاملين بالعمل الحر من خريجي ومتدربي مبادرات وزارة الاتصالات. الحد الأقصى للتمويل 65,000 جنيه. معدل الفائدة السنوي 16%. مدة التمويل 24 شهرًا. خصم 50% من المصروفات الإدارية. التمويل ليس منحة مجانية.'};
+  text:'معدل الفائدة السنوي 16%، والحد الأقصى للتمويل 65,000 جنيه، ومدة التمويل 24 شهرًا، مع خصم 50% من المصروفات الإدارية. التمويل مخصص للعاملين بالعمل الحر من خريجي ومتدربي مبادرات وزارة الاتصالات، وليس منحة مجانية.'};
  const {data,trace}=await ask({question},{plans:plan('search_knowledge',{query:'ProGIG laptop financing annual rate amount duration administration discount'}),
   rr:{payloads:[chunk],retrieve:async()=>result([chunk])},
   answer:{claims:[['E1','معدل الفائدة السنوي 16%، والحد الأقصى للتمويل 65,000 جنيه، ومدة التمويل 24 شهرًا، مع خصم 50% من المصروفات الإدارية.']]}});
@@ -1542,7 +1542,8 @@ test('location matching uses branch identity and city, never road-name fragments
  assert.match(cairo.answer,/Smart Village/);
  assert.match(cairo.answer,/New Capital/);
  const university=locationReply('مقر جامعة القاهرة',true,url=>url);
- assert.equal(university,null);
+ assert.equal(university.disposition,'not_found');
+ assert.equal(university.completeness.returned,0);
  const qena=locationReply('مقر قنا',true,url=>url);
  assert.equal(qena.completeness.returned,1);
  assert.match(qena.answer,/جامعة جنوب الوادي/);
