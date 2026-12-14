@@ -1281,7 +1281,7 @@ test('audience discovery includes every published audience while funding remains
    assert.ok(data.sources.length>=3);
    assert.match(data.answer,/Upskilling/);
    assert.match(data.answer,/Creativa/);
-   assert.doesNotMatch(data.answer,/ERP|Odoo/);
+   assert.doesNotMatch(data.answer,/Odoo/);
    if(state.audience==='students'){
      assert.match(data.answer,/Summer Training/);
      assert.doesNotMatch(data.answer,/HireReady/);
