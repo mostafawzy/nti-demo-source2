@@ -98,7 +98,7 @@ test('Generative AI resolves to the published AI catalog subject instead of one 
   const b=await (await call('Generative AI')).json();
   assert.equal(b.trackList.groups.length,5);
   assert.equal(b.trackList.groups.flatMap(g=>g.tracks).length,15);
-  assert.ok(b.sources.every(s=>/#track-\\d+$/.test(s.url)));
+  assert.ok(b.sources.every(s=>/#track-\d+$/.test(s.url)));
   assert.ok(b.answer.includes('Agentic AI Developer'));
   assert.ok(b.answer.includes('Natural Language Processing'));
 });
