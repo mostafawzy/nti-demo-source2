@@ -478,7 +478,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           const recovered=await r.retrieve(q,{top_k:12,parallel:true,auto_filters:false,mode:'hybrid'});
           const semanticServices=(recovered.hits??[]).filter(hit=>isServiceEvidence(hit)&&official(hit.url));
           serviceMatches=relatedServiceHits([...semanticServices,...(r.payloads??[])],q,q);
-          if(!serviceMatches.length)serviceMatches=semanticServices.slice(0,5);
           trace.clarificationRetrieval={candidates:(recovered.hits??[]).length,officialServices:semanticServices.length};
         }catch(error){
           trace.clarificationRetrieval={outcome:'failed',code:typeof error?.code==='string'?error.code:'retrieval_failed'};
