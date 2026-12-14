@@ -85,15 +85,18 @@ export function isMainTeamRag(request, env) {
 export function usesTeamRag(request, env) {
   const hostname = new URL(request.url).hostname;
   if (hostname === mainHost(env)) return isMainTeamRag(request, env);
-  return hostname === (env.TEAM_RAG_HOST || PREVIEW_HOST);
+  const projectPreview=/^(?:[a-z0-9-]+\\.)*nti-demo-source2\\.pages\\.dev$/.test(hostname);
+  return projectPreview || hostname === (env.TEAM_RAG_HOST || PREVIEW_HOST);
 }
 
 export async function askTeamRag(request, env, routes, fetcher = fetch) {
   if (!usesTeamRag(request,env)) return json({error:'Not found.'},404);
   if (env.TEAM_RAG_MODE !== 'cloud-native' && (!env.TEAM_RAG_ACCESS_ISSUER || !env.TEAM_RAG_ACCESS_AUD))
     return json({error:'Team RAG preview is not configured.'},503);
+  const requestHost=new URL(request.url).hostname;
+  const projectPreview=/^(?:[a-z0-9-]+\\.)*nti-demo-source2\\.pages\\.dev$/.test(requestHost);
   const openDemo = env.TEAM_RAG_MODE === 'cloud-native' &&
-    (new URL(request.url).hostname === PREVIEW_HOST || isMainTeamRag(request,env));
+    (requestHost === PREVIEW_HOST || projectPreview || isMainTeamRag(request,env));
   if (!openDemo && !await authorized(request,env,fetcher))
     return json({error:'Private preview. Sign in first.'},403);
   if (request.method!=='POST') return json({error:'Send questions using POST.'},405);
