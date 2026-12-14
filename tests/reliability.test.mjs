@@ -1313,6 +1313,26 @@ test('a subject, funding and audience constrain the same catalog search across t
 });
 
 
+test('nearest-location flow persists the requested area and only lists all locations on request',async()=>{
+ const first=await ask({question:'فين أقرب فرع للمعهد ليا؟'});
+ assert.equal(first.data.state.pending_state.action,'nearest_location');
+ assert.match(first.data.answer,/إنت موجود فين/u);
+ const qena=await ask({question:'قنا',state:first.data.state});
+ assert.equal(qena.data.completeness.returned,1);
+ assert.match(qena.data.answer,/NTI Qena/u);
+ assert.equal(qena.data.state.pending_state.action,null);
+
+ const unknown=await ask({question:'فين أقرب فرع ليا؟'});
+ const noMatch=await ask({question:'العريش',state:unknown.data.state});
+ assert.equal(noMatch.data.disposition,'not_found');
+ assert.equal(noMatch.data.completeness.returned,0);
+ assert.equal(noMatch.data.state.pending_state.action,'location_directory_more');
+ assert.match(noMatch.data.answer,/تحب أعرض لك باقي/u);
+ const all=await ask({question:'أيوه',state:noMatch.data.state});
+ assert.equal(all.data.completeness.returned,17);
+ assert.equal(all.data.state.pending_state.action,null);
+});
+
 test('structured location lookup bypasses truncated retrieval and graduate faculty discovery uses published programme rules',async()=>{
  const location=await ask({question:'مقر المعهد في العاصمة الجديدة'},{
    rr:{payloads:[],retrieve:async()=>{throw Error('structured location lookup must not retrieve chunks');}}
