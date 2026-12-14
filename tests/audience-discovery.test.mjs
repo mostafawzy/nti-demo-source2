@@ -85,7 +85,7 @@ test('semantic planner interprets multilingual and informal training discovery a
   const system=messages[0].content;
   assert.match(system,/Arabic, Egyptian Arabic, English, Arabizi, transliteration, or mixed language/i);
   assert.match(system,/choose search_catalog and preserve the domain as the search topic/i);
-  assert.match(system,/use list_programs only when the user asks for the programme directory without a subject/i);
+  assert.match(system,/When the user asks generally for NTI tracks, available tracks, track count/i);
   assert.match(system,/does not ask for labs, facilities, services/i);
 });
 
