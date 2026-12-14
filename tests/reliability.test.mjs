@@ -1729,6 +1729,14 @@ test('a new technical request clears stale nearest-location memory before planni
  assert.equal(data.disposition,'out_of_scope');
 });
 
+test('PCB facility-location questions do not become a false branch-directory miss',async()=>{
+ const empty={payloads:[],retrieve:async()=>result([])};
+ const {data,trace}=await ask({question:'فين معمل PCB؟'},{plans:plan('find_location'),rr:empty});
+ assert.equal(trace.actions[0].tool,'find_location');
+ assert.equal(data.disposition,'insufficient_evidence');
+ assert.doesNotMatch(data.answer,/مش لاقي.*المنطقة/u);
+});
+
 test('empty retrieval cannot produce an NTI-supported answer',async()=>{
  const empty={payloads:[],retrieve:async()=>result([])};
  const {data,trace}=await ask({question:'PCB circuit'},{plans:plan('search_knowledge'),rr:empty});
