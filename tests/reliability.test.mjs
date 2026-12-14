@@ -1382,7 +1382,7 @@ test('flat provider filters resolve funded audience discovery without generated 
    const res=await reliabilityAsk(request({question}),{AI},{},{log:()=>{}});
    const data=await res.json();
    assert.equal(res.headers.get('x-nti-model-calls'),'1,0,0');
-   assert.equal(data.state.audience,audience);
+   assert.equal(data.state.audience,audience,JSON.stringify({trace,dataState:data.state}));
    assert.ok(data.sources.length>0);
    assert.equal(data.sources.some(source=>source.url.includes('HireReady.html')),audience==='graduates');
    assert.equal(data.sources.some(source=>source.url.includes('summertraining')),audience==='students');
