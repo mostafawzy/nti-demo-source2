@@ -57,7 +57,7 @@ const safeMessage=s=>redact(s).slice(0,500);
 const sameAsInput=(reply,input)=>{
   const normalize=value=>String(value??'').normalize('NFKC').toLowerCase()
     .replace(/[\u064b-\u065f\u0670]/gu,'').replace(/[أإآ]/gu,'ا').replace(/ى/gu,'ي')
-    .replace(/[^\\p{L}\\p{N}]+/gu,'').trim();
+    .replace(/[^\p{L}\p{N}]+/gu,'').trim();
   const a=normalize(reply),b=normalize(input);
   return !!a&&!!b&&a===b;
 };
