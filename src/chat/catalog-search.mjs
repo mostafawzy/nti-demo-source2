@@ -62,7 +62,7 @@ function queryTerms(text){
   clean=clean.replace(/\bartificial intelligence\b|(?:ال)?ذكاء (?:ال)?اصطناعي|ايه اي/gu,' ai ')
     .replace(/الامن السيبراني|امن سيبراني|امن الشبكات|سيكيوريتي|سيكورتي|سيكيورتي|\bcyber security\b/gu,' security ')
     .replace(/(?:ال)?شبكات|نتورك|نت ورك|\b(?:networks?|networking)\b/gu,' network ')
-    .replace(/\bcybersecurity\b/gu,' security ');
+    ;
   return tokens(clean);
 }
 
@@ -117,7 +117,7 @@ export function catalogSubjectReply(question,resolve,{subject,programId,discover
     if(ids.size&&!ids.has(id))continue;
     const hits=new Map();
     for(const cat of Object.values(p.categories)){
-      const categoryTerms=queryTerms(norm(cat.title??''));
+      const categoryTerms=new Set([...queryTerms(norm(cat.title??'')),...concepts(norm(cat.title??''))]);
       // A match at category level includes the whole published category.
       // Track-title matching remains available for fields spread across
       // multiple categories, such as AI-related tracks in HireReady.
