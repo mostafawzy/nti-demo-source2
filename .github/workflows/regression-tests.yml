@@ -3,9 +3,12 @@ on:
   push:
     branches:
       - fix/live-rag-topic-routing
+      - new-architecture
+      - feat/agentic-rag-pipeline
   pull_request:
     branches:
       - fix/live-rag-topic-routing
+      - new-architecture
   workflow_dispatch:
 permissions:
   contents: read

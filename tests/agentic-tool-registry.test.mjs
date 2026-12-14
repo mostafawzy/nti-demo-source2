@@ -69,14 +69,21 @@ test('catalog, eligibility, registration and portal tools adapt to existing sema
   assert.equal(portal.type,'portal_links');
 });
 
-test('location tool uses the verified location directory and preserves source/completeness',async()=>{
-  const tools=registry();
+test('location tool combines the verified directory with original-query knowledge retrieval',async()=>{
+  const retrievedQueries=[];
+  const tools=registry({retrieve:async query=>{
+    retrievedQueries.push(query);
+    return [{id:'location-chunk-1',title:'Creativa source',text:'Additional published hub details',source:{url:resolve('/contact_us.html')}}];
+  }});
   const result=await tools.execute('search_locations',{query:'How many Creativa hubs are listed?'});
   assert.equal(result.type,'locations');
   assert.match(result.answer,/Creativa hubs/i);
   assert.equal(result.sources.length,1);
   assert.equal(result.completeness.complete,false);
   assert.ok(result.data_version);
+  assert.ok(retrievedQueries.includes('How many Creativa hubs are listed?'));
+  assert.ok(result.evidence.some(item=>item.id==='location-chunk-1'));
+  assert.ok(result.evidence.some(item=>item.evidenceType==='structured_location_directory'));
 });
 
 test('each registry owns its own request state',async()=>{

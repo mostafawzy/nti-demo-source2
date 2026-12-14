@@ -122,16 +122,23 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
     validate(name,args);
     if(name==='search_locations'){
       const ar=/[\p{Script=Arabic}]/u.test(args.query);
-      const result=locationReply(args.query,ar,resolve,args.context??'');
-      return result?{
+      const [result,retrieved]=await Promise.all([
+        Promise.resolve(locationReply(args.query,ar,resolve,args.context??'')),
+        retrieveWithRecallFloor(args.query,null)
+      ]);
+      const directoryEvidence=(result?.sources??[]).map(source=>({
+        title:source.title,text:result.answer,source:{url:source.url},evidenceType:'structured_location_directory'
+      }));
+      return {
         type:'locations',
-        answer:result.answer,
-        evidence:(result.sources??[]).map(source=>({title:source.title,text:result.answer,source:{url:source.url}})),
-        sources:result.sources??[],
-        disposition:result.disposition??'supported',
-        completeness:result.completeness??null,
-        data_version:result.data_version??null
-      }:{type:'locations',answer:null,evidence:[],disposition:'not_found'};
+        answer:result?.answer??null,
+        evidence:[...directoryEvidence,...retrieved],
+        retrieved,
+        sources:result?.sources??[],
+        disposition:result?.disposition??'not_found',
+        completeness:result?.completeness??null,
+        data_version:result?.data_version??null
+      };
     }
     const semanticName=aliases[name]??name;
     let semanticArgs=args;
