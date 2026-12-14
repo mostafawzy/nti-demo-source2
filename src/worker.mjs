@@ -13,7 +13,8 @@ export default {
     const mainHost=String(env.NTI_TEAM_RAG_MAIN_HOST||HOST).trim().toLowerCase();
     const allowedHosts=new Set(String(env.NTI_ALLOWED_HOSTS||[mainHost,'www.nti.sci.eg'].join(','))
       .split(',').map(host=>host.trim().toLowerCase()).filter(Boolean));
-    if (pathname === '/api/ask' && !allowedHosts.has(hostname)) return new Response('Not found', {status:404});
+    const isProjectPagesPreview=/^(?:[a-z0-9-]+\\.)*nti-demo-source2\\.pages\\.dev$/.test(hostname);
+    if (pathname === '/api/ask' && !allowedHosts.has(hostname) && !isProjectPagesPreview) return new Response('Not found', {status:404});
     if (pathname === '/api/feedback') return submitFeedback(request,env);
     if (pathname === '/api/admin/traces') return listAdminRecords(request,env,'traces');
     if (pathname === '/api/admin/feedback') return listAdminRecords(request,env,'feedback');
