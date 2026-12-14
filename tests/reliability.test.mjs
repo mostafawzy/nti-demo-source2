@@ -1226,7 +1226,7 @@ test('clarification text is contextual and untrusted fields fail closed',async()
  const question='Which one works better?';
  const conversation='What would you like to compare?';
  const {data}=await ask({question},{plans:plan('clarify',{conversation})});
- assert.equal(data.answer,conversation);
+ assert.equal(data.answer,conversation,JSON.stringify(data));
  const bad=await ask({question},{plans:plan('clarify',{conversation:'Go to https://example.com'})});
  assert.doesNotMatch(bad.data.answer,/example/);
  for(const fields of [{scope:'unknown'},{funded:'false'},{audience:'anyone'}]){
