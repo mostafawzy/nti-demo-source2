@@ -5,10 +5,6 @@ import {TOOL_SCHEMAS} from '../semantic/tool-contract.mjs';
 const text = {type:'string',minLength:1,maxLength:180};
 const id = {type:'string',minLength:1,maxLength:140};
 const ids = {type:'array',minItems:1,maxItems:8,items:id};
-const object = (properties,required=[]) => ({
-  type:'function',
-  function:{name:'',description:'',parameters:{type:'object',properties,required,additionalProperties:false}}
-});
 const custom = [
   ['search_knowledge','Retrieve broad official NTI knowledge for a substantive question.',{query:text},['query']],
   ['search_website','Find official NTI website pages and source passages relevant to the query.',{query:text},['query']],
@@ -25,8 +21,6 @@ const custom = [
   type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}
 }));
 
-const semanticNames = new Set(TOOL_SCHEMAS.map(x=>x.function.name));
-const customNames = new Set(custom.map(x=>x.function.name));
 const aliases = Object.freeze({
   search_knowledge:'knowledge_retrieval',
   search_website:'knowledge_retrieval',
@@ -64,9 +58,10 @@ const schemas = new Map([
 ]);
 const publicTools = Object.freeze([
   ...TOOL_SCHEMAS.filter(x=>!['knowledge_retrieval','catalog_search','track_details','eligibility',
-    'registration_status','portal_links','catalog_browse'].includes(x.function.name)),
+    'registration_status','portal_links','catalog_browse','general_help','reuse_context'].includes(x.function.name)),
   ...custom
 ]);
+const allowedNames = new Set(publicTools.map(x=>x.function.name));
 
 /**
  * Create one registry per request. The semantic executor and all adapters share
@@ -84,7 +79,7 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={}}
 
   function validate(name,args){
     const schema=schemas.get(name);
-    if(!schema||(!semanticNames.has(name)&&!customNames.has(name)))throw fail('UNKNOWN_TOOL','Tool is not allow-listed.');
+    if(!schema||!allowedNames.has(name))throw fail('UNKNOWN_TOOL','Tool is not allow-listed.');
     if(!validValue(schema,args))throw fail('INVALID_TOOL_ARGUMENTS','Tool arguments do not match the registered schema.');
     return true;
   }
@@ -126,7 +121,7 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={}}
 
   return Object.freeze({
     tools:publicTools,
-    has:name=>schemas.has(name),
+    has:name=>allowedNames.has(name),
     validate,
     execute
   });
