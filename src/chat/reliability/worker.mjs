@@ -450,14 +450,12 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       // official corpus already contains evidence matching the user's terms.
       // Recover through the same service retrieval/generation path used by an
       // explicit service request; this is evidence-driven, not phrase-driven.
-      // A technical query can be answered from general knowledge and documented
-      // NTI service chunks at the same time. The corpus match, not a keyword rule,
-      // determines whether the service action is added. A topic match alone must
-      // never turn the request into a training-catalog search.
+      // A technical query can use general knowledge, NTI training and documented
+      // services together. Add service retrieval only when the official corpus
+      // contains a relevant match; never replace a planner-selected catalog action.
       const technicalEvidenceTurn=!route.catalog&&!route.browse&&!knownPrograms.length&&!namedTracks.length&&!route.applicationIntent&&!route.status;
       if(technicalEvidenceTurn&&serviceMatches.length&&plan?.actions?.some(action=>['search_knowledge','search_catalog','clarify'].includes(action.tool))){
         const actions=plan.actions.filter(action=>action.tool!=='clarify');
-        for(const action of actions)if(action.tool==='search_catalog')action.tool='search_knowledge';
         if(!actions.some(action=>action.tool==='find_official_service'))actions.push({tool:'find_official_service',ids:[],query:q,topic:'',entityKind:'services',followUp:false});
         if(!actions.some(action=>action.tool==='search_knowledge'))actions.unshift({tool:'search_knowledge',ids:[],query:q,followUp:false});
         plan={...plan,actions:actions.slice(0,3)};
