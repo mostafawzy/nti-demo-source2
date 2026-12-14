@@ -1,0 +1,70 @@
+# Agentic RAG Implementation Phases
+
+Branch: `feat/agentic-rag-pipeline`
+
+## Phase 0 — Baseline and reproducibility
+- [ ] Pin baseline commit and deployment build.
+- [ ] Make the 30-case Instinct suite reproducible against the same build and request payloads.
+- [ ] Restore Preview trace read access (token + KV permissions) and verify writes and reads independently.
+- [ ] Capture planner input/output, tool decisions, original and rewritten retrieval queries, candidates, selected evidence, generation response, validation reason, and final disposition.
+- [ ] Separate provider errors, malformed model output, schema failures, evidence-ID failures, unsupported claims, and deadline failures.
+
+Exit gate: every regression case can be mapped to the exact failing stage, or explicitly classified as missing corpus/source data.
+
+## Phase 1 — Agent runtime and tool contracts
+- [ ] Add bounded, iterative tool-use loop with strict tool allow-list and JSON-schema validation.
+- [ ] Support multiple independent calls per iteration and additional calls after observing results.
+- [ ] Add request-local observation/evidence state, deduplication, loop detection, deadline and call budgets.
+- [ ] Preserve current semantic tool implementations behind adapters.
+- [ ] Unit-test repeated retrieval, parallel calls, invalid tools/arguments, duplicate calls, max-step exhaustion, timeout, and tool failure isolation.
+
+Exit gate: deterministic tests prove the model can retrieve, inspect observations, and retrieve again without route lock-in.
+
+## Phase 2 — Unified retrieval and domain tools
+- [ ] Make original-query hybrid retrieval available for every substantive NTI question.
+- [ ] Add broad retrieval as the recall floor; scoped retrieval is additive.
+- [ ] Add explicit program, location, policy, procedure, and official-page tool contracts.
+- [ ] Normalize structured tool outputs and retrieved chunks into a common evidence format.
+- [ ] Preserve cross-program policies and unscoped portal procedures during entity-specific requests.
+
+Exit gate: tool contract tests and retrieval tests prove no planner rewrite or entity filter can suppress original-query recall.
+
+## Phase 3 — Evidence coverage and reconciliation
+- [ ] Build requested-fact decomposition and evidence coverage matrix for compound questions.
+- [ ] Re-query missing fact slots within budget.
+- [ ] Detect contradictory values and preserve both source statements.
+- [ ] Distinguish absent corpus evidence from retrieval misses and tool/provider failures.
+- [ ] Add partial-answer policy with explicit missing fields.
+
+Exit gate: compound golden cases show per-fact coverage; source conflicts are disclosed rather than silently resolved.
+
+## Phase 4 — Grounded generation
+- [ ] Generate only from normalized evidence and verified structured facts.
+- [ ] Require claim-to-evidence attribution and exact quote validation.
+- [ ] Validate numbers, dates, minimum/maximum wording, eligibility, registration freshness, language, and links.
+- [ ] Preserve valid claims if another independent claim is invalid, while clearly disclosing omissions.
+- [ ] Add unsupported and clarification behavior only after retrieval opportunities are exhausted.
+
+Exit gate: zero fabricated factual claims in adversarial and golden tests; supported partial answers remain useful.
+
+## Phase 5 — Performance and multi-user readiness
+- [ ] Parallelize independent tools and retrieval branches.
+- [ ] Cache immutable catalog and corpus indexes; isolate user state.
+- [ ] Add per-stage deadlines, cancellation, bounded concurrency, and backpressure.
+- [ ] Benchmark p50/p95 latency, tokens, retrieval calls, and tool calls under concurrent load.
+- [ ] Compare quality/latency against the current baseline.
+
+Exit gate: quality improves without violating agreed latency and concurrency budgets.
+
+## Phase 6 — Preview integration and release
+- [ ] Integrate behind a preview-only feature flag and separate pipeline version.
+- [ ] Replay the existing golden suite plus new Arabic, Egyptian Arabic, English, code-switching, multi-intent, and follow-up cases.
+- [ ] Run Cloudflare Preview smoke tests and verify deployed commit/build identity.
+- [ ] Document rollback to the current pipeline.
+- [ ] Production promotion requires explicit approval.
+
+## Working rules
+- No question-specific hardcoding as a substitute for shared architecture.
+- No production/default-branch edits.
+- No deployment claim without checking the exact deployed commit.
+- Every phase ends with tests and an evidence-based report before proceeding to the next risky integration step.
