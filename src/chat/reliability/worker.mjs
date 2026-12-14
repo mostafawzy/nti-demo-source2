@@ -21,7 +21,7 @@ import {assembleResponse,trackIdsFromList} from './response-assembly.mjs';
 import {readJsonBody} from './http.mjs';
 import {persistTrace} from './trace-store.mjs';
 
-export const VERSION='reliability-performance-v3';
+export const VERSION='reliability-performance-v4-intent-first';
 export const HOST='fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 const UNKNOWN={ar:'المصادر المتاحة مش كفاية عشان أأكد الإجابة.',en:'The available NTI sources don’t verify that answer.'};
@@ -105,7 +105,7 @@ function exactFast(route,ar,resolve,state){
   }
   return null;
 }
-export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,log=record=>console.info(JSON.stringify(record)),model=callModel}={}){
+export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,log=record=>console.info(JSON.stringify(record)),model=callModel,ctx}={}){
   const url=new URL(request.url), started=performance.now(), id=crypto.randomUUID();
   const deadline=started+25000;
   const remainingMs=()=>Math.max(0,deadline-performance.now());
@@ -931,7 +931,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           const interactionEligible=tool==='search_knowledge'&&!failed&&!hits.length&&!evidence.length&&
             !route.catalog&&!route.browse&&!route.compound&&!route.conceptIntent&&!knownPrograms.length&&!namedTracks.length&&!serviceMatches.length&&
             !explicitFacilityReference&&!isLocationQuestion(q)&&!route.applicationIntent&&!route.status&&!route.applicant&&
-            !/\\b(?:what|who|how|when|where|why|which|can|could|does|do|is|are|tell me)\\b|[؟?]|^(?:ايه|ما|ماذا|كيف|فين|ازاي|ليه|هل|ماهي|ما هو|ما هي)\\b/iu.test(q);
+            !/\\b(?:what|who|how|when|where|why|which|can|could|does|do|is|are|tell me)\\b|[؟?]|^(?:ايه|ما|ماذا|كيف|فين|ازاي|ليه|هل|ماهي|ما هو|ما هي|طريقة|طريقه)\\b/iu.test(q);
           const interaction=interactionEligible?await resolveInteraction(q,lang):null;
           if(interaction){
             reply=interactionResponse(interaction);
@@ -998,7 +998,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       request_id:id,diagnostic:{stage:path,lastAction:trace.failure.lastAction,error:trace.failure.code??trace.failure.name,detail:trace.failure.message}},503);
   }finally{
     const completed={...trace,path,outcome:end,totalMs:Math.round(performance.now()-started)};
-    try{await persistTrace(env,completed);}catch{}
+    const persistence=persistTrace(env,completed).catch(()=>false);
+    if(ctx?.waitUntil)ctx.waitUntil(persistence);else await persistence;
     try{const {question:privateQuestion,answer:privateAnswer,sources:privateSources,modelInputs:privateModelInputs,...diagnostic}=completed;log(diagnostic);}catch{}
   }
 }
