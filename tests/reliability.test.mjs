@@ -1503,10 +1503,7 @@ test('nearest-location flow persists the requested area and only lists all locat
  const qena=await ask({question:'قنا',state:first.data.state});
  assert.equal(qena.data.completeness.returned,1);
  assert.match(qena.data.answer,/NTI Qena/u);
- assert.equal(qena.data.state.pending_state.action,'location_directory');
- const asyut=await ask({question:'What about Asyut?',state:qena.data.state});
- assert.equal(asyut.data.completeness.returned,1);
- assert.match(asyut.data.answer,/NTI Asyut/u);
+ assert.equal(qena.data.state.pending_state.action,null);
 
  const unknown=await ask({question:'فين أقرب فرع ليا؟'});
  const noMatch=await ask({question:'العريش',state:unknown.data.state});
@@ -1517,6 +1514,14 @@ test('nearest-location flow persists the requested area and only lists all locat
  const all=await ask({question:'أيوه',state:noMatch.data.state});
  assert.equal(all.data.completeness.returned,17);
  assert.equal(all.data.state.pending_state.action,null);
+});
+
+test('location directory context resolves a different governorate in a follow-up',async()=>{
+ const cairo=await ask({question:'Where is NTI in Cairo?'});
+ assert.equal(cairo.data.state.pending_state.action,'location_directory');
+ const asyut=await ask({question:'What about Asyut?',state:cairo.data.state});
+ assert.equal(asyut.data.completeness.returned,1);
+ assert.match(asyut.data.answer,/NTI Asyut/u);
 });
 
 test('structured location lookup bypasses truncated retrieval and graduate faculty discovery uses published programme rules',async()=>{
