@@ -30,7 +30,7 @@ export async function agenticAsk(request, env, routes, {
   const id = crypto.randomUUID();
   const trace = {
     id, createdAt: new Date().toISOString(), pipeline: AGENTIC_VERSION, model,
-    toolCalls: 0, toolNames: [], retrievals: [], evidenceCount: 0,
+    toolCalls: 0, toolNames: [], retrievals: [], evidenceCount: 0, actions: [], stages: {},
     agentStatus: 'not_started', generationStatus: 'not_started'
   };
   const json = (body, status = 200) => Response.json({ message_id: id, ...body }, {
@@ -127,13 +127,7 @@ export async function agenticAsk(request, env, routes, {
     const decide = createAgentDecider({ ai: env.AI, model });
     const result = await runAgenticResearch({
       request: question,
-      context: {
-        language: lang,
-        selection: state.selection,
-        browse: state.browse,
-        recentUserTurns: state.recent,
-        pending: state.pending ?? null
-      },
+      context: { ...state, language: lang },
       registry,
       decide,
       maxSteps: 4,
@@ -233,7 +227,7 @@ export async function agenticAsk(request, env, routes, {
       answer: result.answer ?? (ar ? 'ماقدرتش أجهز إجابة موثوقة.' : 'I couldn’t prepare a verified answer.'),
       sources: result.sources ?? [],
       refused: result.refused === true,
-      disposition: result.disposition ?? result.status,
+      disposition: result.disposition ?? (result.status === 'clarify' ? 'clarification_required' : result.status),
       selection: selectionIds.length === 1 ? selectionIds[0] : '',
       ...(choices.length ? { choices } : {}),
       ...(groups.length ? { trackList: { intro: result.answer, groups } } : {})
