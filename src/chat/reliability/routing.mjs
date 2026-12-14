@@ -69,6 +69,10 @@ export function analyzeQuestion(q){
   const named=tracks.filter(t=>!programs.length||programs.some(p=>p.id===t.program.id));
   const normalized=normalization(q);
   const catalogText=normalization(text);
+  const audience=/\b(?:graduates?|alumni|degree holders)\b|الخريجين|خريجين|الخريجات|خريجات/.test(normalized)?'graduates':
+    /\b(?:students?|undergraduates?)\b|الطلبه|الطلاب|الطالبات|طلبه|طلاب|طالبات/.test(normalized)?'students':null;
+  const audienceRemainder=normalized.replace(/\b(?:scholarships?|grants?|programs?|programmes?|courses?|training|opportunities?|students?|undergraduates?|graduates?|alumni|degree holders|for|the|of)\b|المنح|منح|منحه|منحة|برامج|برنامج|كورسات|كورس|تدريب|فرص|مسارات|المخصصه|مخصصه|للخريجين|الخريجين|خريجين|الخريجات|خريجات|للطلاب|للطلبه|الطلبه|الطلاب|الطالبات|طلبه|طلاب|طالبات|ل|لل/gu,' ').replace(/\s+/gu,' ').trim();
+  const audienceOnly=!!audience&&catalogGuard(normalized)&&!audienceRemainder;
   const remainder=withoutNames(catalogText,tracks);
   const browse=isCatalogBrowse(text);
   const status=statusGuard(remainder)&&!browse,applicant=applicantGuard(normalized);
@@ -76,7 +80,7 @@ export function analyzeQuestion(q){
   const compare=programs.length>1&&programs.length<=MAX_ACTIONS&&comparisonIntent(normalized)&&!status;
   const bareComparison=compare&&!tracks.length&&!applicant&&
     /^(?:compare(?:\s+and)*|vs|versus|(?:what is the )?difference between(?:\s+and)*|(?:ايه |ما )?الفرق بين(?:\s+و)*|قارن بين(?:\s+و)*)$/u.test(remainder);
-  return {q,normalized,browse,programs,tracks,named,remainder,status,applicant,applicationIntent,compare,bareComparison,
+  return {q,normalized,browse,programs,tracks,named,remainder,status,applicant,applicationIntent,compare,bareComparison,audience,audienceOnly,
     conceptIntent:conceptIntentGuard(normalized)&&!catalogGuard(normalized)&&!!catalogSubjectReply(q,()=>'',{registrationNote:false})?.trackList?.groups.length,
     trackStatus:!!tracks.length&&simpleTrackStatus(remainder),catalog:catalogGuard(normalized),compound:compound(q,remainder)};
 }
