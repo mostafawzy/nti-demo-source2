@@ -8,9 +8,9 @@ const identity=url=>url;
 test('Creativa center discovery returns the structured hub directory',()=>{
   assert.equal(isLocationQuestion('Creativa centers'),true);
   const result=locationReply('Creativa centers',false,identity);
-  assert.equal(result.completeness.expected,14);
+  assert.equal(result.completeness.expected,17);
   assert.equal(result.completeness.returned,14);
-  assert.equal(result.completeness.complete,true);
+  assert.equal(result.completeness.complete,false);
   assert.match(result.answer,/Creativa Digital Egypt Innovation Hubs \(14\)/);
   assert.doesNotMatch(result.answer,/NTI premises/);
 });
@@ -27,7 +27,7 @@ test('count queries respect a requested location category and locality',()=>{
   const hubs=locationReply('How many Creativa centers are listed?',false,identity);
   assert.match(hubs.answer,/14 Creativa hubs/);
   const asyut=locationReply('How many locations are listed in Asyut?',false,identity);
-  assert.match(asyut.answer,/1 published locations/);
+  assert.match(asyut.answer,/1 published location/);
   assert.equal(asyut.completeness.returned,1);
 });
 

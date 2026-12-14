@@ -181,7 +181,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const locationRequest=(isLocationQuestion(q)||locationAnswer)&&!continueDirectory;
     const directory=locationPending&&locationRequest?locationReply(q,ar,resolve):null;
     if(directory&&!explicitFacilityReference){
-      path='location_directory';resetHistory=true;active=[];pending=directory.disposition==='not_found'?'location_directory_more':directory.disposition==='supported'?'location_directory':null;nextTopic='';
+      path='location_directory';resetHistory=true;active=[];pending=directory.disposition==='not_found'?'location_directory_more':directory.disposition==='supported'&&state.pending!=='nearest_location'?'location_directory':null;nextTopic='';
       trace.localPlan='nearest_location_follow_up';
       trace.actions.push({tool:'match_location_from_follow_up',returned:directory.completeness?.returned??0});
       return finish(directory,lang,input,turn.greeted);

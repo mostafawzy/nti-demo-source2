@@ -222,7 +222,7 @@ export const isLocationFollowUp=question=>{
   if(!text)return false;
   if(locationAnswerNames.has(text))return true;
   // Match a known multi-word city or locality after conversational prepositions.
-  if([...locationAnswerNames].some(name=>name.length>=3&&(text===name||text.endsWith(' '+name))))return true;
+  if([...locationAnswerNames].some(name=>name.length>=3&&(text===name||text.endsWith(' '+name)||name.endsWith(' '+text))))return true;
   // A bare Arabic locality is a valid answer to "where are you?".
   return /^[\p{Script=Arabic}]{3,24}$/u.test(text);
 };
@@ -234,7 +234,7 @@ export const isLocationQuestion=question=>{
 
 const locationStopWords=new Set(['nti','institute','national','telecommunication','address','addresses','location','locations',
   'site','sites','branch','branches','campus','campuses','office','offices','headquarters','where','located','what','is','the','of','in','at',
-  'how','many','number','count','listed','total','about','center','centers','centre','centres','premises','main','طب','طيب','بالنسبه','بالنسبة',
+  'how','many','number','count','listed','total','about','are','center','centers','centre','centres','premises','main','طب','طيب','بالنسبه','بالنسبة',
   'عنوان','عناوين','موقع','مواقع','مكان','اماكن','مقر','مقرات','المقار','الرئيسيه','رئيسيه','مراكز','مركز','محافظه','محافظة','خارج','برا','outside','فروع','فرع','مكاتب','مكتب','المعهد','في','من','عن','كل','جميع','creativa','hub','hubs','digital','egypt','مصر','misr','innovation','كريتيفا','كرياتيفا','كرياتيڤا','ابداع','اين','يقع','adresses','adress','addreses']);
 export function locationReply(question,ar,resolve){
   const normalized=normalizeLocationText(question);
@@ -258,7 +258,7 @@ export function locationReply(question,ar,resolve){
   };
   const explicitAll=/\b(?:all|every|rest|remaining)\b|كل|جميع|كافه|كافة|كلها|كلهم|باقي|الباقي/u.test(normalized);
   const allRequested=explicitAll||countOnly&&!searchTerms.length||
-    !searchTerms.length&&(/\b(?:list|addresses|locations|branches|sites|hubs?|centers?|centres?)\b|عناوين|فروع|مواقع|مراكز|مقار/u.test(normalized));
+    !searchTerms.length&&(/\b(?:list|addresses|locations|branches|sites|hubs?|centers?|centres?)\b|عناوين|فروع|مواقع|مراكز|مقار|مقرات/u.test(normalized));
   let matched=searchTerms.length?categoryRows.filter(row=>{
     const haystack=normalizeLocationText([row.name,row.city,row.city_ar,...(row.aliases??[])].join(' '));
     return searchTerms.every(term=>haystack.includes(term));
@@ -285,14 +285,14 @@ export function locationReply(question,ar,resolve){
     const detail=creativaRequested
       ?(ar?'مراكز Creativa':'Creativa hubs')
       :premisesRequested?(ar?'مقار NTI الرئيسية':'NTI premises')
-      :(ar?'المواقع المنشورة':'published locations');
+      :(ar?'المواقع المنشورة':'published location'+(matched.length===1?'':'s'));
     const breakdown=!creativaRequested&&!premisesRequested
       ?(ar?' ('+premises.length+' مقار رئيسية و'+hubs.length+' مركز Creativa)':' ('+premises.length+' NTI premises and '+hubs.length+' Creativa hubs)')
       :'';
     return {
       answer:ar?'الدليل الرسمي يضم '+matched.length+' '+detail+breakdown+'.':'The official directory lists '+matched.length+' '+detail+breakdown+'.',
       sources:[sourceRow],refused:false,disposition:'supported',
-      completeness:{expected:matched.length,returned:matched.length,complete:true},
+      completeness:{expected:rows.length,returned:matched.length,complete:matched.length===rows.length},
       data_version:locationKnowledge.data_version
     };
   }
