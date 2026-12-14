@@ -8,7 +8,7 @@ import {confidenceLab} from './chat/baseline/confidence-lab.mjs';
 import {submitFeedback,listAdminRecords} from './chat/reliability/trace-store.mjs';
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const {pathname,hostname} = new URL(request.url);
     const mainHost=String(env.NTI_TEAM_RAG_MAIN_HOST||HOST).trim().toLowerCase();
     const allowedHosts=new Set(String(env.NTI_ALLOWED_HOSTS||[mainHost,'www.nti.sci.eg'].join(','))
@@ -28,7 +28,7 @@ export default {
     if (pathname === '/nti-favicon.png') {
       return env.ASSETS.fetch(request);
     }
-    if (pathname === '/api/ask') return reliabilityAsk(request, env, routes);
+    if (pathname === '/api/ask') return reliabilityAsk(request, env, routes, {ctx});
     const response = await site.fetch(request, env);
     if (request.method !== 'GET' || !response.ok || !response.headers.get('content-type')?.includes('text/html')) {
       return response;
