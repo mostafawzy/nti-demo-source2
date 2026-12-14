@@ -22,7 +22,7 @@ export function exactServiceReply(question,resolve){
 export function serviceTopicReply(question,resolve){
   const text=norm(question);
   const tokens=text.split(/\s+/u);
-  const explicitPCBRequest=/\bpcb circuits?\b|(?:عمل|اعمل|عايز اعمل|محتاج اعمل)\\s+دائره\\s+pcb|(?:تصميم|اصمم)\\s+دائره\\s+pcb/u.test(text);
+  const explicitPCBRequest=/\bpcb circuits?\b|(?:عمل|اعمل|عايز اعمل|محتاج اعمل)\s+دائره\s+pcb|(?:تصميم|اصمم)\s+دائره\s+pcb/u.test(text);
   const pcb=services.find(service=>service.aliases.some(alias=>{
     const key=norm(alias);
     return key&&(' '+text+' ').includes(' '+key+' ');
