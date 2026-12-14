@@ -188,3 +188,20 @@ test('a greeting clears stored routing context and choice labels are not user me
  assert.deepEqual(w.requests[3].recentUserTurns,[]);
  assert.equal(w.requests[3].selection,'');
 });
+
+test('programme Markdown links render as safe inline anchors without duplicate source links',async()=>{
+ const official='https://www.nti.sci.eg/dey/HireReady.html';
+ const a=harness([Response.json({
+   answer:'- [HireReady]('+official+') — الخريجين خلال آخر 5 سنوات\n- [External](https://example.com/path) — not trusted',
+   sources:[{title:'HireReady',url:official},{title:'External',url:'https://example.com/path'}]
+ })]);
+ await a.ask('البرامج الخاصة بالخريجين');
+ const reply=a.lastReply();
+ const lists=reply.children.filter(node=>node.tagName==='UL');
+ assert.equal(lists.length,1);
+ const anchors=lists[0].children.flatMap(item=>item.children.filter(node=>node.tagName==='A'));
+ assert.equal(anchors.length,1);
+ assert.equal(anchors[0].href,official);
+ assert.equal(anchors[0].textContent,'HireReady');
+ assert.equal(reply.children.filter(node=>node.className==='nti-chat-source-links').length,0);
+});
