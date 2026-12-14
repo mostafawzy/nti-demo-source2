@@ -47,7 +47,7 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
       plan=discoveryPlan(raw,q)??validateUnderstanding(raw,q,state,route);
       if(!plan)trace.understandingFailure=raw?'invalid_plan':trace.format.at(-1)?.status??'empty';
     }catch(error){trace.understandingFailure=error.truncated?'output_truncated':'provider_error';}
-    if(!plan){
+    if(!plan&&!structuredIntent){
       const tool=route.catalog?'search_catalog':'search_knowledge';
       plan={topicChange:true,actions:[{tool,ids:[],query:q,topic:route.catalog?q:'',followUp:false}]};
       trace.localPlan='direct_'+tool;
