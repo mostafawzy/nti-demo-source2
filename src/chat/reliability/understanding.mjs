@@ -151,7 +151,7 @@ export function plannerMessages(input,state,route){
     'Use social for clear greetings, thanks, farewells, identity questions, and ordinary small talk. Keep the reply in conversation, not query. Do not classify a technical term or a request for NTI information as social. Use account_links for sign-in or account creation.',
     'Use only verified directory IDs for explicit entities. Leave ids empty for unnamed subjects. Do not guess programme ownership. For independent subquestions use separate actions; for one question about one subject prefer one well-targeted retrieval action.'
   ].join('\n')},{role:'user',content:JSON.stringify({question:redact(input),
-    history:state.turns,applicant:state.applicant,audience:state.audience,funded:state.funded,previousEntities:state.ids,previousPrograms:state.programIds,topic:state.topic,pending:state.pending,
+    history:state.turns,applicant:state.applicant,audience:state.audience,funded:state.funded,previousEntities:unique([...state.ids,...state.choices]),previousPrograms:state.programIds,topic:state.topic,pending:state.pending,
     programs:programList.map(p=>[p.key,p.id,label(p)]),candidateTracks:options,
     routingHints:route?{programs:(route.programs??[]).map(p=>p.id),tracks:(route.tracks??[]).map(t=>t.id),catalog:!!route.catalog,audience:route.audience??null,audienceOnly:!!route.audienceOnly,applicant:!!route.applicant,status:!!route.status,trackStatus:!!route.trackStatus,applicationIntent:!!route.applicationIntent,compound:!!route.compound,conceptIntent:!!route.conceptIntent}:null})}];
 }
@@ -191,7 +191,8 @@ export function validateUnderstanding(raw,input,state,route){
     const followUp=a.followUp===true&&!raw.topicChange;
     const inferred=a.ids.map(entity);
     // An entity guessed from an unverified phrase may suggest retrieval but not a hard scope.
-    const ids=unique(inferred.filter(e=>proven.has(e.id)||followUp&&a.scope!=='all'&&state.ids.includes(e.id)).map(e=>e.id));
+    const contextualIds=new Set([...state.ids,...state.choices]);
+    const ids=unique(inferred.filter(e=>proven.has(e.id)||followUp&&a.scope!=='all'&&contextualIds.has(e.id)).map(e=>e.id));
     const permittedQuery=bounded(a.query,220);
     const rewritten=permittedQuery&&mustKeep.every(code=>codes(permittedQuery).includes(code))?permittedQuery:redact(input);
     // The planner contract historically put some social replies in `query`.

@@ -10,13 +10,28 @@ const normalization=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[\
 export const exactPrograms=q=>catalogProgramIds(q).map(entity).filter(isProgram);
 export const exactTracks=literalTracks;
 export function ordinalIndex(question){
-  let q=normalization(question).replace(/^(?:the|رقم|اختيار|الاختيار)\s+/u,'')
-    .replace(/\s+(?:one|option|choice|track|واحد|واحده|مسار|تراك)$/u,'').trim();
-  const numeric=q.match(/^(\d+)(?:st|nd|rd|th)?$/u);
-  if(numeric){const n=Number(numeric[1]);return Number.isInteger(n)&&n>0&&n<=40?n-1:-1;}
-  const words={first:1,second:2,third:3,fourth:4,fifth:5,اول:1,اولي:1,تاني:2,تانيه:2,ثاني:2,ثانيه:2,تالت:3,تالته:3,ثالث:3,ثالثه:3,رابع:4,رابعه:4,خامس:5,خامسه:5};
-  const word=q.replace(/^ال/u,'');
-  return Object.hasOwn(words,word)?words[word]-1:-1;
+  const q=normalization(question);
+  const noun='(?:one|option|choice|track|program|programme|course|واحد|واحده|اختيار|مسار|تراك|برنامج|كورس)';
+  const boundedNumber=q.match(new RegExp('(?:^|\\\\s)(\\\\d+)(?:st|nd|rd|th)?\\\\s+'+noun+'(?=$|\\\\s)'));
+  const labeledNumber=q.match(/(?:^|\s)(?:option|choice|track|program|programme|number|اختيار|رقم)\s+(\d+)(?=$|\s)/u);
+  const numeric=boundedNumber??labeledNumber;
+  if(numeric){
+    const n=Number(numeric[1]);
+    return Number.isInteger(n)&&n>0&&n<=40?n-1:-1;
+  }
+  const words={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10,
+    اول:1,الاول:1,اولي:1,الاولى:1,تاني:2,تانيه:2,الثاني:2,ثاني:2,ثانيه:2,تالت:3,تالته:3,الثالث:3,ثالث:3,ثالثه:3,
+    رابع:4,رابعه:4,الرابع:4,خامس:5,خامسه:5,الخامس:5,سادس:6,سادسه:6,السادس:6};
+  const wordPattern=new RegExp('(?:^|\\\\s)(?:the\\\\s+)?('+Object.keys(words).join('|')+')\\\\s+'+noun+'(?=$|\\\\s)');
+  const wordMatch=q.match(wordPattern);
+  if(wordMatch)return words[wordMatch[1]]-1;
+  const arabicTrailing=q.match(/(?:البرنامج|برنامج|المسار|مسار|التراك|تراك|الاختيار|اختيار)\s+(?:ال)?(اول|تاني|ثاني|تالت|ثالث|رابع|خامس|سادس)(?=$|\s)/u);
+  if(arabicTrailing){
+    const key=arabicTrailing[1];
+    const value={اول:1,تاني:2,ثاني:2,تالت:3,ثالث:3,رابع:4,خامس:5,سادس:6}[key];
+    return value-1;
+  }
+  return -1;
 }
 export const personalApplicationStatus=q=>/\b(?:my|personal)\s+(?:application|registration|enrollment)\s+(?:status|progress)\b|\b(?:status of|track|check)\s+my\s+(?:application|registration|enrollment)\b|\bhas my application been (?:accepted|approved)\b|\bdid i get accepted\b|حاله طلبي|حاله تقديمي|حاله التقديم بتاعي|حاله الطلب بتاعي|حاله التسجيل بتاعي/u.test(normalization(q));
 const withoutNames=(catalogText,tracks)=>{
