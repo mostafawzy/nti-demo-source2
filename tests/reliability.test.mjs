@@ -138,6 +138,19 @@ test('model trace redaction masks email addresses and phone-like numbers',async(
  assert.doesNotMatch(trace.modelInputs[0].messages[0].content,/person@example\.com|01012345678/);
 });
 
+
+test('generation trace records bounded claim diagnostics with contact redaction',async()=>{
+ const trace={model:'test-model',calls:{generation:0},stages:{},format:[],usage:[]};
+ const payload={claims:[{source:'S1',text:'Call 01012345678 or write person@example.com',quote:'Published contact details'}]};
+ const run=modelRunner({AI:{}},async()=>({payload,format:{}}),trace);
+ await run('generation',[{role:'user',content:'test'}],32);
+ assert.equal(trace.generationOutputs[0].claimCount,1);
+ assert.equal(trace.generationOutputs[0].claims[0].source,'S1');
+ assert.match(trace.generationOutputs[0].claims[0].text,/\\[number\\]/);
+ assert.match(trace.generationOutputs[0].claims[0].text,/\\[email\\]/);
+ assert.doesNotMatch(JSON.stringify(trace.generationOutputs),/01012345678|person@example\\.com/);
+});
+
 test('branch addresses are already present in the existing indexed corpus; no new chunks are needed',()=>{
  for(const question of ['عنوان فرع العاصمة','موقع العاصمة','عنوان العاصمة الإدارية','عنوان المعهد في قنا','Cairo University location'])
   assert.equal(isLocationQuestion(question),true,question);
