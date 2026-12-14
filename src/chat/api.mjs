@@ -130,7 +130,7 @@ export function socialReply(question) {
   const greeting = /^(?:hi|hello|hey|good morning|good evening|hey there|السلام عليكم|اهلا|مرحبا|هاي|صباح الخير|مساء الخير)$/u.test(text);
   const farewell = /^(?:باي(?: يا (?:عم|معلم|باشا))?|سلام(?: يا (?:عم|معلم|باشا))?|مع السلامه|مع السلامة|في امان الله|اشوفك لاحقا|الى اللقاء|الي اللقاء|bye(?: ya (?:man|mate))?|goodbye|good bye|see you|see you later|take care)$/u.test(text);
   const compact=text.replace(/\s+/gu,'');
-  const identity = /^(?:اسمك|اسمكايه|انت|مينانت|whoareyou|whatsyourname|whatisyourname)$/u.test(compact);
+  const identity = /^(?:اسمك|اسمكايه|انتمين|مينانت|whoareyou|whatsyourname|whatisyourname)$/u.test(compact);
   const thanks = /^(?:thanks|thank you|شكرا|متشكر|تسلم)$/u.test(text);
   const help = /^(?:can you help me|could you help me|can u help me|help me|i need help|ممكن تساعدني|ممكن تساعدنى|تقدر تساعدني|محتاج مساعده|عايز مساعده|عاوزه مساعده)$/u.test(text);
   const acknowledgement = /^(?:اها|اه|اه تمام|تمام|ماشي)$/u.test(text);
