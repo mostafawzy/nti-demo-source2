@@ -82,6 +82,7 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
     if(retrievalCache.has(key))return retrievalCache.get(key);
     const paths=[];
     if(original)paths.push({query:original,program:null});
+    if(!original&&program)paths.push({query,program:null});
     if(query!==original||program)paths.push({query,program:program??null});
     if(!paths.length)paths.push({query,program:program??null});
     const unique=[...new Map(paths.map(path=>[JSON.stringify([path.query,path.program?.id??null]),path])).values()];
