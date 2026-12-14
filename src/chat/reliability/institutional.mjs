@@ -16,7 +16,6 @@ const concise=q=>q.split(' ').length<=15&&!/\b(?:location|address|duration|prere
 export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,allowFunding=true,onlyFunding=false}={}){
   const q=norm(question),ids=programs.map(x=>x.id);
   const mentions=alias=>(' '+q+' ').includes(' '+norm(alias)+' ');
-  const mentions=alias=>(' '+q+' ').includes(' '+norm(alias)+' ');
   if(!onlyFunding&&cadence(q)&&ids.length===1&&!hadTrack&&concise(q)){
     const row=records.cadence.find(x=>x.id===ids[0]);
     if(row?.cadenceStatus==='not_documented')return {tool:'get_registration_status',reply:{answer:local(ar,
