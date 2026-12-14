@@ -144,6 +144,24 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     end=assembled.disposition;
     return json(assembled.body);
   };
+  const resolveInteraction=async question=>{
+    if(!env.AI?.run)return null;
+    try{
+      const drafted=await run('generation',conversationMessages(question,ar?'ar':'en','interaction'),budgets(question).generation([]));
+      const kind=['social','clarify','out_of_scope'].includes(drafted?.kind)?drafted.kind:'';
+      const answer=safeConversationText(drafted?.answer);
+      if(!kind||!answer||sameAsInput(answer,question))return null;
+      return {kind,answer};
+    }catch(error){
+      trace.interactionFallbackFailure=error.truncated?'output_truncated':'provider_error';
+      return null;
+    }
+  };
+  const interactionResponse=interaction=>({
+    answer:interaction.answer,sources:[],refused:false,
+    disposition:interaction.kind==='clarify'?'clarification_required':interaction.kind,
+    ...(interaction.kind==='clarify'?{}:{historyBoundary:true})
+  });
   try{
     if(request.method!=='POST')return json({error:'Send questions using POST.'},405);
     const origin=request.headers.get('origin');
@@ -244,10 +262,16 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const shortUnknown=!knownPrograms.length&&!namedTracks.length&&q.trim().split(/\s+/u).length===1;
     const shortUnresolvedTerm=shortUnknown&&!bareTechnical&&!trace.keyboardRecovered&&!route.catalog&&!route.status&&!route.trackStatus&&!route.applicant&&!route.applicationIntent&&!state.ids.length&&!state.choices.length&&!state.turns.length;
     if(shortUnresolvedTerm){
+      const interaction=await resolveInteraction(q);
+      if(interaction){
+        path='interaction_'+interaction.kind;active=[];pending=null;nextTopic='';
+        trace.actions.push({tool:interaction.kind,reason:'semantic_short_input_classification'});
+        return finish(interactionResponse(interaction),lang,input,turn.greeted);
+      }
       path='clarify_ambiguous_term';active=[];pending=null;nextTopic='';
       trace.actions.push({tool:'clarify',reason:'unresolved_single_term'});
       return finish({
-        answer:textFor(ar,'ممكن تكمل سؤالك وتوضح تقصد مسار تدريبي في NTI ولا معمل أو خدمة تابعة للمعهد؟','Could you complete your question and clarify whether you mean an NTI training track, or an institute lab or service?'),
+        answer:textFor(ar,'ممكن تكمل سؤالك وتوضح تقصد مسار تدريبي في NTI ولا معمل أو خدمة تابعة للمعهد؟','Could you complete the question and clarify whether you mean an NTI training track, or an institute lab or service?'),
         sources:[],choices:[],selection:'',refused:false,disposition:'clarification_required'
       },lang,input,turn.greeted);
     }
@@ -899,12 +923,19 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             disposition:reply&&!reply.refused?'field_not_documented_with_eligibility':'field_not_documented'};
         }
         if(!reply){
-          const isolatedUnresolvedTerm=tool==='search_knowledge'&&q.trim().split(/\s+/u).length===1&&
+          const isolatedUnresolvedTerm=tool==='search_knowledge'&&q.trim().split(/\\s+/u).length===1&&
             !route.catalog&&!knownPrograms.length&&!namedTracks.length&&!serviceMatches.length&&
             !hits.length&&!evidence.length;
-          const unresolvedCatalog=tool==='search_catalog'&&route.catalog&&q.trim().split(/\s+/u).length<=2&&
+          const unresolvedCatalog=tool==='search_catalog'&&route.catalog&&q.trim().split(/\\s+/u).length<=2&&
             !knownPrograms.length&&!namedTracks.length&&!serviceMatches.length&&!hits.length&&!evidence.length;
-          if(isolatedUnresolvedTerm||unresolvedCatalog){
+          const interactionEligible=tool==='search_knowledge'&&!failed&&!hits.length&&!evidence.length&&
+            !route.catalog&&!route.browse&&!knownPrograms.length&&!namedTracks.length&&!serviceMatches.length&&
+            !explicitFacilityReference&&!isLocationQuestion(q)&&!route.applicationIntent&&!route.status&&!route.applicant;
+          const interaction=interactionEligible?await resolveInteraction(q):null;
+          if(interaction){
+            reply=interactionResponse(interaction);
+            diag.interactionRecovery=interaction.kind;
+          }else if(isolatedUnresolvedTerm||unresolvedCatalog){
             reply=clarification(ar);
             diag.outcome='clarification_required';
           }else{
