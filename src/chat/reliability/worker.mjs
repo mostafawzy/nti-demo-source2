@@ -155,9 +155,10 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       pending:state.pending??null,resultOperation:state.result_set.operation,
       audience:state.audience??null,funded:state.funded};
     const prev=state.turns?.at(-1);
-    const bareTechnical=/^[A-Za-z][A-Za-z0-9+#.-]{1,20}$/u.test(input)&&
-      (/^[A-Z][A-Z\d+#.-]{1,16}$/u.test(input)||exactTracks(input).length||exactPrograms(input).length||
-        catalogSubjectReply(input,()=>'',{registrationNote:false})?.trackList);
+    const bareCandidate=/^[A-Za-z][A-Za-z0-9+#.-]{1,20}$/u.test(input);
+    const bareSubject=bareCandidate?catalogSubjectReply(input,()=>'',{registrationNote:false}):null;
+    const bareSubjectCount=bareSubject?.trackList?.groups?.reduce((count,group)=>count+group.tracks.length,0)??0;
+    const bareTechnical=bareCandidate&&(/^[A-Z][A-Z\d+#.-]{1,16}$/u.test(input)||exactTracks(input).length||exactPrograms(input).length||bareSubjectCount>=2);
     const selectionTurn=body.control==='application_steps'||body.control==='browse'||body.browseTracks===true;
     const previousArabic=/\p{Script=Arabic}/u.test(prev?.assistant||prev?.user||'');
     const inherited=previousArabic&&(selectionTurn||bareTechnical||exactTracks(input).some(t=>isTrackTitle(input,t)));
@@ -224,7 +225,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const {programs:knownPrograms,named:namedTracks}=route;
     const selectedTrackContext=[...state.ids,...state.choices].some(id=>isTrack(entity(id)));
     const localTrackFact=!!trackField(route.remainder||q)&&(namedTracks.length>0||selectedTrackContext);
-    const exactCatalog=route.catalog&&!route.audience&&!route.compound&&!route.applicant&&!route.status&&!availabilityGuard(q);
+    const availabilityQuestion=/\b(?:available|availability|open|closed)\b|متاحه?|متوفره?|مفتوحه?|مقفوله?|مغلقه?/u.test(q);
+    const exactCatalog=route.catalog&&!route.audience&&!route.compound&&!route.applicant&&!route.status&&!availabilityQuestion;
     const applicationRequest=route.applicationIntent&&!route.compound&&!route.status;
     const shortUnknown=!knownPrograms.length&&!namedTracks.length&&q.trim().split(/\s+/u).length===1;
     const shortUnresolvedTerm=shortUnknown&&!bareTechnical&&!trace.keyboardRecovered&&!route.catalog&&!route.status&&!route.trackStatus&&!route.applicant&&!route.applicationIntent&&!state.ids.length&&!state.choices.length&&!state.turns.length;
