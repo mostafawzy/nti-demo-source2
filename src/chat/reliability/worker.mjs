@@ -175,8 +175,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     if(!input)return json({error:'Enter a question.'},400);
     // Exact conversational intents are deterministic in every environment.
     // This prevents the planner from turning a clear farewell into a clarification.
+    const continueDirectory=state.pending==='location_directory_more'&&/\b(?:yes|show|list|all|sure|okay|ok)\b|اه|أه|أيوه|ايوه|نعم|وريني|اعرض|اعرضلي|هات|باقي|الباقي|كل/u.test(input);
     const social=socialReply(input);
-    if(social){path=social.kind==='farewell'?'farewell':'social';return finish({answer:social.answer,historyBoundary:true,endConversation:social.endConversation===true,sources:[],refused:false,disposition:'social'},lang,input);}
+    if(social&&!continueDirectory){path=social.kind==='farewell'?'farewell':'social';return finish({answer:social.answer,historyBoundary:true,endConversation:social.endConversation===true,sources:[],refused:false,disposition:'social'},lang,input);}
     const turn=splitGreeting(input);
     let q=safeMessage(turn.question);
     // Continue the nearest-location dialogue using validated conversation state.
