@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {listAdminRecords,persistTrace,submitFeedback} from '../src/chat/reliability/trace-store.mjs';
+import {clearAdminRecords,listAdminRecords,persistTrace,submitFeedback} from '../src/chat/reliability/trace-store.mjs';
 
 test('trace listing uses one bounded KV page and bounded concurrent reads',async()=>{
   const calls=[];
@@ -81,4 +81,53 @@ test('feedback endpoint accepts bounded validated feedback and redacts contact d
   assert.match(saved.name,/^ops:feedback:/);
   assert.equal(saved.body.comment,'Contact me at [email]');
   assert.equal(saved.options.expirationTtl,15552000);
+});
+
+
+test('trace history deletion requires the configured bearer token and same origin',async()=>{
+  let listed=false;
+  const kv={list:async()=>{listed=true;return {keys:[],list_complete:true};},delete:async()=>{}};
+  const env={NTI_TRACE_TOKEN:'test-token',NTI_CORPUS:kv};
+  const unauthorized=await clearAdminRecords(new Request('https://example.test/api/admin/traces',{method:'DELETE'}),env);
+  assert.equal(unauthorized.status,401);
+  const crossOrigin=await clearAdminRecords(new Request('https://example.test/api/admin/traces',{
+    method:'DELETE',headers:{origin:'https://attacker.test',Authorization:'Bearer test-token'}
+  }),env);
+  assert.equal(crossOrigin.status,403);
+  assert.equal(listed,false);
+});
+
+test('trace history deletion removes every paginated trace key and reports the count',async()=>{
+  const pages=[
+    {keys:[{name:'ops:trace:a'},{name:'ops:trace:b'}],cursor:'page-2',list_complete:false},
+    {keys:[{name:'ops:trace:c'}],list_complete:true}
+  ];
+  const listed=[],deleted=[];
+  const kv={
+    list:async options=>{listed.push(options);return pages.shift();},
+    delete:async name=>{deleted.push(name);}
+  };
+  const response=await clearAdminRecords(new Request('https://example.test/api/admin/traces',{
+    method:'DELETE',headers:{origin:'https://example.test',Authorization:'Bearer test-token'}
+  }),{NTI_TRACE_TOKEN:'test-token',NTI_CORPUS:kv},'traces');
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.deepEqual(listed.map(x=>x.prefix),['ops:trace:','ops:trace:']);
+  assert.equal(listed[1].cursor,'page-2');
+  assert.deepEqual(deleted.sort(),['ops:trace:a','ops:trace:b','ops:trace:c']);
+  assert.equal(body.deleted,3);
+  assert.equal(body.complete,true);
+});
+
+test('trace history deletion never targets feedback keys',async()=>{
+  const deleted=[];
+  const kv={
+    list:async options=>({keys:[{name:options.prefix+'one'}],list_complete:true}),
+    delete:async name=>{deleted.push(name);}
+  };
+  const response=await clearAdminRecords(new Request('https://example.test/api/admin/traces',{
+    method:'DELETE',headers:{Authorization:'Bearer test-token'}
+  }),{NTI_TRACE_TOKEN:'test-token',NTI_CORPUS:kv},'traces');
+  assert.equal(response.status,200);
+  assert.deepEqual(deleted,['ops:trace:one']);
 });
