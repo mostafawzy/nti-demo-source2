@@ -13,7 +13,6 @@ import {retriever} from '../baseline/cloudflare.mjs';
 import {callModel,conversationTurns,parseState,keyboardCandidate,redact} from './understanding.mjs';
 import {browse,eligibility,isTrack,isProgram,label,listCatalog,isLocationQuestion,locationReply,official,registration,shortTrack,trackDuration,trackFacts,publishedAudienceLines,trackCurriculumEvidence,publishedComparison,matchingPrograms,isStudentProgramsRequest,locationDataVersion} from './facts.mjs';
 import {emailsIn,rankCatalogEvidence,selectEvidence,packEvidence,programOverviewHits,comparisonLayout,relatedServiceHits,broadServiceHits} from './evidence.mjs';
-import {serviceTopicReply} from '../semantic/service-topics.mjs';
 
 import {requestedEntityKind,isServiceEvidence} from './entity-kind.mjs';
 import {institutionalReply,programDuration} from './institutional.mjs';
@@ -191,7 +190,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     const route=analyzeQuestion(q);
     const {programs:knownPrograms,named:namedTracks}=route;
-    const directService=serviceTopicReply(q,resolve);
     if(directService){path='official_service_directory';resetHistory=true;active=[];pending=null;nextTopic='';return finish(directService,lang,input,turn.greeted);}
     // Audience-only discovery is deterministic: never let planner sampling
     // turn a clear student-program request into a clarification.
