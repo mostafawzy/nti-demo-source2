@@ -64,6 +64,46 @@ const publicTools = Object.freeze([
 ]);
 const allowedNames = new Set(publicTools.map(x=>x.function.name));
 
+const socialOnly = /^(?:hi|hello|hey|good morning|good afternoon|good evening|thanks|thank you|صباح الخير|مساء الخير|اهلا|أهلا|ازيك|إزيك|شكرا|شكرًا|مع السلامة|باي)[!.؟\\s]*$/iu;
+const tokens = value => String(value??'').normalize('NFKC').toLowerCase()
+  .replace(/[\\u064b-\\u065f\\u0670]/gu,'').replace(/[أإآ]/gu,'ا').replace(/ة/gu,'ه')
+  .match(/[\\p{L}\\p{N}]{2,}/gu)??[];
+const relevance = (query,item) => {
+  const wanted=[...new Set(tokens(query))];
+  if(!wanted.length)return 0;
+  const haystack=new Set(tokens([item?.title,item?.text,item?.content,item?.snippet].filter(Boolean).join(' ')));
+  return wanted.filter(token=>haystack.has(token)).length/wanted.length;
+};
+const resultEvidence = result => [
+  ...(Array.isArray(result?.evidence)?result.evidence:[]),
+  ...(Array.isArray(result?.items)?result.items:[]),
+  ...(Array.isArray(result?.retrieved)?result.retrieved:[])
+];
+function reconcileWithOriginalQuery(result,toolName,query,chunks){
+  const toolEvidence=resultEvidence(result);
+  const bestIndependent=Math.max(0,...chunks.map(item=>relevance(query,item)));
+  const bestTool=Math.max(0,...toolEvidence.map(item=>relevance(query,item)));
+  const likelyMisroute=bestIndependent>=0.3&&
+    (['general_help','out_of_scope','clarify'].includes(toolName)||bestIndependent>bestTool+0.15);
+  return {
+    ...result,
+    independent_retrieval:{
+      query,
+      evidence:chunks,
+      evidence_count:chunks.length,
+      best_query_coverage:Number(bestIndependent.toFixed(3)),
+      tool_evidence_count:toolEvidence.length,
+      tool_evidence_coverage:Number(bestTool.toFixed(3)),
+      comparison:{
+        status:!chunks.length?'insufficient_independent_evidence':likelyMisroute?'possible_tool_misroute':
+          bestIndependent>bestTool+0.15?'independent_chunks_more_relevant':'no_clear_retrieval_conflict',
+        requires_model_review:true
+      }
+    }
+  };
+}
+
+
 /**
  * Create one registry per request. The semantic executor and all adapters share
  * only this request's state; no conversation/user data is stored at module scope.
@@ -158,7 +198,20 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
     }else if(name==='get_portal_links'){
       semanticArgs={...(args.program_id?{program_id:args.program_id}:{}),...(args.portal_id?{portal_id:args.portal_id}:{}),actions:args.actions};
     }
-    return executeSemantic({name:semanticName,args:semanticArgs},options.state??requestState);
+    const result=await executeSemantic({name:semanticName,args:semanticArgs},options.state??requestState);
+    // Always run an independent, unfiltered chunk search against the user's
+    // original message. Tool selection is a proposal, not a retrieval boundary.
+    if(original&&!socialOnly.test(original)){
+      try{
+        const independent=await retrievePath(original,null);
+        return reconcileWithOriginalQuery(result,name,original,independent);
+      }catch(error){
+        return {...result,independent_retrieval:{query:original,evidence:[],evidence_count:0,
+          comparison:{status:'independent_retrieval_failed',requires_model_review:true},
+          error_code:typeof error?.code==='string'?error.code:'retrieval_failed'}};
+      }
+    }
+    return result;
   }
 
   return Object.freeze({
