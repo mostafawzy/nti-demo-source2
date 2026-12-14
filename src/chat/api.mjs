@@ -131,18 +131,21 @@ export function socialReply(question) {
   const farewell = /^(?:باي(?: يا (?:عم|معلم|باشا))?|سلام(?: يا (?:عم|معلم|باشا))?|مع السلامه|مع السلامة|في امان الله|اشوفك لاحقا|الى اللقاء|الي اللقاء|bye(?: ya (?:man|mate))?|goodbye|good bye|see you|see you later|take care)$/u.test(text);
   const identity = /^(?:اسمك|اسمك ايه|انت مين|مين انت|what is your name|what s your name|who are you)$/u.test(text);
   const thanks = /^(?:thanks|thank you|شكرا|متشكر|تسلم)$/u.test(text);
-  if (!greeting && !howAreYou && !thanks && !farewell && !identity) return null;
+  const acknowledgement = /^(?:اها|اه|اه تمام|تمام|ماشي)$/u.test(text);
+  if (!greeting && !howAreYou && !thanks && !acknowledgement && !farewell && !identity) return null;
 
   const answer = identity
     ? (arabic ? 'أنا NTI Assistant، مساعد المعهد للمعلومات والبرامج والمسارات وشروط التقديم.' : 'I’m NTI Assistant, here to help with NTI information, programmes, tracks, and application requirements.')
-    : farewell
+    : acknowledgement
+      ? (arabic ? 'تمام، أنا معاك. تحب تعرف إيه عن NTI؟' : 'Got it. What would you like to know about NTI?')
+      : farewell
       ? (arabic ? 'مع السلامة! بالتوفيق، ولو احتجت مساعدة في برامج المعهد أنا موجود.' : 'Goodbye! Best of luck, and I’m here if you need help with NTI programs.')
       : howAreYou
         ? (arabic ? 'أنا تمام، شكراً لسؤالك! أنا هنا أساعدك في برامج NTI والمسارات والتقديم. تحب تعرف إيه؟' : 'I’m doing well, thanks for asking! I’m here to help with NTI programs, tracks, and applications. What would you like to know?')
         : thanks
           ? (arabic ? 'العفو! لو عندك سؤال تاني، اتفضل.' : 'You’re welcome! Feel free to ask another question.')
           : (arabic ? 'أهلاً! أنا هنا أساعدك في برامج NTI والمسارات وشروط التقديم. تحب تعرف إيه؟' : 'Hi! I’m here to help with NTI programs, tracks, and entry requirements. What would you like to know?');
-  return {answer, kind:farewell?'farewell':greeting?'greeting':howAreYou?'small_talk':identity?'identity':'thanks', endConversation:farewell, choices: [{title: 'Browse programs', id: 'browse'}]};
+  return {answer, kind:farewell?'farewell':greeting?'greeting':howAreYou?'small_talk':identity?'identity':acknowledgement?'acknowledgement':'thanks', endConversation:farewell, choices: [{title: 'Browse programs', id: 'browse'}]};
 }
 
 async function isGeneral(question, selectedTrack, generate) {
