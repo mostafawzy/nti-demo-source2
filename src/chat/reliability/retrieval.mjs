@@ -1,5 +1,6 @@
 import {isTrack,isProgram,official} from './facts.mjs';
 import {programOverviewHits,selectEvidence,rankCatalogEvidence} from './evidence.mjs';
+import {rerankCandidates} from './reranking.mjs';
 
 const contextualFilters=targets=>targets.length===1?(isTrack(targets[0])?{
   initiative_id:targets[0].program.corpusId??targets[0].program.id,...(targets[0].code?{track_code:targets[0].code}:{})
@@ -69,7 +70,9 @@ export function requestRetrieval(trace,deadline=Infinity){
         official(hit.url)?.split('#')[0]==='https://www.nti.sci.eg/contact_us.html'):[];
       const merged=[...contactDirectory,...overview,...conceptScope(broadResult.hits??[]),
         ...conceptScope(scopedResult?.hits??[]),...locationHits];
-      const candidates=[...new Map(merged.map(h=>[h.chunk_id??h.id,h])).values()];
+      const uniqueCandidates=[...new Map(merged.map(h=>[h.chunk_id??h.id,h])).values()];
+      const candidates=rerankCandidates(uniqueCandidates,retrievalQuery,{targets:scope,limit:tool==='search_catalog'?36:28});
+      diag.reranking={input:uniqueCandidates.length,output:candidates.length,top:candidates.slice(0,8).map(h=>({chunk_id:h.chunk_id??h.id,score:h.rerank_score,coverage:h.rerank_diagnostics?.coverage}))};
       let scopedEvidence=selectEvidence(candidates,scope,budget.contextBytes,{limits:budget,diversity:tool==='find_official_service'});
       if((!scopedEvidence.length||tool==='search_catalog'&&!rankCatalogEvidence(candidates,topic,scope).length)&&retrievalQuery!==q){
         const retry=await search(r,q,broadOpts,true);
