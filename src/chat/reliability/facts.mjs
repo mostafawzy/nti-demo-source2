@@ -221,7 +221,7 @@ export const isLocationQuestion=question=>{
   // Generic "where can I find..." wording does not prove that the user
   // is asking for an NTI premises. Use the structured directory only when
   // the request explicitly concerns addresses, branches, offices or locations.
-  return /\b(?:addresses?|locations?|sites?|branches?|campuses|offices|headquarters)\b|عناوين|عنوان|مواقع|موقع|اماكن|مكان|مقر|فروع|فرع|مكاتب|مكتب/u.test(text);
+  return /\\b(?:addresses?|locations?|sites?|branches?|campuses|offices|headquarters)\\b|\\bwhere\\s+(?:is|are)\\b|عناوين|عنوان|مواقع|موقع|اماكن|مكان|مقر|فروع|فرع|مكاتب|مكتب|فين.{0,30}(?:فرع|مقر|مركز|معمل|مختبر)|(?:فرع|مقر|مركز|معمل|مختبر).{0,30}فين/u.test(text);
 };
 
 const locationStopWords=new Set(['nti','institute','national','telecommunication','address','addresses','location','locations',

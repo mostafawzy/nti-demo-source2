@@ -360,7 +360,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const explicitServiceIntent=/\b(?:nti|national telecommunication institute)\b.{0,50}\b(?:service|facility|lab|laboratory|fabrication|manufacturing)\b|\b(?:service|facility|lab|laboratory)\b.{0,50}\b(?:nti|pcb)\b|خدمات|خدمه|خدمة|معمل|مصنع|تصنيع.{0,30}(?:المعهد|nti|pcb)|(?:المعهد|nti).{0,40}(?:بيقدم|بتقدم|يوفر|خدمات|معمل|تصنيع)/iu.test(q);
     // Route explicit facility/service intent to the official service corpus.
     // Technical terms alone remain under semantic planning and evidence selection.
-    const forceService=explicitServiceIntent;
+    const forceService=explicitServiceIntent&&!isLocationQuestion(q);
     const wantedKind=forceService?'services':requestedEntityKind(q);
     // A bare, uniquely named program is a catalog request, not a general definition.
     // Existing pending application/registration flows take precedence.
@@ -459,7 +459,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       trace.localPlan='matched_official_service';
     }else if(isLocationQuestion(q)&&!route.compound&&!directTrackEvidence.length&&!browseTrack){
       const directory=locationReply(q,ar,resolve);
-      if(directory){
+      if(directory&&!(directory.disposition==='not_found'&&explicitServiceIntent)){
         path='location_directory';resetHistory=true;active=[];const normalizedLocationQuery=q.replace(/[أإآ]/g,'ا');
         pending=directory.disposition==='clarification_required'&&(/\b(?:nearest|closest|near me)\b|اقرب|الاقرب/u.test(normalizedLocationQuery))?'nearest_location':null;nextTopic='';
         trace.localPlan='structured_contact_directory';

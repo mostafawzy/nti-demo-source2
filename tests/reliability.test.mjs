@@ -53,8 +53,9 @@ test('planner uses retrieval-first intent routing without contradictory short-qu
  assert.match(prompt,/Use clarify only when two or more materially different interpretations remain/i);
  assert.doesNotMatch(prompt,/bare technical field or domain name with no explicit question/);
  assert.doesNotMatch(prompt,/For a technical subject without an explicit NTI training request, do not use search_catalog/);
+ assert.match(prompt,/not automatically a request for an NTI service/i);
 });
-test('open-ended questions bypass the LLM router and go directly to evidence retrieval',async()=>{
+test('unstructured requests reach the planner while deterministic concept intent remains local',async()=>{
  for(const question of [
   'What is DevOps?',
   'Explain cybersecurity',
@@ -66,7 +67,7 @@ test('open-ended questions bypass the LLM router and go directly to evidence ret
   const compiled=await compilePlan({route,state:parseState(null),browseTrack:null,field:null,
    wantedKind:null,trace,run:async()=>{plannerCalls++;return null;},direct:false,target:null,
    previousTracks:[],missingTechnical:false,personal:false});
-  assert.equal(plannerCalls,0,question);
+  assert.equal(plannerCalls,route.conceptIntent?0:1,question);
   assert.equal(compiled.plan.actions[0].tool,'search_knowledge',question);
   assert.equal(compiled.plan.actions[0].query,question);
  }
@@ -157,6 +158,7 @@ test('branch addresses are already present in the existing indexed corpus; no ne
  assert.equal(isLocationQuestion('عايز اقدم AI For Business'),false);
  assert.equal(isLocationQuestion('Where do I submit my Odoo paperwork?'),false);
  assert.equal(isLocationQuestion('Where can I find PCB fabrication services at NTI?'),false);
+ assert.equal(isLocationQuestion('فين معمل PCB؟'),true);
  for(const question of ['عناوين فروع المعهد','فروع NTI','مواقع المعهد','branches','all branch addresses','NTI locations'])
   assert.equal(isLocationQuestion(question),true,question);
  const contact=readFileSync(new URL('../src/chuncks.jsonl',import.meta.url),'utf8');
