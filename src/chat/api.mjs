@@ -128,13 +128,13 @@ export function socialReply(question) {
   const arabic = /[\p{Script=Arabic}]/u.test(text);
   const howAreYou = /^(?:(?:hi|hello|hey|اهلا|مرحبا|السلام عليكم|هاي) )?(?:how are (?:you|u)|how are you doing|how s it going|ازيك|عامل ايه|عامله ايه|اخبارك ايه|كيف حالك)$/u.test(text);
   const greeting = /^(?:hi|hello|hey|good morning|good evening|hey there|السلام عليكم|اهلا|مرحبا|هاي|صباح الخير|مساء الخير)$/u.test(text);
-  const farewell = /^(?:باي(?: يا (?:عم|معلم|باشا))?|سلام(?: يا (?:عم|معلم|باشا))?|مع السلامه|مع السلامة|في امان الله|اشوفك لاحقا|الى اللقاء|الي اللقاء|bye(?: ya (?:man|mate))?|goodbye|good bye|see you|see you later|take care)$/u.test(text);
+  const goodnight = /^(?:تصبح على خير|تصبحي على خير|تصبحوا على خير|تصبح على نور|ليله سعيده|ليلة سعيدة|good night|nighty night)$/u.test(text);\n  const farewell = /^(?:باي(?: يا (?:عم|معلم|باشا))?|سلام(?: يا (?:عم|معلم|باشا))?|مع السلامه|مع السلامة|في امان الله|اشوفك لاحقا|الى اللقاء|الي اللقاء|bye(?: ya (?:man|mate))?|goodbye|good bye|see you|see you later|take care)$/u.test(text);
   const compact=text.replace(/\s+/gu,'');
   const identity = /^(?:اسمك|اسمكايه|انتمين|مينانت|whoareyou|whatsyourname|whatisyourname)$/u.test(compact);
   const thanks = /^(?:thanks|thank you|شكرا|متشكر|تسلم)$/u.test(text);
   const help = /^(?:can you help me|could you help me|can u help me|help me|i need help|ممكن تساعدني|ممكن تساعدنى|تقدر تساعدني|محتاج مساعده|عايز مساعده|عاوزه مساعده)$/u.test(text);
   const acknowledgement = /^(?:اها|اه|اه تمام|تمام|ماشي)$/u.test(text);
-  if (!greeting && !howAreYou && !thanks && !acknowledgement && !farewell && !identity && !help) return null;
+  if (!greeting && !howAreYou && !thanks && !acknowledgement && !farewell && !goodnight && !identity && !help) return null;
 
   const answer = help
     ? (arabic ? 'أكيد! أقدر أساعدك في برامج NTI والمسارات وشروط التقديم والعناوين والخدمات. تحب تعرف إيه؟' : 'Of course. I can help with NTI programmes, tracks, entry requirements, locations, and services. What would you like to know?')
@@ -149,7 +149,7 @@ export function socialReply(question) {
         : thanks
           ? (arabic ? 'العفو! لو عندك سؤال تاني، اتفضل.' : 'You’re welcome! Feel free to ask another question.')
           : (arabic ? 'أهلاً! أنا هنا أساعدك في برامج NTI والمسارات وشروط التقديم. تحب تعرف إيه؟' : 'Hi! I’m here to help with NTI programs, tracks, and entry requirements. What would you like to know?');
-  return {answer, kind:help?'help':farewell?'farewell':greeting?'greeting':howAreYou?'small_talk':identity?'identity':acknowledgement?'acknowledgement':'thanks', endConversation:farewell, choices: [{title: 'Browse programs', id: 'browse'}]};
+  return {answer, kind:help?'help':(farewell||goodnight)?'farewell':greeting?'greeting':howAreYou?'small_talk':identity?'identity':acknowledgement?'acknowledgement':'thanks', endConversation:farewell, choices: [{title: 'Browse programs', id: 'browse'}]};
 }
 
 async function isGeneral(question, selectedTrack, generate) {
