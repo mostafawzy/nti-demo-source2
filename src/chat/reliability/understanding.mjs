@@ -138,7 +138,7 @@ export function plannerMessages(input,state,route){
     'Return only valid JSON. Shape: {"topicChange":true,"actions":[{"tool":"search_knowledge","ids":[],"query":"search terms"}]}. Choose 1-3 actions. Omit unused fields. Never output nulls or extra keys.',
     'Allowed tools: '+TOOLS.join(', ')+'. Only use directory IDs for explicit entities. Empty ids for unnamed programs or subject searches.',
     'Use get_application_steps to apply or enroll. Set topic to the named subject alone. Do not guess which program offers it. Use get_registration_status for opening dates and live availability.',
-    'Use list_programs or list_program_tracks only when the user is browsing the NTI directory. Use search_catalog only when the user is asking about NTI training, courses, tracks or programmes; a technical subject alone is not evidence of training intent. Use search_knowledge for technical concepts and explanations. Use find_official_service for NTI facilities and services. A technical subject may need both knowledge and official-service retrieval when both are relevant; use separate actions so evidence can be combined. Use current:true only for explicit enrollment checks alongside browsing.',
+    'Use list_programs or list_program_tracks only when the user is browsing the full NTI directory. Use search_catalog when the user asks about NTI training, courses, tracks or programmes. Also interpret a bare technical field or domain name with no explicit question as a request to explore NTI tracks in that field: use search_catalog and search_knowledge together, so the answer can show verified tracks and concise general context. Do not apply that rule when the user asks a clear conceptual question such as what a field means; use search_knowledge for that. Use find_official_service for NTI facilities and services. A technical subject may need knowledge and official-service retrieval when both are relevant; use separate actions so evidence can be combined. Use current:true only for explicit enrollment checks alongside browsing.',
     'Do not ask for clarification merely because a technical term or acronym is short. Classify by the request goal and meaning, not by memorized phrases or word lists. For a technical subject without an explicit NTI training request, do not use search_catalog. When relevant service evidence exists, retrieve it alongside general knowledge and let the evidence determine which facts belong in the answer. A missing or weak retrieval result is an evidence limitation, not proof that the user’s intent is ambiguous. Ask a clarification only when genuinely different interpretations would materially change the answer and the available context cannot resolve them. For a named initiative or track, retrieve the source for the requested facet rather than substituting a generic fact. For amount questions, distinguish minimum, maximum and published cap. For unrelated everyday requests choose out_of_scope; vary wording naturally and avoid canned refusals.',
     'For filtered discovery use ONE action combining constraints. Use search_catalog with topic for a technical field and get_eligibility for audience-only lists. Keep topic empty for a general list. Carry previous filters only for follow-ups.',
     'Use get_eligibility for eligibility or audience lists, audience students or graduates, funded:true for grants or scholarships, false to remove funding. Use get_funding for prices. Use scope all or selected when changing scope.',
@@ -205,13 +205,6 @@ export function validateUnderstanding(raw,input,state,route){
         ['out_of_scope','clarify'].includes(a.tool)?safeConversationText(a.conversation):'',
       ids,followUp,query:a.tool==='social'?bounded(input,220):rewritten,
       topic:bounded(a.topic,90),careerGoal:bounded(a.careerGoal,80)};
-    // A subject match is not training intent. If the user did not ask to
-    // browse or discover NTI training, keep the request on the knowledge path.
-    if(action.tool==='search_catalog'&&!route?.catalog&&!route?.browse&&!programs.length&&!named.length){
-      action.tool='search_knowledge';
-      action.topic='';
-      delete action.entityKind;
-    }
     const key=JSON.stringify(action,Object.keys(action).sort());
     if(!seen.has(key))all.push(action);
     seen.add(key);
