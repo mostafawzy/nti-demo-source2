@@ -71,6 +71,25 @@ test('open-ended questions bypass the LLM router and go directly to evidence ret
   assert.equal(compiled.plan.actions[0].query,question);
  }
 });
+test('definition wording wins over an exact track-title match and uses unscoped knowledge retrieval',async()=>{
+ const route=analyzeQuestion('What is DevOps?');
+ assert.equal(route.conceptIntent,true);
+ assert.ok(route.tracks.length>0);
+ const trace={format:[]};let plannerCalls=0;
+ const compiled=await compilePlan({route,state:parseState(null),browseTrack:null,field:null,
+  wantedKind:null,trace,run:async()=>{plannerCalls++;return null;},direct:false,target:null,
+  previousTracks:[],missingTechnical:false,personal:false});
+ assert.equal(plannerCalls,0);
+ assert.equal(compiled.plan.actions[0].tool,'search_knowledge');
+ assert.deepEqual(compiled.steps[0].targets,[]);
+});
+test('Egypt-wide Creativa directory request returns all published hubs',()=>{
+ const reply=locationReply('مراكز Creativa في مصر',true,url=>url);
+ assert.equal(reply.disposition,'supported');
+ assert.equal(reply.completeness.expected,17);
+ assert.equal(reply.completeness.returned,14);
+ assert.match(reply.answer,/مراكز إبداع مصر الرقمية/);
+});
 test('explicit course discovery bypasses the planner and queries the catalog directly',async()=>{
  const question='What cybersecurity courses does NTI offer?';
  const route=analyzeQuestion(question);
