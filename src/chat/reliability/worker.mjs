@@ -188,7 +188,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     // explicit new location query. A new subject must start with clean context.
     const locationPending=['nearest_location','location_directory_more'].includes(state.pending);
     const locationAnswer=isLocationFollowUp(q);
-    const locationRequest=isLocationQuestion(q)||locationAnswer;
+    const locationRequest=(isLocationQuestion(q)||locationAnswer)&&!continueDirectory;
     const directory=locationPending&&locationRequest?locationReply(q,ar,resolve):null;
     if(directory&&!explicitFacilityReference){
       path='location_directory';resetHistory=true;active=[];pending=directory.disposition==='not_found'?'location_directory_more':null;nextTopic='';
@@ -334,7 +334,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     // Resolve short service/action queries against the existing official corpus.
     // This prevents a known NTI facility from being answered as generic DIY advice.
-    const explicitServiceIntent=serviceAction||explicitFacilityReference;
+    const explicitServiceIntent=explicitFacilityReference;
     const shortCatalog=catalogSubjectReply(q,resolve,{language:lang,registrationNote:false})?.trackList;
     const trackFieldFollowUp=!!trackField(route.normalized)&&state.ids.length>0;
     const shortServiceQuery=q.split(/\s+/u).length<=3&&!shortCatalog&&!trackFieldFollowUp&&!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.applicant&&!route.applicationIntent&&!route.catalog&&!route.browse&&!accountAction;
@@ -361,7 +361,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }
     // Route explicit facility/service intent to the official service corpus.
     // Technical terms alone remain under semantic planning and evidence selection.
-    const forceService=explicitServiceIntent&&(!isLocationQuestion(q)||explicitFacilityReference);
+    const forceService=explicitServiceIntent&&!isLocationQuestion(q);
     const wantedKind=forceService?'services':requestedEntityKind(q);
     // A bare, uniquely named program is a catalog request, not a general definition.
     // Existing pending application/registration flows take precedence.

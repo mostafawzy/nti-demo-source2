@@ -70,12 +70,13 @@ export function analyzeQuestion(q){
   const normalized=normalization(q);
   const catalogText=normalization(text);
   const remainder=withoutNames(catalogText,tracks);
-  const status=statusGuard(remainder),applicant=applicantGuard(normalized);
+  const browse=isCatalogBrowse(text);
+  const status=statusGuard(remainder)&&!browse,applicant=applicantGuard(normalized);
   const applicationIntent=applicationIntentGuard(normalized);
   const compare=programs.length>1&&programs.length<=MAX_ACTIONS&&comparisonIntent(normalized)&&!status;
   const bareComparison=compare&&!tracks.length&&!applicant&&
     /^(?:compare(?:\s+and)*|vs|versus|(?:what is the )?difference between(?:\s+and)*|(?:ايه |ما )?الفرق بين(?:\s+و)*|قارن بين(?:\s+و)*)$/u.test(remainder);
-  return {q,normalized,browse:isCatalogBrowse(text),programs,tracks,named,remainder,status,applicant,applicationIntent,compare,bareComparison,
+  return {q,normalized,browse,programs,tracks,named,remainder,status,applicant,applicationIntent,compare,bareComparison,
     conceptIntent:conceptIntentGuard(normalized)&&!catalogGuard(normalized),
     trackStatus:!!tracks.length&&simpleTrackStatus(remainder),catalog:catalogGuard(normalized),compound:compound(q,remainder)};
 }

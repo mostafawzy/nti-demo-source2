@@ -46,7 +46,7 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
     // Explicit course/program discovery is a deterministic catalog operation.
     // Keep semantic planning for audience filters, personal eligibility and mixed intents.
     if(!plan&&route.catalog&&!route.applicant&&!route.applicationIntent&&!route.status&&!route.trackStatus&&
-       !route.compound&&!state.pending&&!state.audience&&!state.ids.length&&!state.choices.length&&!personal){
+       !route.compound&&!state.pending&&!state.audience&&!state.ids.length&&!state.choices.length&&!applicant&&!personal){
       plan={topicChange:true,actions:[{tool:'search_catalog',ids:[],query:q,topic:q,followUp:false}]};
       trace.localPlan='direct_search_catalog';
     }
