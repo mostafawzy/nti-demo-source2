@@ -19,7 +19,7 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
       plan={topicChange:true,actions:[{tool:'search_knowledge',ids:[],query:q,topic:'',followUp:false}]};
       trace.localPlan='concept_knowledge';
     }
-    if(!plan&&!run&&!browseTrack&&!route.status&&!route.trackStatus&&!route.compound&&!route.compare&&!knownPrograms.length&&!namedTracks.length){
+    if(!plan&&!browseTrack&&!route.status&&!route.trackStatus&&!route.compound&&!route.compare&&!knownPrograms.length&&!namedTracks.length){
       const audienceText=String(q??'').normalize('NFKC').toLowerCase()
         .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
         .replace(/[\u064b-\u065f]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
