@@ -58,7 +58,12 @@ export function requestRetrieval(trace,deadline=Infinity){
       const overview=comparison&&scope.length===1&&isProgram(scope[0])?programOverviewHits(r.payloads,scope[0]):[];
       // Address questions often use wording that differs from the official
       // page title ("Contact Us"). Add a source-oriented sparse recall pass.
-      let locationHits=[];
+      let locationHits=[],originalQueryHits=[];
+      if(retrievalQuery!==q){
+        const originalResult=await search(r,q,{...broadOpts,top_k:14},true);
+        capture(originalResult,'original_query_sparse',{});
+        originalQueryHits=originalResult.hits??[];
+      }
       if(tool==='find_location'){
         const directoryQuery=[q,'NTI contact us official premises offices branches Creativa hubs address location',
           'عنوان المعهد المقر الفروع المراكز عناوين التواصل'].join(' ');
@@ -69,7 +74,7 @@ export function requestRetrieval(trace,deadline=Infinity){
       const contactDirectory=tool==='find_location'?(r.payloads??[]).filter(hit=>
         official(hit.url)?.split('#')[0]==='https://www.nti.sci.eg/contact_us.html'):[];
       const merged=[...contactDirectory,...overview,...conceptScope(broadResult.hits??[]),
-        ...conceptScope(scopedResult?.hits??[]),...locationHits];
+        ...conceptScope(scopedResult?.hits??[]),...originalQueryHits,...locationHits];
       const uniqueCandidates=[...new Map(merged.map(h=>[h.chunk_id??h.id,h])).values()];
       const candidates=rerankCandidates(uniqueCandidates,retrievalQuery,{targets:scope,limit:tool==='search_catalog'?36:28});
       diag.reranking={input:uniqueCandidates.length,output:candidates.length,top:candidates.slice(0,8).map(h=>({chunk_id:h.chunk_id??h.id,score:h.rerank_score,coverage:h.rerank_diagnostics?.coverage}))};
