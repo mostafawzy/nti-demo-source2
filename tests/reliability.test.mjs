@@ -267,6 +267,15 @@ test('returns complete catalog directly, independent of model and Top-K',async()
    assert.equal(trace.calls.understanding,0);
  }
 });
+test('a named scholarship programme remains catalogue discovery, not a funding-only answer',async()=>{
+ const upskilling=entity('dey-upskilling-evening');
+ const {data,trace}=await ask({question:'منحة Upskilling'},{plans:plan('list_program_tracks',{scope:'selected'})});
+ assert.equal(trace.actions[0].tool,'list_program_tracks');
+ assert.ok(data.trackList?.groups.some(group=>group.name.includes('Upskilling')));
+ assert.ok(data.sources.length>0);
+ assert.match(data.answer,/Upskilling/);
+});
+
 test('single-subject searches use dedicated category evidence without leaking unrelated members of mixed categories',()=>{
  const relevant=track=>/security|cyber|fortinet|\bGRC\b/i.test(track.title)||
   /\bAI\b|artificial intelligence|machine learning|deep learning|natural language processing|computer vision/i.test(track.title);
