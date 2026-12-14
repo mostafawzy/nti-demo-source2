@@ -48,6 +48,7 @@ const missing=(ar,disposition='insufficient_evidence')=>({
   answer:fallbackText[disposition][ar?'ar':'en'],sources:[],selection:'',refused:true,disposition
 });
 const safeMessage=s=>redact(s).slice(0,500);
+const toolTopic=(action,state,current)=>action.tool==='search_catalog'?action.topic||'':action.followUp?state.topic:'';
 
 
 function isTrackTitle(input,t){
@@ -451,6 +452,20 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       // official corpus already contains evidence matching the user's terms.
       // Recover through the same service retrieval/generation path used by an
       // explicit service request; this is evidence-driven, not phrase-driven.
+      // A technical query can be answered from general knowledge and documented
+      // NTI service chunks at the same time. The corpus match, not a keyword rule,
+      // determines whether the service action is added. A topic match alone must
+      // never turn the request into a training-catalog search.
+      const technicalEvidenceTurn=!route.catalog&&!route.browse&&!knownPrograms.length&&!namedTracks.length&&!route.applicationIntent&&!route.status;
+      if(technicalEvidenceTurn&&serviceMatches.length&&plan?.actions?.some(action=>['search_knowledge','search_catalog','clarify'].includes(action.tool))){
+        const actions=plan.actions.filter(action=>action.tool!=='clarify');
+        for(const action of actions)if(action.tool==='search_catalog')action.tool='search_knowledge';
+        if(!actions.some(action=>action.tool==='find_official_service'))actions.push({tool:'find_official_service',ids:[],query:q,topic:'',entityKind:'services',followUp:false});
+        if(!actions.some(action=>action.tool==='search_knowledge'))actions.unshift({tool:'search_knowledge',ids:[],query:q,followUp:false});
+        plan={...plan,actions:actions.slice(0,3)};
+        steps=plan.actions.map(action=>({action,independent:true,offered:[],targets:[],scope:[],filtered:false}));
+        trace.serviceEvidenceAugmentation={matched:serviceMatches.length,actions:plan.actions.map(action=>action.tool)};
+      }
       const clarificationOnly=plan?.actions?.length===1&&plan.actions[0].tool==='clarify';
       if(clarificationOnly&&!serviceMatches.length){
         // The initial short-query prefetch is an optimization, not a gate.
@@ -513,7 +528,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       const diag={tool:action.tool,entityIds:targets.map(e=>e.id),contextUsed:action.followUp===true,
         rewritten:action.query!==q,rewrittenLength:action.query.length,topicLength:action.topic?.length??0};
       trace.actions.push(diag);
-      nextTopic=action.topic||(action.followUp?state.topic:nextTopic);
+      // Only catalog discovery establishes a persistent training topic.
+      // General concepts and service lookups are one-turn evidence retrievals.
+      nextTopic=toolTopic(action, state, nextTopic);
       let reply=null,facultyReview=false;
       try{
       const tool=action.tool;
@@ -751,10 +768,6 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           const reason=failed?'temporary_system_failure':
             tool==='search_catalog'&&kind==='training'?'unsupported_assumption':'insufficient_evidence';
           reply=missing(ar,reason);
-        }
-        if(shortUnclearCandidate&&reply.refused&&['search_knowledge','search_catalog'].includes(tool)
-           &&reply?.disposition==='insufficient_evidence'&&!route.status&&!action.followUp&&!targets.length){
-          reply={...clarification(ar),answer:action.conversation||textFor(ar,'ممكن توضّح قصدك؟','Could you clarify what you mean?')};
         }
         if(tool==='get_eligibility'&&reply?.disposition==='insufficient_evidence'&&targets.length===1){
           const e=targets[0];const verified=official(e.url??e.overview);
