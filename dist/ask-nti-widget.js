@@ -111,6 +111,7 @@
       const tag = item ? (item[2] ? 'OL' : 'UL') : 'P';
       if (item && list?.tagName !== tag) {
         list = document.createElement(tag);
+        list.dir = /[\u0590-\u08ff]/u.test(item[3]) ? 'rtl' : 'ltr';
         if (item[2]) list.start = Number(item[2]);
         container.append(list);
       }
