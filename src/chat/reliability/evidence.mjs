@@ -1,11 +1,12 @@
 import {budgets} from './budgets.mjs';
 import {trackCitation} from '../navigation.mjs';
-import {tracks} from '../semantic/entities.mjs';
+import {programList,tracks} from '../semantic/entities.mjs';
 import {official,isProgram,isTrack,shortTrack} from './facts.mjs';
 import {evidenceEntityKind,isServiceEvidence,miscastsService} from './entity-kind.mjs';
 import {tokenizeForLexical} from '../baseline/query.mjs';
 
 const byUrl=new Map(tracks.map(t=>[t.url,t]));
+const programByCorpusId=new Map(programList.map(program=>[program.corpusId??program.id,program]));
 export const linkedTrack=hit=>{
   const found=trackCitation({...hit,track_title:hit.track_name});
   return found?byUrl.get(found.url):undefined;
@@ -21,8 +22,8 @@ const stop=new Set('what is which are how and the for about for from with that c
 const significant=s=>new Set(tokenizeForLexical(s).filter(t=>t.length>2&&!stop.has(t)));
 const sameScope=(hit,targets)=>{
   if(!targets?.length)return true;
-  const t=linkedTrack(hit);
-  return targets.some(e=>isTrack(e)?t?.id===e.id:(t?.program.id??hit.initiative_id)===e.id);
+  const t=linkedTrack(hit),program=t?.program??programByCorpusId.get(hit.initiative_id);
+  return targets.some(e=>isTrack(e)?t?.id===e.id:(program?.id??hit.initiative_id)===e.id);
 };
 const bytes=new TextEncoder();
 // Avoid a byte allocation for every character. Prefer a completed passage.
@@ -61,7 +62,7 @@ export function selectEvidence(hits,targets,budget=LIMITS.contextBytes,{diversit
     if(text.length<15||seen.has(key))continue;
     const row={id:'S'+(rows.length+1),chunkId:evidenceId,title:String(hit.title??'NTI').slice(0,160),text,
       sourceUrl:url,url:official(track?.url??url),inline_title:track?.title,trackId:track?.id??null,
-      programId:track?.program.id??hit.initiative_id??null,entityType:track?'track':evidenceEntityKind(hit),
+      programId:track?.program.id??programByCorpusId.get(hit.initiative_id)?.id??hit.initiative_id??null,entityType:track?'track':evidenceEntityKind(hit),
       factType:String(hit.section_type??hit.record_type??'knowledge').slice(0,90),
       locationEvidence:hit.metadata?.location_evidence===true||hit.location_evidence===true||hit.section_type==='address'||url.split('#')[0]==='https://www.nti.sci.eg/contact_us.html',
       locationDirectory:/Tracks by Governorate|مسارات حسب المحافظة/iu.test(String(hit.text??'')),
