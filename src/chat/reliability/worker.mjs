@@ -329,10 +329,9 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }catch{}
     }
     const explicitServiceIntent=serviceAction||/\b(?:nti|national telecommunication institute)\b.{0,50}\b(?:service|facility|lab|laboratory|fabrication|manufacturing)\b|\b(?:service|facility|lab|laboratory)\b.{0,50}\b(?:nti|pcb)\b|خدمات|خدمه|خدمة|معمل|مصنع|تصنيع.{0,30}(?:المعهد|nti|pcb)|(?:المعهد|nti).{0,40}(?:بيقدم|بتقدم|يوفر|خدمات|معمل|تصنيع)/iu.test(q);
-    const pcbServiceQuery=/\b(?:pcb|printed circuit boards?)\b|printed circuits? boards?|دوائر مطبوعه|لوحات? الدوائر/u.test(q);
-    // NTI's verified PCB material describes a fabrication/design service and
-    // laboratory, not a standalone PCB-design training track.
-    const forceService=explicitServiceIntent||pcbServiceQuery;
+    // Route explicit facility/service intent to the official service corpus.
+    // Technical terms alone remain under semantic planning and evidence selection.
+    const forceService=explicitServiceIntent;
     const wantedKind=forceService?'services':requestedEntityKind(q);
     // A bare, uniquely named program is a catalog request, not a general definition.
     // Existing pending application/registration flows take precedence.
