@@ -923,15 +923,15 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             disposition:reply&&!reply.refused?'field_not_documented_with_eligibility':'field_not_documented'};
         }
         if(!reply){
-          const isolatedUnresolvedTerm=tool==='search_knowledge'&&q.trim().split(/\\s+/u).length===1&&
+          const isolatedUnresolvedTerm=tool==='search_knowledge'&&q.trim().split(/\s+/u).length===1&&
             !route.catalog&&!knownPrograms.length&&!namedTracks.length&&!serviceMatches.length&&
             !hits.length&&!evidence.length;
-          const unresolvedCatalog=tool==='search_catalog'&&route.catalog&&q.trim().split(/\\s+/u).length<=2&&
+          const unresolvedCatalog=tool==='search_catalog'&&route.catalog&&q.trim().split(/\s+/u).length<=2&&
             !knownPrograms.length&&!namedTracks.length&&!serviceMatches.length&&!hits.length&&!evidence.length;
           const interactionEligible=tool==='search_knowledge'&&!failed&&!hits.length&&!evidence.length&&
             !route.catalog&&!route.browse&&!route.compound&&!route.conceptIntent&&!knownPrograms.length&&!namedTracks.length&&!serviceMatches.length&&
             !explicitFacilityReference&&!isLocationQuestion(q)&&!route.applicationIntent&&!route.status&&!route.applicant&&
-            !/\\b(?:what|who|how|when|where|why|which|can|could|does|do|is|are|tell me)\\b|[؟?]|^(?:ايه|ما|ماذا|كيف|فين|ازاي|ليه|هل|ماهي|ما هو|ما هي|طريقة|طريقه)\\b/iu.test(q);
+            !/\b(?:what|who|how|when|where|why|which|can|could|does|do|is|are|tell me)\b|[؟?]|^(?:ايه|ما|ماذا|كيف|فين|ازاي|ليه|هل|ماهي|ما هو|ما هي|طريقة|طريقه)\b/iu.test(q);
           const interaction=interactionEligible?await resolveInteraction(q,lang):null;
           if(interaction){
             reply=interactionResponse(interaction);
