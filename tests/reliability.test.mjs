@@ -374,6 +374,37 @@ test('program requirements use only the program source and verified applicant fa
  assert.match(data.answer,/الخريجين/);assert.match(data.answer,/مش متحقق/);
  assert.equal(data.sources.length,1);assert.ok(data.sources[0].url.includes('HireReady'));
 });
+test('graduate scholarship discovery is an audience directory, not applicant eligibility or a funding filter',async()=>{
+ const route=analyzeQuestion('المنح المخصصة للخريجين');
+ assert.equal(route.applicant,false);
+ const discovery=discoveryPlan({audience:'graduates',funded:false,followUp:false,topic:''},'المنح المخصصة للخريجين');
+ assert.equal(discovery.actions[0].funded,false);
+ const {data,trace}=await ask({question:'المنح المخصصة للخريجين'});
+ assert.equal(trace.actions[0].tool,'get_eligibility');
+ assert.equal(data.state.audience,'graduates');
+ assert.equal(data.state.funded,false);
+ assert.match(data.answer,/Creativa/);
+ assert.match(data.answer,/HireReady/);
+ assert.doesNotMatch(data.answer,/الشروط المعروضة مش تأكيد قبول/);
+});
+
+test('a named programme resolves the previous generic requirements question',async()=>{
+ const {data,trace}=await ask({question:'Creativa',state:{turns:[{user:'إيه شروط التقديم في البرامج',assistant:'تقصد أنهي برنامج؟'}]}});
+ assert.equal(trace.path,'program_requirements');
+ assert.match(data.answer,/الخريجين خلال آخر 10 سنوات|آخر 10 سنوات/);
+ assert.match(data.answer,/حالة التسجيل/);
+ assert.doesNotMatch(data.answer,/الشروط المعروضة مش تأكيد قبول/);
+ assert.ok(data.sources.some(source=>source.url.includes('/dey/creativa.html')));
+});
+
+test('programme requirements and registration are combined when named in the same question',async()=>{
+ const {data,trace}=await ask({question:'إيه شروط التقديم في برنامج Creativa'});
+ assert.equal(trace.path,'program_requirements');
+ assert.match(data.answer,/الخريجين خلال آخر 10 سنوات|آخر 10 سنوات/);
+ assert.match(data.answer,/حالة التسجيل/);
+ assert.ok(data.sources.some(source=>source.url.includes('/dey/creativa.html')));
+});
+
 test('student audience discovery excludes graduate-only programs',async()=>{
  const {data}=await ask({question:'المنح المخصصة للطلبة'},{plans:plan('get_eligibility',{audience:'students'})});
  assert.match(data.answer,/Summer Training/);
