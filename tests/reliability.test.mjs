@@ -81,6 +81,8 @@ test('definition wording wins over an exact track-title match and uses unscoped 
  assert.equal(plannerCalls,0);
  assert.equal(compiled.plan.actions[0].tool,'search_knowledge');
  assert.deepEqual(compiled.steps[0].targets,[]);
+ const live=await ask({question:'What is DevOps?'},{bindings:{}});
+ assert.equal(live.trace.actions[0].tool,'search_knowledge');
 });
 test('Egypt-wide Creativa directory request returns all published hubs',()=>{
  const reply=locationReply('مراكز Creativa في مصر',true,url=>url);
