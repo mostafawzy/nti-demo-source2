@@ -735,7 +735,7 @@ test('multi-program comparisons reuse one embedding, preserve independent scope 
  });
  assert.equal(embedded,1);
  assert.equal(reply.trace.calls.understanding,0);
- assert.equal(reply.trace.actions[0].retrieval.length,2);
+ assert.equal(reply.trace.actions[0].retrieval.length,4);
  assert.equal(reply.data.sources.length,2);
 });
 test('missing technical prerequisites never substitute an eligibility list and keep the track in context',async()=>{
@@ -847,7 +847,7 @@ test('attached Arabic conjunction preserves all explicitly compared program scop
      answer:m=>({claims:JSON.parse(m[1].content).sources.map((s,i)=>[s.id,i?'البرنامج بيقدم تدريب فني للطلبة.':'البرنامج بيركز على التدريب العملي في الصناعة.'])}),
      verification:{supported:[1,2]}});
    assert.deepEqual(actual.trace.actions[0].entityIds,[p1,p2]);
-   assert.deepEqual(actual.trace.actions[0].retrieval.map(x=>x.filters.initiative_id),[p1,p2]);
+   assert.deepEqual(actual.trace.actions[0].retrieval.filter(x=>x.variant==='scoped_recall').map(x=>x.filters.initiative_id),[p1,p2]);
    assert.equal(actual.data.sources.length,2);
  }
 });
