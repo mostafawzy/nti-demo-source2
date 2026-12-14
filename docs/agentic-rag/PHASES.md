@@ -12,13 +12,16 @@ Branch: `feat/agentic-rag-pipeline`
 Exit gate: every regression case can be mapped to the exact failing stage, or explicitly classified as missing corpus/source data.
 
 ## Phase 1 — Agent runtime and tool contracts
-- [ ] Add bounded, iterative tool-use loop with strict tool allow-list and JSON-schema validation.
-- [ ] Support multiple independent calls per iteration and additional calls after observing results.
-- [ ] Add request-local observation/evidence state, deduplication, loop detection, deadline and call budgets.
-- [ ] Preserve current semantic tool implementations behind adapters.
-- [ ] Unit-test repeated retrieval, parallel calls, invalid tools/arguments, duplicate calls, max-step exhaustion, timeout, and tool failure isolation.
+- [x] Add the bounded iterative execution loop with step, call, observation, and deadline budgets.
+- [x] Support parallel independent calls and additional calls after observing results.
+- [x] Add request-local observations, duplicate-call suppression, and failure isolation.
+- [x] Add a typed, allow-listed registry with argument validation and adapters for catalog, track details, eligibility, registration observations, portal links, locations, and knowledge/website/policy/procedure retrieval.
+- [ ] Wire the registry into the agent loop and the production-shaped request dependency factory.
+- [ ] Run unit tests for repeated retrieval, parallel calls, invalid tools/arguments, duplicate calls, max-step exhaustion, timeout, and tool failure isolation.
 
 Exit gate: deterministic tests prove the model can retrieve, inspect observations, and retrieve again without route lock-in.
+
+Implementation note (2026-12-15): the registry and adapter tests are committed. Cloudflare successfully built the latest branch Preview at `b7980c6`; this validates the Worker bundle build, not the test suite. The regression workflow only runs for pull requests targeting `fix/live-rag-topic-routing`, while this PR targets `new-architecture`, so no GitHub Actions test run has been recorded. Phase 1 remains open until the registry is wired into the loop and the tests are executed.
 
 ## Phase 2 — Unified retrieval and domain tools
 - [ ] Make original-query hybrid retrieval available for every substantive NTI question.
