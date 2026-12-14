@@ -66,3 +66,20 @@ test('nearest-location requests ask for an area instead of silently falling into
   assert.equal(reply.disposition, 'clarification_required');
   assert.match(reply.answer, /أنهي محافظة أو منطقة/);
 });
+
+
+test('unknown cities never fall back to every NTI headquarters', () => {
+  for (const question of ['مقر المعهد في العريش', 'مقر المعهد في طنطا']) {
+    const reply = locationReply(question, true, value => value);
+    assert.equal(reply.disposition, 'not_found', question);
+    assert.equal(reply.completeness.returned, 0, question);
+    assert.match(reply.answer, /مش لاقي موقعًا منشورًا/u);
+  }
+});
+
+test('known governorates still return their matching Creativa hub', () => {
+  const reply = locationReply('مقر المعهد في قنا', true, value => value);
+  assert.equal(reply.disposition, 'supported');
+  assert.equal(reply.completeness.returned, 1);
+  assert.match(reply.answer, /NTI Qena/u);
+});
