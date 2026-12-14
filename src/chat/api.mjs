@@ -128,7 +128,8 @@ export function socialReply(question) {
   const arabic = /[\p{Script=Arabic}]/u.test(text);
   const howAreYou = /^(?:(?:hi|hello|hey|اهلا|مرحبا|السلام عليكم|هاي) )?(?:how are (?:you|u)|how are you doing|how s it going|ازيك|عامل ايه|عامله ايه|اخبارك ايه|كيف حالك)$/u.test(text);
   const greeting = /^(?:hi|hello|hey|good morning|good evening|hey there|السلام عليكم|اهلا|مرحبا|هاي|صباح الخير|مساء الخير)$/u.test(text);
-  const goodnight = /^(?:تصبح على خير|تصبحي على خير|تصبحوا على خير|تصبح على نور|ليله سعيده|ليلة سعيدة|good night|nighty night)$/u.test(text);\n  const farewell = /^(?:باي(?: يا (?:عم|معلم|باشا))?|سلام(?: يا (?:عم|معلم|باشا))?|مع السلامه|مع السلامة|في امان الله|اشوفك لاحقا|الى اللقاء|الي اللقاء|bye(?: ya (?:man|mate))?|goodbye|good bye|see you|see you later|take care)$/u.test(text);
+  const goodnight = /^(?:تصبح على خير|تصبحي على خير|تصبحوا على خير|تصبح على نور|ليله سعيده|ليلة سعيدة|good night|nighty night)$/u.test(text);
+  const farewell = /^(?:باي(?: يا (?:عم|معلم|باشا))?|سلام(?: يا (?:عم|معلم|باشا))?|مع السلامه|مع السلامة|في امان الله|اشوفك لاحقا|الى اللقاء|الي اللقاء|bye(?: ya (?:man|mate))?|goodbye|good bye|see you|see you later|take care)$/u.test(text);
   const compact=text.replace(/\s+/gu,'');
   const identity = /^(?:اسمك|اسمكايه|انتمين|مينانت|whoareyou|whatsyourname|whatisyourname)$/u.test(compact);
   const thanks = /^(?:thanks|thank you|شكرا|متشكر|تسلم)$/u.test(text);
