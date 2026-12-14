@@ -181,7 +181,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     if(social&&!continueDirectory){path=social.kind==='farewell'?'farewell':'social';return finish({answer:social.answer,historyBoundary:true,endConversation:social.endConversation===true,sources:[],refused:false,disposition:'social'},lang,input);}
     const turn=splitGreeting(input);
     let q=safeMessage(turn.question);
-    const explicitServiceIntent=/\b(?:nti|national telecommunication institute)\b.{0,50}\b(?:service|facility|lab|laboratory|fabrication|manufacturing)\b|\b(?:service|facility|lab|laboratory)\b.{0,50}\b(?:nti|pcb)\b|خدمات|خدمه|خدمة|معمل|مصنع|تصنيع.{0,30}(?:المعهد|nti|pcb)|(?:المعهد|nti).{0,40}(?:بيقدم|بتقدم|يوفر|خدمات|معمل|تصنيع)/iu.test(q);
+    const explicitServiceIntent=serviceAction||/\b(?:nti|national telecommunication institute)\b.{0,50}\b(?:service|facility|lab|laboratory|fabrication|manufacturing)\b|\b(?:service|facility|lab|laboratory)\b.{0,50}\b(?:nti|pcb)\b|خدمات|خدمه|خدمة|معمل|مصنع|تصنيع.{0,30}(?:المعهد|nti|pcb)|(?:المعهد|nti).{0,40}(?:بيقدم|بتقدم|يوفر|خدمات|معمل|تصنيع)/iu.test(q);
     // Location state is reusable only for a location-shaped answer or an
     // explicit new location query. A new subject must start with clean context.
     const locationPending=['nearest_location','location_directory_more'].includes(state.pending);
@@ -486,12 +486,12 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       // contains a relevant match; never replace a planner-selected catalog action.
       const plannerRequestedClarification=plan?.actions?.length===1&&plan.actions[0].tool==='clarify';
       const technicalEvidenceTurn=!route.catalog&&!route.browse&&!knownPrograms.length&&!namedTracks.length&&!route.applicationIntent&&!route.status;
-      if(!serviceAction&&technicalEvidenceTurn&&serviceMatches.length&&plannerRequestedClarification){
+      if(technicalEvidenceTurn&&serviceMatches.length&&plannerRequestedClarification){
         const recovered={tool:'find_official_service',ids:[],query:q,topic:q,entityKind:'services',followUp:false};
         plan={...plan,actions:[recovered]};
         steps=[{action:recovered,independent:false,offered:[],targets:[],scope:[],filtered:false}];
         trace.clarificationRecovery='matched_official_service_evidence';
-      }else if(!serviceAction&&technicalEvidenceTurn&&serviceMatches.length&&plan?.actions?.some(action=>['search_knowledge','search_catalog'].includes(action.tool))){
+      }else if(technicalEvidenceTurn&&serviceMatches.length&&plan?.actions?.some(action=>['search_knowledge','search_catalog'].includes(action.tool))){
         const actions=[...plan.actions];
         if(!actions.some(action=>action.tool==='find_official_service'))actions.push({tool:'find_official_service',ids:[],query:q,topic:'',entityKind:'services',followUp:false});
         plan={...plan,actions:actions.slice(0,3)};
@@ -499,7 +499,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         trace.serviceEvidenceAugmentation={matched:serviceMatches.length,actions:plan.actions.map(action=>action.tool)};
       }
       const clarificationOnly=plan?.actions?.length===1&&plan.actions[0].tool==='clarify';
-      if(!serviceAction&&clarificationOnly&&!serviceMatches.length){
+      if(clarificationOnly&&!serviceMatches.length){
         // Clarification is provisional: first run the original query through
         // the retriever, then retain only semantically retrieved official
         // service/facility records. Corpus-wide lexical matching is a useful
@@ -514,7 +514,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           trace.clarificationRetrieval={outcome:'failed',code:typeof error?.code==='string'?error.code:'retrieval_failed'};
         }
       }
-      if(!serviceAction&&clarificationOnly&&serviceMatches.length){
+      if(clarificationOnly&&serviceMatches.length){
         const recovered={tool:'find_official_service',ids:[],query:q,topic:q,
           entityKind:'services',followUp:false};
         plan={...plan,actions:[recovered]};

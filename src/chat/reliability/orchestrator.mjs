@@ -43,9 +43,9 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
     }
     const structuredIntent=route.programs.length>0||route.tracks.length>0||route.status||
       route.applicant||route.applicationIntent||route.compare||state.pending||state.audience||state.ids.length>0||state.choices.length>0||personal;
-    if(!plan&&run)try{
-      // Let the planner classify both structured workflows and open-ended requests.
-      // Retrieval tools still enforce official-source evidence before answering.
+    if(!plan&&run&&structuredIntent)try{
+      // Keep the planner for structured programme/application workflows.
+      // Open-ended questions go straight to official evidence retrieval.
       const budget=budgets(q,{targets:knownPrograms,parts:route.compound?2:1});
       const raw=await run('understanding',plannerMessages(q,state,route),budget.planner);
       plan=discoveryPlan(raw,q)??validateUnderstanding(raw,q,state,route);

@@ -55,7 +55,7 @@ test('planner uses retrieval-first intent routing without contradictory short-qu
  assert.doesNotMatch(prompt,/For a technical subject without an explicit NTI training request, do not use search_catalog/);
  assert.match(prompt,/not automatically a request for an NTI service/i);
 });
-test('unstructured requests reach the planner while deterministic concept intent remains local',async()=>{
+test('open-ended questions bypass the LLM router and go directly to evidence retrieval',async()=>{
  for(const question of [
   'What is DevOps?',
   'Explain cybersecurity',
@@ -67,7 +67,7 @@ test('unstructured requests reach the planner while deterministic concept intent
   const compiled=await compilePlan({route,state:parseState(null),browseTrack:null,field:null,
    wantedKind:null,trace,run:async()=>{plannerCalls++;return null;},direct:false,target:null,
    previousTracks:[],missingTechnical:false,personal:false});
-  assert.equal(plannerCalls,route.conceptIntent?0:1,question);
+  assert.equal(plannerCalls,0,question);
   assert.equal(compiled.plan.actions[0].tool,'search_knowledge',question);
   assert.equal(compiled.plan.actions[0].query,question);
  }
@@ -340,8 +340,8 @@ test('planner clarification recovers through matching official service evidence 
    plans:plan('clarify',{conversation:arabic?'ممكن توضّح قصدك؟':'Could you clarify what you mean?'}),
    answer:{claims:[['E1',arabic?'المرفق الرسمي بيوضح إن خدمة PCB تشمل تصميم النموذج الأولي والتجميع.':'The NTI PCB facility provides prototype design and assembly.']]},
    verification:{supported:[1]}});
-  assert.equal(trace.clarificationRecovery,'matched_official_service_evidence',question);
-  assert.equal(trace.actions[0].tool,'find_official_service',question);
+  assert.ok(trace.serviceEvidenceAugmentation?.matched>0,question);
+  assert.ok(trace.actions.some(action=>action.tool==='find_official_service'),question);
   assert.match(data.answer,arabic?/تصميم النموذج الأولي/:/prototype design/,JSON.stringify({question,data,actions:trace.actions}));
   assert.ok(data.sources.some(source=>source.url.includes('/pcbfab/')),question);
   assert.notEqual(data.disposition,'clarification_required',question);
@@ -1724,9 +1724,9 @@ test('a new technical request clears stale nearest-location memory before planni
   bindings:{}
  });
  assert.equal(trace.localPlan,'new_topic_after_location_prompt');
- assert.equal(trace.actions[0].tool,'out_of_scope');
- assert.notEqual(trace.actions[0].tool,'list_locations');
- assert.equal(data.disposition,'out_of_scope');
+ assert.ok(trace.actions.some(action=>action.tool==='find_official_service'));
+ assert.ok(!trace.actions.some(action=>action.tool==='list_locations'));
+ assert.equal(data.disposition,'supported');
 });
 
 test('PCB facility-location questions do not become a false branch-directory miss',async()=>{
