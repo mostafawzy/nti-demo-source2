@@ -57,7 +57,7 @@ test('English personal scholarship requests are not misrouted to audience direct
 
 test('model trace redaction masks email addresses and phone-like numbers',async()=>{
  const trace={model:'test-model',calls:{generation:0},stages:{},format:[],usage:[]};
- const run=modelRunner({AI:{}},'test-model',trace);
+ const run=modelRunner({AI:{}},async()=>({payload:{},format:{}}),trace);
  await run('generation',[{role:'user',content:'Contact person@example.com or call 01012345678'}],32);
  assert.match(trace.modelInputs[0].messages[0].content,/\[email\]/);
  assert.match(trace.modelInputs[0].messages[0].content,/\[number\]/);
