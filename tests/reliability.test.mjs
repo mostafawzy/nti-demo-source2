@@ -1547,6 +1547,12 @@ test('failed general retrieval falls back to safe conversational classification,
  assert.equal(unrelated.data.disposition,'out_of_scope');
  assert.doesNotMatch(unrelated.data.answer,/طريقة|وصفة|مكونات/u);
 });
+test('British programme wording is treated as catalogue and audience intent',()=>{
+ assert.equal(isCatalogBrowse('show all programmes'),true);
+ assert.equal(analyzeQuestion('show all programmes').catalog,true);
+ assert.equal(isGraduateProgramsRequest('programmes for graduates'),true);
+ assert.equal(isStudentProgramsRequest('programmes for students'),true);
+});
 test('AI programme wording discovers the full AI subject catalogue rather than one programme track',async()=>{
  const result=await ask({question:'What tracks are under the AI programme?'});
  const count=result.data.choices?.length??result.data.trackList?.groups?.reduce((n,g)=>n+g.tracks.length,0)??0;
