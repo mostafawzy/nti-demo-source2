@@ -37,15 +37,21 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
       trace.localPlan='program_comparison';
       plan={topicChange:true,actions:[comparisonAction(route)]};
     }
-    if(!plan&&run)try{
-      // One planner call owns the unresolved turn, including audience discovery.
-      // Invalid plans fall back through resolveActions to the original question;
-      // do not spend a second model call trying a narrower planner prompt.
+    const structuredIntent=route.programs.length>0||route.tracks.length>0||route.status||
+      route.applicant||route.applicationIntent||route.compare||route.catalog||state.pending||state.audience;
+    if(!plan&&run&&structuredIntent)try{
+      // Keep the planner only for structured programme/application workflows.
+      // Open-ended questions go straight to official evidence retrieval.
       const budget=budgets(q,{targets:knownPrograms,parts:route.compound?2:1});
       const raw=await run('understanding',plannerMessages(q,state,route),budget.planner);
       plan=discoveryPlan(raw,q)??validateUnderstanding(raw,q,state,route);
       if(!plan)trace.understandingFailure=raw?'invalid_plan':trace.format.at(-1)?.status??'empty';
     }catch(error){trace.understandingFailure=error.truncated?'output_truncated':'provider_error';}
+    if(!plan){
+      const tool=route.catalog?'search_catalog':'search_knowledge';
+      plan={topicChange:true,actions:[{tool,ids:[],query:q,topic:route.catalog?q:'',followUp:false}]};
+      trace.localPlan='direct_'+tool;
+    }
     const actions=resolveActions(route,plan,{browseTrack,state,field,wantedKind,direct});
     const steps=actions.map(original=>{
       const action={...original};
