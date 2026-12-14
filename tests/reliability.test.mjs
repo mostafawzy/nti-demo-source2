@@ -1236,7 +1236,7 @@ test('catalog follow-ups retain the selected program and mixed intents avoid dup
  assert.equal(follow.data.trackList.groups[0].tracks.length,tracks.filter(t=>t.program.id===hire.id).length);
  const mixed=await ask({question:'Show the catalog and tell me whether enrollment has begun.'},{plans:plan('list_programs',{current:true})});
  assert.equal(mixed.data.choices.length,programList.length);
- assert.match(mixed.data.answer,/applications/);
+ assert.match(mixed.data.answer,/registration/);
  assert.deepEqual(mixed.data.sources,[]);
 });
 
