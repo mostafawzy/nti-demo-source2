@@ -135,7 +135,7 @@ export async function agenticAsk(request, env, routes, {
       maxObservations: 24,
       deadlineMs: 22000,
       maxEvidence: 36,
-      generate: async ({ evidence, observations, agentSummary }) => {
+      generate: async ({ evidence, observations, agentSummary, evidenceLedger }) => {
         const outOfScope = observations.some(item => item.type === 'tool_result' && item.value?.type === 'out_of_scope');
         if (outOfScope) return {
           status: 'answered',
@@ -189,7 +189,8 @@ export async function agenticAsk(request, env, routes, {
               content: JSON.stringify({
                 question,
                 recentConversation: conversationTurns(state.turns),
-                evidence: evidence.map((item, index) => ({ id: index + 1, title: item.title, text: item.text.slice(0, 1800) }))
+                evidenceLedger: { summary: evidenceLedger?.summary ?? null, conflicts: evidenceLedger?.conflicts ?? [] },
+                evidence: evidence.map((item, index) => ({ id: index + 1, title: item.title, sourceType: item.sourceType, evidenceType: item.evidenceType, text: item.text.slice(0, 1800) }))
               })
             }
           ],
@@ -217,6 +218,8 @@ export async function agenticAsk(request, env, routes, {
     trace.toolCalls = result.agent?.toolCalls ?? 0;
     trace.toolNames = [...new Set((result.agent?.observations ?? []).filter(item => item.type === 'tool_result').map(item => item.name))];
     trace.evidenceCount = result.evidence?.length ?? 0;
+    trace.evidenceLedger = result.evidenceLedger ?? null;
+    trace.conflictCount = result.conflicts?.length ?? 0;
     trace.generationStatus = result.status ?? 'unknown';
     const observations = result.agent?.observations ?? [];
     const values = observations.filter(item => item.type === 'tool_result').map(item => item.value);
