@@ -36,6 +36,25 @@ test('knowledge, policy, procedure and website tools share the existing broad re
   assert.deepEqual(queries,Array(4).fill('What is the NTI application process?'));
 });
 
+
+test('rewritten agent queries cannot suppress original-query broad retrieval',async()=>{
+  const calls=[];
+  const tools=registry({
+    originalQuery:'What are the eligibility requirements for HireReady?',
+    retrieve:async(query,program)=>{
+      calls.push({query,program:program?.id??null});
+      return [{id:query,title:'Source',text:query,source:{url:resolve('/dey/HireReady.html')}}];
+    }
+  });
+  const result=await tools.execute('search_policies',{query:'HireReady applicant eligibility'});
+  assert.equal(result.type,'knowledge');
+  assert.deepEqual(calls.map(x=>x.query).sort(),[
+    'HireReady applicant eligibility',
+    'What are the eligibility requirements for HireReady?'
+  ].sort());
+  assert.equal(result.evidence.length,2);
+});
+
 test('catalog, eligibility, registration and portal tools adapt to existing semantic executor',async()=>{
   const tools=registry();
   const browse=await tools.execute('search_catalog',{topic:'artificial intelligence'});
