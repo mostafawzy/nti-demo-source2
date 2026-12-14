@@ -1432,9 +1432,11 @@ test('unverified branch addresses fail closed when no indexed chunk supports the
  const {data,trace}=await ask({question:'عنوان فرع العريش'},{
    rr:{payloads:[],retrieve:async()=>result([])}
  });
- assert.equal(trace.actions[0]?.tool,'find_location');
- assert.equal(data.refused,true);
- assert.deepEqual(data.sources,[]);
+ assert.equal(trace.actions[0]?.tool,'list_locations');
+ assert.equal(data.disposition,'not_found');
+ assert.equal(data.refused,false);
+ assert.ok(data.sources.some(source=>source.url===nti+'/contact_us.html'));
+ assert.match(data.answer,/مش لاقي مقرًا/u);
 });
 
 test('assistant identity questions receive a natural model-authored reply',async()=>{
@@ -1556,7 +1558,7 @@ test('location directory distinguishes main premises from Creativa and resolves 
  assert.match(monufia.answer,/شبين الكوم/);
  const nearest=locationReply('فين أقرب مقر للمعهد ليا؟',true,url=>url);
  assert.equal(nearest.disposition,'clarification_required');
- assert.match(nearest.answer,/أنهي محافظة أو منطقة/);
+ assert.match(nearest.answer,/إنت موجود فين/);
 });
 
 test('farewell meaning is not stripped as a greeting prefix',async()=>{
