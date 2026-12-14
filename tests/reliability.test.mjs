@@ -1521,6 +1521,14 @@ test('ambiguous short utterances use a conversational intent classifier instead 
  assert.equal(circuit.data.disposition,'clarification_required');
  assert.match(circuit.data.answer,/دائرة إلكترونية/u);
 });
+test('out-of-scope planner choices are refined into social replies when the utterance is only a personal statement',async()=>{
+ const casual=await ask({question:'انا جعان'},{plans:plan('out_of_scope'),answer:messages=>
+  messages[0].content.includes('Classify the utterance before replying')
+   ?{kind:'social',answer:'ربنا يهنيك!'}:null});
+ assert.equal(casual.data.disposition,'social');
+ assert.equal(casual.data.response_mode,'conversation');
+ assert.match(casual.data.answer,/ربنا يهنيك/u);
+});
 test('failed general retrieval falls back to safe conversational classification, not evidence insufficiency',async()=>{
  const empty={payloads:[],retrieve:async()=>result([])};
  const answer=messages=>{
