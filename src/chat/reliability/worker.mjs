@@ -464,13 +464,20 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }
       const clarificationOnly=plan?.actions?.length===1&&plan.actions[0].tool==='clarify';
       if(clarificationOnly&&!serviceMatches.length){
-        // The initial short-query prefetch is an optimization, not a gate.
-        // If planning asks to clarify, inspect the official corpus once before
-        // deciding that the question has no resolvable NTI meaning.
+        // Clarification is provisional: first run the original query through
+        // the retriever, then retain only semantically retrieved official
+        // service/facility records. Corpus-wide lexical matching is a useful
+        // supplement, but must not be the only recovery mechanism.
         try{
           if(!r)r=await getRetriever(env);
-          serviceMatches=relatedServiceHits(r.payloads??[],q,q);
-        }catch{}
+          const recovered=await r.retrieve(q,{top_k:12,parallel:true,auto_filters:false,mode:'hybrid'});
+          const semanticServices=(recovered.hits??[]).filter(hit=>isServiceEvidence(hit)&&official(hit.url));
+          serviceMatches=relatedServiceHits([...semanticServices,...(r.payloads??[])],q,q);
+          if(!serviceMatches.length)serviceMatches=semanticServices.slice(0,5);
+          trace.clarificationRetrieval={candidates:(recovered.hits??[]).length,officialServices:semanticServices.length};
+        }catch(error){
+          trace.clarificationRetrieval={outcome:'failed',code:typeof error?.code==='string'?error.code:'retrieval_failed'};
+        }
       }
       if(clarificationOnly&&serviceMatches.length){
         const recovered={tool:'find_official_service',ids:[],query:q,topic:q,
@@ -761,9 +768,17 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             disposition:reply&&!reply.refused?'field_not_documented_with_eligibility':'field_not_documented'};
         }
         if(!reply){
-          const reason=failed?'temporary_system_failure':
-            tool==='search_catalog'&&kind==='training'?'unsupported_assumption':'insufficient_evidence';
-          reply=missing(ar,reason);
+          const isolatedUnresolvedTerm=tool==='search_knowledge'&&q.trim().split(/\\s+/u).length===1&&
+            !route.catalog&&!knownPrograms.length&&!namedTracks.length&&!serviceMatches.length&&
+            !hits.length&&!evidence.length;
+          if(isolatedUnresolvedTerm){
+            reply=clarification(ar);
+            diag.outcome='clarification_required';
+          }else{
+            const reason=failed?'temporary_system_failure':
+              tool==='search_catalog'&&kind==='training'?'unsupported_assumption':'insufficient_evidence';
+            reply=missing(ar,reason);
+          }
         }
         if(tool==='get_eligibility'&&reply?.disposition==='insufficient_evidence'&&targets.length===1){
           const e=targets[0];const verified=official(e.url??e.overview);
