@@ -173,8 +173,9 @@ export function eligibility(entities,ar,{applicant=null,audience=null,funded=fal
       ?(ar?' (مخصص للخريجين، وليس للطلبة الحاليين)':' (for graduates, not current students)')
       :studentOnlyMismatch?(ar?' (مش مخصص للخريجين)':' (for students, not graduates)'):'';
     const name=label(e);
-    const linkedName=f.url?'['+name.replaceAll('\\\\','\\\\\\\\').replaceAll('[','\\\\[').replaceAll(']','\\\\]')+'](<'+f.url+'>)':name;
-    return linkedName+': '+(grant?grant[ar?'ar':'en']+' · ':'')+(base||unknown)+mismatchNote+(reviewNote?'\n'+reviewNote:'')+(notMet?(ar?'؛ الشرط المنشور ده مش متحقق في الحالة اللي ذكرتها.':'; this published criterion is not met in the situation you described.'):'');
+    const safeName=name.replaceAll('\\\\','\\\\\\\\').replaceAll('[','\\\\[').replaceAll(']','\\\\]');
+    const linkedName=f.url?'['+safeName+']('+f.url+')':safeName;
+    return '- '+linkedName+' — '+(grant?grant[ar?'ar':'en']+' · ':'')+(base||unknown)+mismatchNote+(reviewNote?'\\n  '+reviewNote:'')+(notMet?(ar?'؛ الشرط المنشور ده مش متحقق في الحالة اللي ذكرتها.':'; this published criterion is not met in the situation you described.'):'');
   };
   return {answer:rows.map(line).join('\n\n'),
     sources:[],
