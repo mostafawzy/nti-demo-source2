@@ -69,6 +69,7 @@ test('pre-retrieval interaction gate catches ordinary statements but leaves NTI 
   assert.equal(isInteractionCandidate('عايز انام'),true);
   assert.equal(isInteractionCandidate('عايز اكل'),true);
   assert.equal(isInteractionCandidate('مساء الخير'),true);
+  assert.equal(isInteractionCandidate('تصبخ على خير'),true);
   assert.equal(isInteractionCandidate('عايز كورسات AI'),false);
   assert.equal(isInteractionCandidate('عاوز اتعلم رقص'),false);
   assert.equal(isInteractionCandidate('pro gig'),false);
