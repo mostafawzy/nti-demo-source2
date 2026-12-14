@@ -27,7 +27,7 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
 
   const career=records.careerLaunch;
   const careerRequested=career?.aliases?.some(mentions)??false;
-  const scheduleQuestion=/\\b(?:hours?|daily|per day|work days?|attendance|schedule|online|offline|in person)\\b|ساعات|ساعه|يوميا|في اليوم|ايام|أيام|الحضور|نظام العمل|اونلاين|حضوري/u.test(q);
+  const scheduleQuestion=/\b(?:hours?|daily|per day|work days?|attendance|schedule|online|offline|in person)\b|ساعات|ساعه|يوميا|في اليوم|ايام|أيام|الحضور|نظام العمل|اونلاين|حضوري/u.test(q);
   if(careerRequested&&scheduleQuestion){
     const answer=ar
       ?'نظام CIT Career Launch بيكون 4 أيام في الأسبوع، بمعدل 6.5 ساعة تدريب يوميًا. التدريب صباحي والحضور مطلوب في مقر المعهد.'
@@ -38,8 +38,8 @@ export function institutionalReply(question,programs,ar,resolve,{hadTrack=false,
   const financingRows=records.financing??[];
   const financingRow=financingRows.find(f=>f.aliases?.some(mentions));
   const progigRequested=['progig','pro gig','بروجيج','برو جيج'].some(mentions);
-  const minimumAsked=/\\b(?:minimum|min amount|lowest amount)\\b|الحد الادني|اقل مبلغ|أقل مبلغ/u.test(q);
-  const maximumAsked=/\\b(?:maximum|max amount|up to)\\b|الحد الاقصي|اقصي مبلغ|أقصى مبلغ/u.test(q);
+  const minimumAsked=/\b(?:minimum|min amount|lowest amount)\b|الحد الادني|اقل مبلغ|أقل مبلغ/u.test(q);
+  const maximumAsked=/\b(?:maximum|max amount|up to)\b|الحد الاقصي|اقصي مبلغ|أقصى مبلغ/u.test(q);
   const financingAmountQuestion=minimumAsked||maximumAsked;
   if(allowFunding&&(progigRequested||financingRow&&(financingIntent(q)||financingAmountQuestion))&&(!hadTrack||progigRequested)){
     const row=financingRow??financingRows.find(f=>f.id==='progig-laptop-financing');
