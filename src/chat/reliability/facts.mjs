@@ -257,6 +257,28 @@ export function locationContextFromTurns(turns){
   }
   return '';
 }
+function locationEditDistance(a,b){
+  const previous=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    let diagonal=previous[0];previous[0]=i;
+    for(let j=1;j<=b.length;j++){
+      const above=previous[j];
+      previous[j]=Math.min(previous[j]+1,previous[j-1]+1,diagonal+(a[i-1]===b[j-1]?0:1));
+      diagonal=above;
+    }
+  }
+  return previous[b.length];
+}
+function resolveLocationTerm(term,rows){
+  const vocabulary=[...new Set(rows.flatMap(row=>[row.name,row.city,row.city_ar,...(row.aliases??[])]
+    .flatMap(value=>normalizeLocationText(value).split(/\\s+/u)).filter(token=>token.length>=3)))];
+  if(vocabulary.includes(term))return term;
+  if(term.length<6)return term;
+  const candidates=vocabulary.filter(candidate=>Math.abs(candidate.length-term.length)<=2&&
+    locationEditDistance(term,candidate)<=2);
+  return candidates.length===1?candidates[0]:term;
+}
+
 export function locationReply(question,ar,resolve,context=''){
   const rawQuestion=normalizeLocationText(question);
   const deictic=/\b(?:there|here|that area|that location)\b|هناك|فيها|فيه|بالمنطقه/u.test(rawQuestion);
@@ -270,7 +292,8 @@ export function locationReply(question,ar,resolve,context=''){
   const terms=normalized.split(/\s+/u).filter(x=>x.length>1&&!locationStopWords.has(x));
   const nearest=/\b(?:nearest|closest|near me)\b|اقرب|الاقرب/u.test(normalized);
   const outsideCairo=/خارج القاهره|برا القاهره|outside cairo/u.test(normalized);
-  const searchTerms=outsideCairo?terms.filter(term=>!['القاهره','cairo'].includes(term)):terms;
+  const searchTerms=(outsideCairo?terms.filter(term=>!['القاهره','cairo'].includes(term)):terms)
+    .map(term=>resolveLocationTerm(term,rows));
   if(outsideCairo&&!searchTerms.length)return {
     answer:ar?'تقصد أنهي محافظة أو مدينة؟':'Which governorate or city do you mean?',
     sources:[],refused:false,disposition:'clarification_required'
@@ -287,7 +310,8 @@ export function locationReply(question,ar,resolve,context=''){
     return searchTerms.every(term=>haystack.includes(term));
   }):(allRequested||creativaRequested||premisesRequested?categoryRows:[]);
   if(!matched.length){
-    if(allRequested)matched=categoryRows;
+    // A filtered request must never fall back to the entire directory.
+    if(allRequested&&!searchTerms.length)matched=categoryRows;
     else if(searchTerms.length){
       const source=locationKnowledge.source_url;
       return {
