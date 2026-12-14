@@ -1527,6 +1527,14 @@ test('unrelated practical how-to questions are redirected warmly without answeri
  assert.equal(data.disposition,'out_of_scope');
 });
 
+test('outside-Cairo location requests ask for a city when none is supplied',()=>{
+ const missing=locationReply('مقر المعهد خارج القاهرة',true,url=>url);
+ assert.equal(missing.disposition,'clarification_required');
+ const giza=locationReply('مقر المعهد خارج القاهرة في الجيزة',true,url=>url);
+ assert.equal(giza.disposition,'supported');
+ assert.ok(giza.completeness.returned>0);
+});
+
 test('location matching uses branch identity and city, never road-name fragments',()=>{
  const cairo=locationReply('مقر القاهرة',true,url=>url);
  assert.equal(cairo.completeness.returned,3);
