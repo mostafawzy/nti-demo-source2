@@ -279,7 +279,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const ordinalInput=ordinalIndex(q);
     const hasOrdinalTarget=ordinalInput>=0&&!!entity(state.choices[ordinalInput]);
     const semanticDecisionNeeded=!hasOrdinalTarget&&!route.audienceOnly&&!exactCatalog&&!applicationRequest&&!localTrackFact&&
-      !route.bareComparison&&!shortUnknown&&!applicationContinuation&&(
+      !route.bareComparison&&!shortUnknown&&!applicationContinuation&&!isStudentProgramsRequest(q)&&!isGraduateProgramsRequest(q)&&(
         route.compound||(knownPrograms.length>0&&!!route.remainder)||(namedTracks.length>0&&!!route.remainder)||
         (state.turns.length>0&&(knownPrograms.length>0||namedTracks.length>0))||
         (!knownPrograms.length&&!namedTracks.length&&!route.status&&!route.trackStatus&&!route.browse));
@@ -295,7 +295,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const semanticTools=new Set(semanticPlan?.actions?.map(action=>action.tool)??[]);
     const semanticAllows=(...tools)=>!semanticPlan||tools.some(tool=>semanticTools.has(tool));
     const studentProgramsRequest=isStudentProgramsRequest(q);
-    if(studentProgramsRequest&&!route.compound&&!route.status&&!route.applicant&&semanticAllows('get_eligibility','search_catalog','list_programs','list_program_tracks')){
+    if(studentProgramsRequest&&!route.compound&&!route.status&&!route.applicant){
       const eligible=matchingPrograms(programList,{audience:'students',funded:false});
       const details=eligibility(eligible,ar,{audience:'students'});
       if(details){
@@ -306,7 +306,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       }
     }
     const graduateProgramsRequest=isGraduateProgramsRequest(q);
-    if(graduateProgramsRequest&&!route.compound&&!route.status&&!route.applicant&&semanticAllows('get_eligibility','search_catalog','list_programs','list_program_tracks')){
+    if(graduateProgramsRequest&&!route.compound&&!route.status&&!route.applicant){
       const eligible=matchingPrograms(programList,{audience:'graduates',funded:false});
       const details=eligibility(eligible,ar,{audience:'graduates'});
       if(details){
