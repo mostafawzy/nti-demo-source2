@@ -95,13 +95,15 @@ test('wrong tool selection is cross-checked against an independent original-quer
       return [{id:'comparison-chunk',title:'Programme comparison',text:'HireReady and Upskilling and Creativa have different eligibility requirements and delivery modes.',source:{url:resolve('/dey/HireReady.html')}}];
     }
   });
-  // Simulate a planner incorrectly classifying a substantive comparison as learning help.
-  const result=await tools.execute('general_help',{kind:'learning'});
-  assert.equal(result.type,'general_help');
+  // Simulate a planner incorrectly selecting the location tool for a comparison.
+  const result=await tools.execute('search_locations',{query:'إيه الفرق بين HireReady و Upskilling و Creativa؟'});
+  assert.equal(result.type,'locations');
   assert.ok(result.independent_retrieval);
   assert.equal(result.independent_retrieval.query,'إيه الفرق بين HireReady و Upskilling و Creativa؟');
   assert.equal(result.independent_retrieval.evidence[0].id,'comparison-chunk');
   assert.equal(result.independent_retrieval.comparison.status,'possible_tool_misroute');
+  assert.equal(result.independent_retrieval.comparison.expected_task,'comparison');
+  assert.equal(result.independent_retrieval.comparison.selected_tool_family,'location');
   assert.ok(calls.some(call=>call.query==='إيه الفرق بين HireReady و Upskilling و Creativa؟'&&call.program===null));
 });
 
