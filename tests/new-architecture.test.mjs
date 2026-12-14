@@ -75,3 +75,22 @@ test('pre-retrieval interaction gate catches ordinary statements but leaves NTI 
   assert.equal(isInteractionCandidate('Cisco',{}, {bareTechnical:true}),false);
   assert.equal(isInteractionCandidate('What are the locations?'),false);
 });
+
+test('ordinary personal needs are resolved before retrieval instead of falling into evidence fallback',async()=>{
+  const {reliabilityAsk}=await import('../src/chat/reliability/worker.mjs');
+  const {routes}=await import('../src/site.mjs');
+  const request=new Request('https://www.nti.sci.eg/api/ask',{method:'POST',
+    body:JSON.stringify({question:'عايز أنام',eval_id:'NTI_EVAL_0001'})});
+  const trace=[];
+  const response=await reliabilityAsk(request,{AI:{run(){}}},routes,{
+    log:record=>trace.push(record),
+    getRetriever:async()=>({retrieve:async()=>assert.fail('social utterance must bypass retrieval')}),
+    model:async()=>({payload:{kind:'social',answer:'واضح إنك محتاج ترتاح شوية. تصبح على خير.'}})
+  });
+  const body=await response.json();
+  assert.equal(body.disposition,'social');
+  assert.match(body.answer,/محتاج ترتاح/);
+  assert.equal(trace[0].eval_id,'NTI_EVAL_0001');
+  assert.equal(trace[0].path,'interaction_social');
+  assert.equal(trace[0].actions[0].stage,'pre_retrieval');
+});
