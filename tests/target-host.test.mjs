@@ -8,5 +8,8 @@ test('private migration config enables only its named production host',()=>{
  assert.equal(usesTeamRag(req('nti-demo-source2.pages.dev'),env),true);
  assert.equal(isMainTeamRag(req('nti-sci-eg.pages.dev'),env),false);
  assert.equal(usesTeamRag(req('unrelated.pages.dev'),env),false);
+ assert.equal(usesTeamRag(req('43383261.nti-demo-source2.pages.dev'),env),true);
+ assert.equal(usesTeamRag(req('fix-live-rag-topic-routing.nti-demo-source2.pages.dev'),env),true);
+ assert.equal(usesTeamRag(req('evil-nti-demo-source2.pages.dev.evil.test'),env),false);
  assert.equal(usesTeamRag(req('nti-demo-source2.pages.dev'),{...env,NTI_TEAM_RAG_MAIN:''}),false);
 });
