@@ -65,3 +65,30 @@ return Response.json({
   total:null
 },{headers:{'cache-control':'no-store'}});
 }
+
+
+export async function clearAdminRecords(request,env,kind='traces'){
+  if(request.method!=='DELETE')return Response.json({error:'Method not allowed.'},{status:405});
+  const origin=request.headers.get('origin');
+  if(origin&&origin!==new URL(request.url).origin)return Response.json({error:'Origin not allowed.'},{status:403});
+  const expected=String(env?.NTI_TRACE_TOKEN??'');
+  if(!expected)return Response.json({error:'Tracing access is not configured.'},{status:503});
+  if((request.headers.get('authorization')??'')!=='Bearer '+expected)return Response.json({error:'Unauthorized.'},{status:401});
+  const kv=env?.NTI_CORPUS;
+  if(!kv?.list||!kv?.delete)return Response.json({error:'Tracing storage is unavailable.'},{status:503});
+  const prefix=kind==='feedback'?'ops:feedback:':'ops:trace:';
+  let cursor,deleted=0,pages=0;
+  do{
+    const page=await kv.list({prefix,limit:1000,...(cursor?{cursor}:{})});
+    const keys=Array.isArray(page.keys)?page.keys.map(item=>item.name).filter(Boolean):[];
+    for(let i=0;i<keys.length;i+=20){
+      await Promise.all(keys.slice(i,i+20).map(name=>kv.delete(name)));
+      deleted+=keys.slice(i,i+20).length;
+    }
+    pages++;
+    if(page.list_complete===true){cursor=null;break;}
+    cursor=typeof page.cursor==='string'&&page.cursor? page.cursor:null;
+    if(!cursor||pages>=1000)return Response.json({error:'Deletion stopped before the full trace history was cleared.',deleted,complete:false},{status:500});
+  }while(cursor);
+  return Response.json({ok:true,deleted,complete:true},{headers:{'cache-control':'no-store'}});
+}
