@@ -1519,6 +1519,16 @@ test('Arabic scholarship discovery preserves audience and funded filters',()=>{
  }
 });
 
+test('outside-scope replies are composed naturally when the planner omits conversation text',async()=>{
+ const {data,trace,prompts}=await ask({question:'عايز أنام'},{plans:plan('out_of_scope'),
+   answer:()=>({answer:'واضح إنك محتاج ترتاح شوية. أنا NTI Assistant، أقدر أساعدك في برامج المعهد وخدماته.'})});
+ assert.equal(data.disposition,'out_of_scope');
+ assert.match(data.answer,/محتاج ترتاح/);
+ assert.match(data.answer,/NTI Assistant/);
+ assert.equal(trace.calls.generation,1);
+ assert.match(prompts.at(-1)[0].content,/outside NTI scope/i);
+});
+
 test('unrelated practical how-to questions are redirected warmly without answering them',async()=>{
  const {data,trace}=await ask({question:'طريقة عمل المسقعة'},{plans:plan('out_of_scope',{conversation:'يا سلام على المسقعة! أنا NTI Assistant، متخصص في معلومات المعهد. للوصفة نفسها الأفضل ترجع لمصدر متخصص في الطبخ.'})});
  assert.equal(trace.actions[0].tool,'out_of_scope');
@@ -1533,6 +1543,18 @@ test('outside-Cairo location requests ask for a city when none is supplied',()=>
  const giza=locationReply('مقر المعهد خارج القاهرة في الجيزة',true,url=>url);
  assert.equal(giza.disposition,'supported');
  assert.ok(giza.completeness.returned>0);
+});
+
+test('specific unsupported cities never fall back to unrelated Cairo premises',()=>{
+ for(const question of ['موقع فرع العريش','موقع فرع طنطا','مركز فرع المعهد في طنطا']){
+   const reply=locationReply(question,true,url=>url);
+   assert.equal(reply.disposition,'not_found',question);
+   assert.equal(reply.completeness.returned,0,question);
+   assert.doesNotMatch(reply.answer,/Nasr City|Smart Village|New Capital/u);
+ }
+ const aswan=locationReply('موقع فرع المعهد في اسوان',true,url=>url);
+ assert.equal(aswan.completeness.returned,1);
+ assert.match(aswan.answer,/NTI Aswan/u);
 });
 
 test('location matching uses branch identity and city, never road-name fragments',()=>{
