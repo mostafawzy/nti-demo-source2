@@ -430,7 +430,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     }else if(isLocationQuestion(q)&&!route.compound&&!directTrackEvidence.length&&!browseTrack){
       const directory=locationReply(q,ar,resolve);
       if(directory){
-        path='location_directory';resetHistory=true;active=[];pending=directory.disposition==='clarification_required'&&(/\b(?:nearest|closest|near me)\b|اقرب|الاقرب/u.test(q))?'nearest_location':null;nextTopic='';
+        path='location_directory';resetHistory=true;active=[];const normalizedLocationQuery=q.replace(/[أإآ]/g,'ا');
+        pending=directory.disposition==='clarification_required'&&(/\b(?:nearest|closest|near me)\b|اقرب|الاقرب/u.test(normalizedLocationQuery))?'nearest_location':null;nextTopic='';
         trace.localPlan='structured_contact_directory';
         trace.actions.push({tool:'list_locations',returned:directory.completeness?.returned??0,
           expected:directory.completeness?.expected??null,complete:directory.completeness?.complete??false});
