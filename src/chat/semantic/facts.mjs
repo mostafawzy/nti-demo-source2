@@ -57,7 +57,7 @@ export function resolveEligibility(e,app){
 const targets=(refs,filter)=>refs.map(entity).filter(Boolean).filter(filter);
 const selectedProgram=x=>x?.program??(x&&!x.kind?x:undefined);
 
-export function createExecutor({resolve,retrieve,now=Date.now()}){
+export function createExecutor({resolve,retrieve,retrieveScoped=retrieve,now=Date.now()}){
   return async function execute(call,state){
     const {name,args}=call;
     const evidence=(label,text,path)=>{const source=sourceOf(label,path,resolve);return source?{title:label,text,source}:null;};
@@ -78,17 +78,23 @@ export function createExecutor({resolve,retrieve,now=Date.now()}){
       case 'compare_programs':{
         const subjects=[...new Set(args.program_ids.map(entity))].filter(p=>p&&!p.program&&!p.kind&&p.overview);
         if(subjects.length<2||subjects.length!==new Set(args.program_ids.map(id=>entity(id)?.id)).size)return bundle('unknown_entity');
-        const collected=await Promise.all(subjects.map(async p=>{
-          const rule=resolveEligibility(p,null).programRule;
-          const anchor=rule&&evidence(p.name,JSON.stringify({program:p.name,publishedEligibility:rule}),p.overview);
-          let sources=[];
-          try{sources=await retrieve(args.query,p);}catch{}
-          return {fact:{id:p.id,title:p.name,aspect:args.aspect,rule,source:anchor?.source},items:[...(anchor?[anchor]:[]),...(sources??[]).slice(0,4)].map(item=>({...item,comparisonProgram:p.id}))};
-        }));
-        // Interleave snippets so the evidence budget cannot be consumed by one side.
+        // Keep cross-programme recall separate from programme-scoped evidence.
+        // A broad chunk must never be relabelled as evidence for every compared programme.
+        const [broad,collected]=await Promise.all([
+          Promise.resolve().then(()=>retrieve(args.query,null)).catch(()=>[]),
+          Promise.all(subjects.map(async p=>{
+            const rule=resolveEligibility(p,null).programRule;
+            const anchor=rule&&evidence(p.name,JSON.stringify({program:p.name,publishedEligibility:rule}),p.overview);
+            let sources=[];
+            try{sources=await retrieveScoped(args.query,p);}catch{}
+            return {fact:{id:p.id,title:p.name,aspect:args.aspect,rule,source:anchor?.source},
+              items:[...(anchor?[anchor]:[]),...(sources??[]).slice(0,4)].map(item=>({...item,comparisonProgram:p.id}))};
+          }))
+        ]);
+        // Interleave programme evidence, then append unscoped chunks without assigning them to a side.
         const balanced=[];
         for(let i=0;i<5;i++)for(const side of collected)if(side.items[i])balanced.push(side.items[i]);
-        return bundle('programme_comparison',collected.map(x=>x.fact),balanced);
+        return bundle('programme_comparison',collected.map(x=>x.fact),[...balanced,...(broad??[]).slice(0,8)]);
       }
       case 'track_details':{
         const selected=targets(args.track_ids,byTrack);
