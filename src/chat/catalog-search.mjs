@@ -78,9 +78,14 @@ function matches(track,category,wanted){
   // unlike curriculum mentions or a match inside a mixed category title.
   const dedicated=new Set([...categoryTokens].filter(k=>k!=='engineering'));
   const exactCategory=[categoryTokens,dedicated].some(keys=>wanted.size===keys.size&&[...wanted].every(k=>keys.has(k)));
+  // A one-term subject can name a component of a broader official category.
+  // In that case the category itself is evidence for every track listed under it;
+  // requiring the track title to repeat the subject silently drops valid members.
+  const categorySubject=wanted.size===1&&categoryTokens.has([...wanted][0]);
   return [...wanted].every(k=>{
     if(titleTokens.has(k)|| (broad.includes(k)&&related(title,k)))return true;
-    // Dedicated category only, not unrelated courses in a bundled category.
+    if(categorySubject)return true;
+    // Multi-term queries still require an exact dedicated category or title evidence.
     return exactCategory&&(!broad.includes(k)||!titleConcepts.size||titleConcepts.has(k));
   });
 }
