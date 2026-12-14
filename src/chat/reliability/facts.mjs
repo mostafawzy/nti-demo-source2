@@ -204,8 +204,7 @@ export function locationReply(question,ar,resolve){
   const explicitAll=/\b(?:all|every|rest|remaining)\b|كل|جميع|كافه|كافة|كلها|كلهم|باقي|الباقي/u.test(normalized);
   const allRequested=explicitAll||!terms.length&&(/\b(?:list|addresses|locations|branches|sites)\b|عناوين|فروع|مواقع/u.test(normalized)||/مقار|مقرات/u.test(normalized));
   let matched=terms.length?rows.filter(row=>{
-    const addressTail=String(row.address_raw??'').split(/[–—-]/u).at(-1);
-    const haystack=normalizeLocationText([row.name,row.city,row.city_ar,addressTail,...(row.aliases??[])].join(' '));
+    const haystack=normalizeLocationText([row.name,row.city,row.city_ar,...(row.aliases??[])].join(' '));
     return terms.every(term=>haystack.includes(term));
   }):[];
   if(!matched.length){
