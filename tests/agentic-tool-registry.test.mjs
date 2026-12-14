@@ -120,6 +120,30 @@ test('tool output and independent chunks are both preserved for downstream evide
   assert.equal(result.independent_retrieval.comparison.requires_model_review,true);
 });
 
+test('programme comparison keeps broad original-query chunks unassigned and scoped chunks attributed',async()=>{
+  const calls=[];
+  const tools=registry({
+    originalQuery:'Compare HireReady and Upskilling eligibility and duration',
+    retrieve:async(query,program)=>{
+      calls.push({query,program:program?.id??null});
+      return [{id:program?'scoped-'+program.id:'broad-original',title:'Official comparison evidence',
+        text:program?'Programme-specific published duration and eligibility.':'Shared programme comparison context.',
+        source:{url:resolve('/dey/HireReady.html')}}];
+    }
+  });
+  const result=await tools.execute('compare_programs',{
+    program_ids:['dey-hireready','dey-upskilling-evening'],
+    aspect:'overview',
+    query:'Compare HireReady and Upskilling eligibility and duration'
+  });
+  assert.equal(result.type,'programme_comparison');
+  assert.ok(result.evidence.some(item=>item.id==='broad-original'&&!item.comparisonProgram));
+  assert.ok(result.evidence.some(item=>item.id==='scoped-dey-hireready'&&item.comparisonProgram==='dey-hireready'));
+  assert.ok(result.evidence.some(item=>item.id==='scoped-dey-upskilling-evening'&&item.comparisonProgram==='dey-upskilling-evening'));
+  assert.equal(calls.filter(call=>call.program===null).length,1);
+  assert.equal(calls.filter(call=>call.program!==null).length,2);
+});
+
 test('each registry owns its own request state',async()=>{
   const firstState={question:'first request'};
   const secondState={question:'second request'};
