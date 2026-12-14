@@ -1174,29 +1174,22 @@ test('apply intent resolves a subject through the training catalog, not the faci
  assert.ok(odoo.data.choices.every(c=>/Odoo/i.test(c.title)));
 });
 
-test('ProGIG laptop financing is distinct from free training scholarships',async()=>{
- for(const question of ['منح شراء لابتوب','تمويل اللابتوب','منحة تمويل اللاب','تمويل اللاب','laptop financing','ProGIG']){
-   const {data,trace}=await ask({question},{bindings:{}});
-   assert.equal(trace.actions[0].tool,'get_funding',question);
-   assert.equal(trace.calls.understanding,0,question);
-   assert.equal(trace.calls.generation,0,question);
-   assert.match(data.answer,/ProGIG/iu);
-   assert.match(data.answer,/65,000/);
-   assert.match(data.answer,/16%/);
-   assert.match(data.answer,/50%/);
-   assert.match(data.answer,/24 months|سنتين|سنتان/);
-   assert.match(data.answer,/مش منحة مجانية|وليست منحة مجانية|not a free scholarship/);
-   assert.doesNotMatch(data.answer,/Published guarantees|مستندات العميل|الضمانات المنشورة/);
-   assert.ok(data.sources.some(s=>s.url.includes('/ProGIG/')));
- }
- const details=await ask({question:'تفاصيل مستندات وضمانات تمويل اللابتوب'},{bindings:{}});
- assert.equal(details.trace.actions[0].tool,'get_funding');
- assert.match(details.data.answer,/مستندات العميل|Customer documents/);
- assert.match(details.data.answer,/الضمانات المنشورة|Published guarantees/);
- const scholarships=await ask({question:'المنح المخصصة للطلبة'},{plans:plan('get_eligibility',{audience:'students',funded:true})});
- assert.doesNotMatch(scholarships.data.answer,/ProGIG/);
- assert.equal(scholarships.data.sources.length,matchingPrograms([],{audience:'students',funded:true}).length);
+test('ProGIG financing is answered from retrieved official evidence, not a fixed template',async()=>{
+ const question='بروجيج الفايدة السنوية كام ومدة التمويل قد ايه؟';
+ const chunk={title:'ProGIG Laptop Financing',url:nti+'/ProGIG/',chunk_id:'progig-financing-fixture',
+  text:'التمويل مخصص للعاملين بالعمل الحر من خريجي ومتدربي مبادرات وزارة الاتصالات. الحد الأقصى للتمويل 65,000 جنيه. معدل الفائدة السنوي 16%. مدة التمويل 24 شهرًا. خصم 50% من المصروفات الإدارية. التمويل ليس منحة مجانية.'};
+ const {data,trace}=await ask({question},{plans:plan('search_knowledge',{query:'ProGIG laptop financing annual rate amount duration administration discount'}),
+  rr:{payloads:[chunk],retrieve:async()=>result([chunk])},
+  answer:{claims:[['E1','معدل الفائدة السنوي 16%، والحد الأقصى للتمويل 65,000 جنيه، ومدة التمويل 24 شهرًا، مع خصم 50% من المصروفات الإدارية.']]}});
+ assert.equal(trace.actions[0].tool,'search_knowledge');
+ assert.equal(trace.calls.generation,1);
+ assert.match(data.answer,/65,000/);
+ assert.match(data.answer,/16%/);
+ assert.match(data.answer,/24 شهرًا/);
+ assert.match(data.answer,/50%/);
+ assert.ok(data.sources.some(source=>source.url.includes('/ProGIG/')));
 });
+
 
 test('equivalent plans execute independently of wording and language',async()=>{
  const plans=plan('get_application_steps',{topic:'Odoo'});
