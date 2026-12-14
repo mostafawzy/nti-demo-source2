@@ -128,7 +128,7 @@
           link.className = 'nti-chat-inline-track';
           appendText(link,hit[0]);
           node.append(link);
-          used.add(url.href);
+          used.add(url.pathname+url.search+url.hash);
           offset = hit.index + hit[0].length;
         }
         appendText(node, value.slice(offset));
@@ -144,7 +144,7 @@
           link.className = 'nti-chat-inline-link';
           appendText(link,hit[1]);
           node.append(link);
-          used.add(url.href);
+          used.add(url.pathname+url.search+url.hash);
         } else appendText(node,hit[1]);
         offset = hit.index + hit[0].length;
       }
@@ -242,7 +242,7 @@
           reply.append(indicator);
         }
       }
-      const inlineUrls=inlineTrackLinks?new Set(turn.trackList.groups.flatMap(g=>g.tracks.map(t=>sourceUrl(t.url)?.href))):usedLinks;
+      const inlineUrls=inlineTrackLinks?new Set(turn.trackList.groups.flatMap(g=>g.tracks.map(t=>{const url=sourceUrl(t.url);return url?url.pathname+url.search+url.hash:null;})).filter(Boolean)):usedLinks;
       if (turn.sources?.length) {
         const links = document.createElement('ul');
         links.className = 'nti-chat-source-links';
@@ -250,7 +250,7 @@
         for (const source of turn.sources) {
           const link = document.createElement('a');
           const url = sourceUrl(source?.url);
-          if (!url || inlineUrls.has(url.href)) continue;
+          if (!url || inlineUrls.has(url.pathname+url.search+url.hash)) continue;
           link.href = url.href;
           link.textContent = source.title;
           const item = document.createElement('li');
