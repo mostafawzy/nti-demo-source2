@@ -9,7 +9,7 @@ const normalizedRank=value=>Number.isFinite(value)&&value>0?1/(60+value):0;
 // source ranks, and exact phrase evidence.
 export function rerankCandidates(rows,query,{targets=[],limit=32}={}){
   const terms=tokens(query).filter(token=>token.length>1);
-  const targetIds=new Set(targets.map(target=>target.id));
+  const targetIds=new Set(targets.flatMap(target=>[target.id,target.corpusId,target.program?.id,target.program?.corpusId].filter(Boolean)));
   const ranked=(rows??[]).map((row,index)=>{
     const text=tokens([row.title,row.heading_path?.join(' '),row.text].join(' '));
     const present=new Set(text);
