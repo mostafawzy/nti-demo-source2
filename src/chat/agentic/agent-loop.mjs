@@ -24,6 +24,7 @@ export async function runAgent({
   context = [],
   decide,
   execute,
+  registry,
   maxSteps = DEFAULTS.maxSteps,
   maxToolCalls = DEFAULTS.maxToolCalls,
   maxObservations = DEFAULTS.maxObservations,
@@ -33,9 +34,11 @@ export async function runAgent({
   if (typeof request !== 'string' || !request.trim()) {
     throw new TypeError('Agent request must be a non-empty string.');
   }
-  if (typeof decide !== 'function' || typeof execute !== 'function') {
-    throw new TypeError('Agent requires decide and execute functions.');
+  if (typeof decide !== 'function' || (!registry && typeof execute !== 'function') ||
+      (registry && (typeof registry.execute !== 'function' || typeof registry.has !== 'function' || typeof registry.validate !== 'function'))) {
+    throw new TypeError('Agent requires a decision function and either an executor or a validated tool registry.');
   }
+  const executeTool = registry ? registry.execute.bind(registry) : execute;
 
   const started = now();
   const deadline = started + Math.max(1, deadlineMs);
@@ -81,12 +84,23 @@ export async function runAgent({
     if (!calls.length) return result('tool_budget_exhausted', { observations, toolCalls, started });
 
     const scheduled = [];
+    let rejectedCalls = 0;
     for (const call of calls) {
       const name = call?.name;
       const args = call?.arguments ?? {};
       if (typeof name !== 'string' || !name || !args || typeof args !== 'object' || Array.isArray(args)) {
         observations.push({ type: 'invalid_tool_call', step });
         continue;
+      }
+      if (registry) {
+        try {
+          if (!registry.has(name)) throw Object.assign(new Error('Tool is not allow-listed.'), {code:'UNKNOWN_TOOL'});
+          registry.validate(name, args);
+        } catch (error) {
+          rejectedCalls += 1;
+          observations.push({type:'tool_validation_error',name,step,code:error?.code??'INVALID_TOOL_CALL',message:safeError(error)});
+          continue;
+        }
       }
       const signature = stable({ name, args });
       if (executed.has(signature)) {
@@ -96,14 +110,14 @@ export async function runAgent({
       executed.add(signature);
       scheduled.push({ name, args });
     }
-    if (!scheduled.length) return result('no_new_tool_calls', { observations, toolCalls, started });
+    if (!scheduled.length) return result(rejectedCalls ? 'tool_validation_failed' : 'no_new_tool_calls', { observations, toolCalls, started });
 
     toolCalls += scheduled.length;
     const remaining = Math.max(1, deadline - now());
     const results = await Promise.all(scheduled.map(async call => {
       try {
         const value = await withDeadline(
-          Promise.resolve().then(() => execute(call.name, call.args, { signal, step })),
+          Promise.resolve().then(() => executeTool(call.name, call.args, { signal, step })),
           remaining,
           signal
         );
