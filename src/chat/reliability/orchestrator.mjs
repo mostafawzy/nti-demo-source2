@@ -22,7 +22,7 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
       const audience=/graduates?|alumni|degree holders|الخريجين|خريجين|الخريجات|خريجات/.test(audienceText)?'graduates':
         /students?|undergraduates?|الطلبه|الطلاب|الطالبات|طلبه|طلاب|طالبات/.test(audienceText)?'students':null;
       const directoryIntent=/program|programme|course|training|opportunit|scholarship|grant|منح|المنح|منحه|منحة|برامج|برنامج|تدريب|فرص|مسارات/.test(audienceText);
-      const personalRequest=/\\b(?:can i apply|am i eligible|my eligibility|eligibility for me)\\b|انا|هل ينفع|اقدر|ممكن اقدم|شروط التقديم|اهليتي|مؤهل اقدم/u.test(audienceText);
+      const personalRequest=/\b(?:can i apply|am i eligible|my eligibility|eligibility for me)\b|انا|هل ينفع|اقدر|ممكن اقدم|شروط التقديم|اهليتي|مؤهل اقدم/u.test(audienceText);
       if(audience&&directoryIntent&&!personalRequest){
         const funded=/scholarship|grant|funded|free|منح|المنح|منحه|منحة|مموله|ممول|مجاني|مجانيه/.test(audienceText);
         plan={topicChange:true,actions:[{tool:'get_eligibility',ids:[],query:q,audience,funded,scope:'all',followUp:false}]};
