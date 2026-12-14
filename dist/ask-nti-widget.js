@@ -128,7 +128,7 @@
           link.className = 'nti-chat-inline-track';
           appendText(link,hit[0]);
           node.append(link);
-          used.add(url.pathname+url.search+url.hash);
+          used.add(sourceKey(url));
           offset = hit.index + hit[0].length;
         }
         appendText(node, value.slice(offset));
@@ -144,7 +144,7 @@
           link.className = 'nti-chat-inline-link';
           appendText(link,hit[1]);
           node.append(link);
-          used.add(url.pathname+url.search+url.hash);
+          used.add(sourceKey(url));
         } else appendText(node,hit[1]);
         offset = hit.index + hit[0].length;
       }
@@ -166,6 +166,12 @@
       if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return null;
       return url.origin === location.origin || url.origin === 'https://www.nti.sci.eg' ? url : null;
     } catch { return null; }
+  }
+
+  function sourceKey(url) {
+    if (!url) return '';
+    const path=url.pathname.replace(/\\/index\\.html?$/i,'/').replace(/\\/+$/,'')||'/';
+    return path+url.search+url.hash;
   }
 
   function appendBidiText(node,text) {
@@ -231,6 +237,7 @@
       question.textContent = turn.question;
       const reply = document.createElement('div');
       reply.className = 'nti-chat-reply';
+      reply.dir = 'auto';
       const inlineTrackLinks = renderTrackList(reply, turn.trackList);
       const usedLinks = inlineTrackLinks ? new Set() : format(reply, turn.answer || '', turn.sources, turn.contacts);
       if (active && index === turns.length - 1 && !turn.answer) {
@@ -242,7 +249,7 @@
           reply.append(indicator);
         }
       }
-      const inlineUrls=inlineTrackLinks?new Set(turn.trackList.groups.flatMap(g=>g.tracks.map(t=>{const url=sourceUrl(t.url);return url?url.pathname+url.search+url.hash:null;})).filter(Boolean)):usedLinks;
+      const inlineUrls=inlineTrackLinks?new Set(turn.trackList.groups.flatMap(g=>g.tracks.map(t=>{const url=sourceUrl(t.url);return url?sourceKey(url):null;})).filter(Boolean)):usedLinks;
       if (turn.sources?.length) {
         const links = document.createElement('ul');
         links.className = 'nti-chat-source-links';
@@ -250,7 +257,7 @@
         for (const source of turn.sources) {
           const link = document.createElement('a');
           const url = sourceUrl(source?.url);
-          if (!url || inlineUrls.has(url.pathname+url.search+url.hash)) continue;
+          if (!url || inlineUrls.has(sourceKey(url))) continue;
           link.href = url.href;
           link.textContent = source.title;
           const item = document.createElement('li');
