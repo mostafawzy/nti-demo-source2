@@ -79,12 +79,29 @@ const resultEvidence = result => [
   ...(Array.isArray(result?.items)?result.items:[]),
   ...(Array.isArray(result?.retrieved)?result.retrieved:[])
 ];
+const queryFamily = query => {
+  if(/\\b(?:compare|versus|vs|difference between)\\b|الفرق بين|قارن|مقارنه/u.test(query))return 'comparison';
+  if(/\\b(?:address|location|office|branch|headquarters|where is)\\b|عنوان|عناوين|مقر|مقرات|موقع|مواقع|فروع/u.test(query))return 'location';
+  if(/\\b(?:eligible|eligibility|requirements|qualify|who can apply)\\b|شروط|مؤهل|ينفع اقدم|اقدر اقدم/u.test(query))return 'eligibility';
+  if(/\\b(?:registration|apply|application|sign.?up)\\b|التسجيل|التقديم|اسجل|اقدم/u.test(query))return 'application';
+  if(/\\b(?:programs|programmes|tracks|catalog|courses)\\b|البرامج|المسارات|التراكات|الكورسات/u.test(query))return 'discovery';
+  return 'knowledge';
+};
+const toolFamily = name => ({
+  search_locations:'location',find_location:'location',list_locations:'location',
+  compare_programs:'comparison',compare_tracks:'comparison',
+  check_eligibility:'eligibility',eligibility:'eligibility',
+  get_registration_observations:'application',registration_status:'application',
+  search_catalog:'discovery',catalog_search:'discovery',get_program_details:'discovery',catalog_browse:'discovery'
+}[name]??'knowledge');
 function reconcileWithOriginalQuery(result,toolName,query,chunks){
   const toolEvidence=resultEvidence(result);
   const bestIndependent=Math.max(0,...chunks.map(item=>relevance(query,item)));
   const bestTool=Math.max(0,...toolEvidence.map(item=>relevance(query,item)));
-  const likelyMisroute=bestIndependent>=0.3&&
-    (['general_help','out_of_scope','clarify'].includes(toolName)||bestIndependent>bestTool+0.15);
+  const expected=queryFamily(query),selected=toolFamily(toolName);
+  const taskMismatch=expected!=='knowledge'&&expected!==selected;
+  const likelyMisroute=taskMismatch||bestIndependent>=0.3&&
+    (['out_of_scope','clarify'].includes(toolName)||bestIndependent>bestTool+0.15);
   return {
     ...result,
     independent_retrieval:{
@@ -95,6 +112,9 @@ function reconcileWithOriginalQuery(result,toolName,query,chunks){
       tool_evidence_count:toolEvidence.length,
       tool_evidence_coverage:Number(bestTool.toFixed(3)),
       comparison:{
+        expected_task:expected,
+        selected_tool_family:selected,
+        task_mismatch:taskMismatch,
         status:!chunks.length?'insufficient_independent_evidence':likelyMisroute?'possible_tool_misroute':
           bestIndependent>bestTool+0.15?'independent_chunks_more_relevant':'no_clear_retrieval_conflict',
         requires_model_review:true
