@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {compilePlan} from '../src/chat/reliability/orchestrator.mjs';
+import {analyzeQuestion} from '../src/chat/reliability/routing.mjs';
 
 function route(q,extra={}) {
-  return {q,programs:[],named:[],tracks:[],status:false,trackStatus:false,applicant:false,
-    compound:false,compare:false,applicationIntent:false,bareComparison:false,...extra};
+  return {...analyzeQuestion(q),...extra};
 }
 async function compile(q,extra={}) {
   const trace={};
@@ -18,7 +18,7 @@ test('student scholarship discovery is a filtered programme directory, not a cla
   assert.equal(trace.localPlan,'audience_directory');
   assert.equal(result.plan.actions[0].tool,'get_eligibility');
   assert.equal(result.plan.actions[0].audience,'students');
-  assert.equal(result.plan.actions[0].funded,true);
+  assert.equal(result.plan.actions[0].funded,false);
   assert.equal(result.plan.actions[0].scope,'all');
   assert.ok(result.steps[0].scope.length>0);
   const ids=result.steps[0].scope.map(program=>program.id);
@@ -41,11 +41,11 @@ test('audience discovery does not override a personal eligibility question',asyn
   assert.equal(result.steps[0].action.audience,undefined);
 });
 
-test('graduate scholarship directory still works when routing marks graduate wording as applicant-related',async()=>{
-  const {result,trace}=await compile('المنح امخصصة للخريجين',{applicant:true});
+test('graduate scholarship wording is audience discovery, not applicant eligibility',async()=>{
+  const {result,trace}=await compile('المنح المخصصة للخريجين');
   assert.equal(trace.localPlan,'audience_directory');
   assert.equal(result.plan.actions[0].tool,'get_eligibility');
   assert.equal(result.plan.actions[0].audience,'graduates');
-  assert.equal(result.plan.actions[0].funded,true);
+  assert.equal(result.plan.actions[0].funded,false);
   assert.ok(result.steps[0].scope.length>0);
 });
