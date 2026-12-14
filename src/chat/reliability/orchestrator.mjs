@@ -38,7 +38,7 @@ export async function compilePlan({route,state,browseTrack,field,wantedKind,trac
       plan={topicChange:true,actions:[comparisonAction(route)]};
     }
     const structuredIntent=route.programs.length>0||route.tracks.length>0||route.status||
-      route.applicant||route.applicationIntent||route.compare||route.catalog||state.pending||state.audience;
+      route.applicant||route.applicationIntent||route.compare||state.pending||state.audience;
     if(!plan&&run&&structuredIntent)try{
       // Keep the planner only for structured programme/application workflows.
       // Open-ended questions go straight to official evidence retrieval.
