@@ -478,6 +478,10 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         direct:directTrackEvidence.length>0,target,previousTracks,missingTechnical,
         personal:!!applicantEligibility(q)||requirementDimension(route.normalized)
       }));
+      // Persist the filters from the resolved plan, not as a side effect of one execution branch.
+      const resolvedFilter=steps.map(step=>step.action).find(action=>action.audience||typeof action.funded==='boolean');
+      if(resolvedFilter)audienceFilter={...(resolvedFilter.audience?{audience:resolvedFilter.audience}:{}),
+        funded:resolvedFilter.funded??state.funded??false};
       // A clarification is not the end of the pipeline when the indexed
       // official corpus already contains evidence matching the user's terms.
       // Recover through the same service retrieval/generation path used by an
