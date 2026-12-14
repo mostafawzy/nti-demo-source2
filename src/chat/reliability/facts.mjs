@@ -189,7 +189,7 @@ export const isStudentProgramsRequest=question=>{
 
 export const isGraduateProgramsRequest=question=>{
   const text=normalizeLocationText(question);
-  return /\\b(?:programs?|courses?|tracks?)\\s+(?:for|available to)\\s+graduates?\\b|\\bgraduates?\\s+(?:programs?|courses?|tracks?)\\b|البرامج?\\s+(?:الخاصه\\s+)?بالخريجين|برامج?\\s+الخريجين|مسارات?\\s+الخريجين|برامج?\\s+للخريجين/u.test(text);
+  return /\b(?:programs?|courses?|tracks?)\s+(?:for|available to)\s+graduates?\b|\bgraduates?\s+(?:programs?|courses?|tracks?)\b|البرامج?\s+(?:الخاصه\s+)?بالخريجين|برامج?\s+الخريجين|مسارات?\s+الخريجين|برامج?\s+للخريجين/u.test(text);
 };
 
 export const isContactQuestion=question=>{
