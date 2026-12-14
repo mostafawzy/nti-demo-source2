@@ -117,20 +117,38 @@
       const node = document.createElement(item ? 'li' : 'p');
       node.dir = 'auto';
       const rendered = (item ? item[3] : line.replace(/^#{1,6}\s+/, '')).replace(/\*\*([^*]+)\*\*/g, '$1');
+      function appendPlain(value) {
+        let offset = 0;
+        if (inline) for (const hit of value.matchAll(inline)) {
+          const url = titles.get(hit[0].toLowerCase());
+          if (!url) continue;
+          appendText(node, value.slice(offset,hit.index));
+          const link = document.createElement('a');
+          link.href = url.href;
+          link.className = 'nti-chat-inline-track';
+          appendText(link,hit[0]);
+          node.append(link);
+          used.add(url.href);
+          offset = hit.index + hit[0].length;
+        }
+        appendText(node, value.slice(offset));
+      }
+      const markdownLink = /\\[([^\\]]+)\\]\\(([^)\\s]+)\\)/g;
       let offset = 0;
-      if (inline) for (const hit of rendered.matchAll(inline)) {
-        const url = titles.get(hit[0].toLowerCase());
-        if (!url) continue;
-        appendText(node, rendered.slice(offset,hit.index));
-        const link = document.createElement('a');
-        link.href = url.href;
-        link.className = 'nti-chat-inline-track';
-        link.textContent = hit[0];
-        node.append(link);
-        used.add(url.href);
+      for (const hit of rendered.matchAll(markdownLink)) {
+        appendPlain(rendered.slice(offset,hit.index));
+        const url = sourceUrl(hit[2]);
+        if (url) {
+          const link = document.createElement('a');
+          link.href = url.href;
+          link.className = 'nti-chat-inline-link';
+          appendText(link,hit[1]);
+          node.append(link);
+          used.add(url.href);
+        } else appendText(node,hit[1]);
         offset = hit.index + hit[0].length;
       }
-      appendText(node, rendered.slice(offset));
+      appendPlain(rendered.slice(offset));
       if (item) list.append(node);
       else {
         list = null;
