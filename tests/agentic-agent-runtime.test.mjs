@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createAgentDecider, runAgenticResearch } from '../src/chat/agentic/agent-runtime.mjs';
+
+const tool = { type: 'function', function: { name: 'search_knowledge', description: 'Search', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'], additionalProperties: false } } };
+
+test('agent decider translates native Cloudflare tool calls into bounded tool decisions', async () => {
+  let payload;
+  const decider = createAgentDecider({
+    model: '@cf/test/model',
+    ai: { run: async (model, options) => {
+      payload = { model, options };
+      return { choices: [{ message: { tool_calls: [{ function: { name: 'search_knowledge', arguments: '{"query":"eligibility"}' } }] } }] };
+    } }
+  });
+  const decision = await decider({ request: 'Who can apply?', context: {}, tools: [tool], observations: [], remaining: { steps: 4 }, step: 0 });
+  assert.deepEqual(decision, { action: 'tools', calls: [{ name: 'search_knowledge', arguments: { query: 'eligibility' } }] });
+  assert.equal(payload.model, '@cf/test/model');
+  assert.equal(payload.options.tool_choice, 'auto');
+  assert.equal(payload.options.parallel_tool_calls, true);
+  assert.equal(payload.options.tools.at(-2).function.name, 'finish_research');
+});
+
+test('substantive turns perform original-query retrieval before the first agent decision', async () => {
+  const order = [];
+  const registry = {
+    tools: [tool],
+    has: name => name === 'search_knowledge',
+    validate: () => true,
+    execute: async (name, args) => {
+      order.push('retrieve:' + args.query);
+      return { type: 'knowledge', evidence: [{ id: 'chunk-1', title: 'Source', text: 'Original evidence', source: { url: 'https://www.nti.sci.eg/about' } }] };
+    }
+  };
+  const result = await runAgenticResearch({
+    request: 'What does NTI do?',
+    registry,
+    decide: async state => {
+      order.push('decide:' + state.observations.length);
+      return { action: 'final', answer: 'Research complete' };
+    },
+    generate: async input => {
+      order.push('generate:' + input.evidence.length);
+      return { status: 'answered', answer: 'Verified answer', sources: [input.evidence[0].source] };
+    }
+  });
+  assert.deepEqual(order, ['retrieve:What does NTI do?', 'decide:1', 'generate:1']);
+  assert.equal(result.answer, 'Verified answer');
+  assert.equal(result.evidence.length, 1);
+  assert.equal(result.partial, false);
+  assert.equal(result.agent.toolCalls, 1);
+});
+
+test('agent may retrieve again after inspecting initial evidence and evidence is deduplicated', async () => {
+  let count = 0;
+  const registry = {
+    tools: [tool],
+    has: name => name === 'search_knowledge',
+    validate: () => true,
+    execute: async (name, args) => {
+      count++;
+      return { type: 'knowledge', evidence: [{ id: count === 1 ? 'chunk-a' : 'chunk-a', title: 'Source', text: args.query, source: { url: 'https://www.nti.sci.eg/about' } }] };
+    }
+  };
+  const result = await runAgenticResearch({
+    request: 'Compare two NTI programs',
+    registry,
+    decide: async state => state.step === 0
+      ? { action: 'tools', calls: [{ name: 'search_knowledge', arguments: { query: 'programme comparison details' } }] }
+      : { action: 'final', answer: 'Enough evidence' },
+    generate: async input => ({ status: 'answered', answer: 'Partial', evidenceCount: input.evidence.length })
+  });
+  assert.equal(count, 2);
+  assert.equal(result.evidence.length, 1);
+  assert.equal(result.evidenceCount, 1);
+});
+
+test('clarification is returned without generating an unsupported factual answer', async () => {
+  let generated = false;
+  const registry = { tools: [tool], has: () => true, validate: () => true, execute: async () => ({ evidence: [] }) };
+  const result = await runAgenticResearch({
+    request: 'Which one?',
+    registry,
+    decide: async () => ({ action: 'clarify', question: 'Which NTI programme do you mean?' }),
+    generate: async () => { generated = true; return {}; }
+  });
+  assert.equal(result.status, 'clarify');
+  assert.equal(result.answer, 'Which NTI programme do you mean?');
+  assert.equal(generated, false);
+});
+
+test('greetings can opt out of initial retrieval', async () => {
+  let calls = 0;
+  const registry = { tools: [tool], has: () => true, validate: () => true, execute: async () => { calls++; return { evidence: [] }; } };
+  await runAgenticResearch({
+    request: 'Hello',
+    registry,
+    initialRetrieval: false,
+    decide: async () => ({ action: 'final', answer: 'Hello' }),
+    generate: async () => ({ status: 'answered', answer: 'Hello' })
+  });
+  assert.equal(calls, 0);
+});

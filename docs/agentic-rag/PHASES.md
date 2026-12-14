@@ -17,7 +17,9 @@ Exit gate: every regression case can be mapped to the exact failing stage, or ex
 - [x] Add request-local observations, duplicate-call suppression, and failure isolation.
 - [x] Add a typed, allow-listed registry with argument validation and adapters for catalog, track details, eligibility, registration observations, portal links, locations, and knowledge/website/policy/procedure retrieval.
 - [x] Wire registry allow-list and schema validation into the bounded agent loop.
+- [x] Add a Cloudflare AI native-tool decision adapter and a research runner with mandatory original-query retrieval, bounded iterative tool use, and evidence aggregation.
 - [ ] Create the registry from request-scoped production runtime dependencies (retriever, source resolver, request context, and deadline).
+- [ ] Wire the research runner and grounded composer behind a Preview-only /api/ask flag.
 - [ ] Execute unit tests for repeated retrieval, parallel calls, invalid tools/arguments, duplicate calls, max-step exhaustion, timeout, and tool failure isolation.
 
 Exit gate: deterministic tests prove the model can retrieve, inspect observations, and retrieve again without route lock-in.

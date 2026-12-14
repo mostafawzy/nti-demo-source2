@@ -31,7 +31,8 @@ export async function runAgent({
   maxToolCalls = DEFAULTS.maxToolCalls,
   maxObservations = DEFAULTS.maxObservations,
   deadlineMs = DEFAULTS.deadlineMs,
-  signal
+  signal,
+  initialObservations = []
 }) {
   if (typeof request !== 'string' || !request.trim()) {
     throw new TypeError('Agent request must be a non-empty string.');
@@ -44,9 +45,9 @@ export async function runAgent({
 
   const started = now();
   const deadline = started + Math.max(1, deadlineMs);
-  const observations = [];
+  const observations = Array.isArray(initialObservations) ? initialObservations.slice(-maxObservations) : [];
   const executed = new Set();
-  let toolCalls = 0;
+  let toolCalls = observations.filter(item => item?.type === 'tool_result').length;
 
   const snapshot = step => ({
     request,
