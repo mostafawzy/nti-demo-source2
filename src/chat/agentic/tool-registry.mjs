@@ -77,6 +77,17 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
   const requestState=state&&typeof state==='object'?state:{};
   const original=String(originalQuery??requestState.question??'').trim();
   const retrievalCache=new Map();
+  const pathCache=new Map();
+  const retrievePath=(query,program)=>{
+    const key=JSON.stringify([query,program?.id??null]);
+    if(pathCache.has(key))return pathCache.get(key);
+    const pending=Promise.resolve().then(()=>retrieve(query,program)).catch(error=>{
+      pathCache.delete(key);
+      throw error;
+    });
+    pathCache.set(key,pending);
+    return pending;
+  };
   const retrieveWithRecallFloor=async(query,program)=>{
     const key=JSON.stringify([query,program?.id??null]);
     if(retrievalCache.has(key))return retrievalCache.get(key);
@@ -86,7 +97,7 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
     if(query!==original||program)paths.push({query,program:program??null});
     if(!paths.length)paths.push({query,program:program??null});
     const unique=[...new Map(paths.map(path=>[JSON.stringify([path.query,path.program?.id??null]),path])).values()];
-    const pending=Promise.allSettled(unique.map(path=>retrieve(path.query,path.program)));
+    const pending=Promise.allSettled(unique.map(path=>retrievePath(path.query,path.program)));
     const result=pending.then(results=>{
       const fulfilled=results.filter(x=>x.status==='fulfilled').map(x=>Array.isArray(x.value)?x.value:[]);
       if(!fulfilled.length||results.every(x=>x.status==='rejected'))throw results.find(x=>x.status==='rejected')?.reason??new Error('Retrieval failed');
