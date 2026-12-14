@@ -23,9 +23,7 @@
       "kind": "nti_premises",
       "name": "Smart Village",
       "aliases": [
-        "القرية الذكية",
-        "القاهرة",
-        "Cairo main premises"
+        "القرية الذكية"
       ],
       "city": "Giza",
       "city_ar": "الجيزة"
@@ -36,9 +34,7 @@
       "name": "New Capital",
       "aliases": [
         "العاصمة الجديدة",
-        "العاصمة الادارية",
-        "القاهرة",
-        "Cairo main premises"
+        "العاصمة الادارية"
       ],
       "city": "New Capital",
       "city_ar": "العاصمة الجديدة"
