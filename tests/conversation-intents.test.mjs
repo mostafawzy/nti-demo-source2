@@ -89,6 +89,8 @@ test('Cairo address requests return all three main NTI premises', () => {
   assert.match(reply.answer, /Smart Village/u);
   assert.match(reply.answer, /New Capital/u);
   assert.doesNotMatch(reply.answer, /NTI Qena/u);
+  assert.doesNotMatch(reply.answer, /17 موقعًا/u);
+  assert.doesNotMatch(reply.answer, /كل العناوين المنشورة/u);
 });
 
 test('known governorates still return their matching Creativa hub', () => {
