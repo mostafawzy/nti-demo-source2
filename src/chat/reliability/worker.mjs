@@ -252,7 +252,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         path='program_ordinal';return finish(listCatalog([ordinalTarget],ar,resolve),lang,input,turn.greeted);
       }
     }
-    if(!state.pending&&!state.audience&&!state.turns.length&&!route.compound&&!route.status&&!route.applicant&&
+    if(!state.pending&&!state.audience&&!state.topic&&!route.compound&&!route.status&&!route.applicant&&
        !knownPrograms.length&&!namedTracks.length&&isCatalogBrowse(q)){
       path='list_programs';
       return finish(listCatalog([],ar,resolve),lang,input,turn.greeted);
