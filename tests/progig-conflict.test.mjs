@@ -33,6 +33,7 @@ test('Career Launch schedule answers daily hours and weekly attendance from its 
 
 test('short PCB phrases resolve to the documented NTI PCB service', async () => {
   const {serviceTopicReply} = await import('../src/chat/semantic/service-topics.mjs');
+  assert.equal(serviceTopicReply('دائرة PCB', value => value), null);
   for (const question of ['pcb circuits', 'عمل دائرة pcb']) {
     const result = serviceTopicReply(question, value => value);
     assert.ok(result, question);
