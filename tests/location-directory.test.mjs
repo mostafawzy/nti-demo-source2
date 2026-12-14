@@ -53,3 +53,20 @@ test('location context resolves deictic references from the last location turn',
   const cairo=[{user:'Where is NTI in Cairo?',assistant:'NTI premises in Cairo.'}];
   assert.equal(locationContextFromTurns(cairo),'cairo');
 });
+
+
+test('generic premises wording opens the complete directory without carrying a prior city',()=>{
+  for(const question of ['العناوين','عناوين المعهد','المقرات','أماكن المعهد']){
+    assert.equal(isLocationQuestion(question),true,question);
+    const result=locationReply(question,true,identity,'cairo');
+    assert.equal(result.completeness.returned,17,question);
+    assert.match(result.answer,/17 موقعًا/u);
+  }
+});
+
+test('only a known locality is inherited as a location follow-up',()=>{
+  assert.equal(isLocationFollowUp('What about Asyut?'),true);
+  assert.equal(isLocationFollowUp('تصبح على خير'),false);
+  assert.equal(isLocationFollowUp('عايز أنام'),false);
+  assert.equal(isLocationFollowUp('المقرات'),false);
+});
