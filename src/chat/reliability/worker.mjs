@@ -464,7 +464,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
 
     // Explicit selections and unambiguous directory operations need no model.
     // Free text is interpreted before any legacy lookup can consume part of it.
-    const directoryOnly=(route.browse||route.catalog)&&!state.turns.length&&!state.pending&&!state.audience&&!state.ids.length||
+    const directoryOnly=(route.browse||route.catalog)&&!route.audience&&!state.turns.length&&!state.pending&&!state.audience&&!state.ids.length||
       trace.keyboardRecovered||route.trackStatus&&namedTracks.length&&!route.compound;
     if(directoryOnly&&!directTrackEvidence.length&&!browseTrack){
       const exact=exactFast(route,ar,resolve,state);
