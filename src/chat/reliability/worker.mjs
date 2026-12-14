@@ -305,7 +305,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
         path='track_overview';active=[t];
         return finish(browse(t,ar,resolve),lang,input,turn.greeted);
       }
-      const shortTopic=q.split(/\\s+/u).length<=3&&!/[؟?]/u.test(q)&&!route.status&&!route.applicant&&!route.compound;
+      const shortTopic=q.split(/\s+/u).length<=3&&!/[؟?]/u.test(q)&&!route.status&&!route.applicant&&!route.compound;
       if(shortTopic&&!route.browse&&!knownPrograms.length&&listed?.trackList?.groups.length){
         const listedIds=trackIdsFromList(listed);
         if(state.turns.length&&!listedIds.some(id=>state.ids.includes(id)||state.choices.includes(id)))resetHistory=true;
