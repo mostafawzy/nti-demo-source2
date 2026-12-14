@@ -432,8 +432,8 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       if(directory){
         path='location_directory';resetHistory=true;active=[];pending=directory.disposition==='clarification_required'&&(/\b(?:nearest|closest|near me)\b|اقرب|الاقرب/u.test(q))?'nearest_location':null;nextTopic='';
         trace.localPlan='structured_contact_directory';
-        trace.actions.push({tool:'list_locations',returned:directory.completeness.returned,
-          expected:directory.completeness.expected,complete:directory.completeness.complete});
+        trace.actions.push({tool:'list_locations',returned:directory.completeness?.returned??0,
+          expected:directory.completeness?.expected??(locationDataVersion?17:0),complete:directory.completeness?.complete??false});
         return finish(directory,lang,input,turn.greeted);
       }
       const action={tool:'find_location',ids:[],query:q,followUp:false};
