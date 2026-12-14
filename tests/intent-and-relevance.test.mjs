@@ -20,6 +20,11 @@ test('generic availability is not misclassified as registration status',()=>{
   assert.equal(registration.status,true);
 });
 
+test('planner distinguishes institutional initiatives from registration status',()=>{
+  const prompt=plannerMessages('المبادرات المتاحة',parseState(null),analyzeQuestion('المبادرات المتاحة'));
+  assert.match(prompt[0].content,/initiatives.*not a training programme or track/u);
+  assert.match(prompt[0].content,/Do not treat the word available by itself as registration status/u);
+});
 test('planner registration-status actions are rejected without a status intent',()=>{
   const route=analyzeQuestion('المبادرات المتاحة');
   const actions=resolveActions(route,{actions:[{tool:'get_registration_status',ids:[],query:'availability'}]},{

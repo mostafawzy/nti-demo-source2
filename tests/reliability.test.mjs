@@ -1496,6 +1496,25 @@ test('a subject, funding and audience constrain the same catalog search across t
 });
 
 
+test('AI programme wording discovers the full AI subject catalogue rather than one programme track',async()=>{
+ const result=await ask({question:'What tracks are under the AI programme?'});
+ const count=result.data.choices?.length??result.data.trackList?.groups?.reduce((n,g)=>n+g.tracks.length,0)??0;
+ assert.equal(count,15);
+});
+test('official link requests return links for a subject and for prior selected tracks',async()=>{
+ const standalone=await ask({question:'Show me the official links for the AI track.'});
+ assert.ok(standalone.data.sources.length>=1);
+ assert.ok(standalone.data.sources.every(source=>source.url));
+ const ai=await ask({question:'AI tracks at NTI'});
+ const followup=await ask({question:'Show me the official links.',state:ai.data.state});
+ assert.ok(followup.data.sources.length>=15);
+ assert.ok(followup.data.sources.every(source=>source.url));
+});
+test('unspecified availability asks for the intended category instead of registration status',async()=>{
+ const result=await ask({question:'ايه المتاح؟'});
+ assert.equal(result.data.disposition,'clarification_required');
+ assert.match(result.data.answer,/البرامج والمسارات/u);
+});
 test('unresolved single-word technical terms do not trigger lexical-only service answers',async()=>{
  const circuit=await ask({question:'circuit'});
  assert.equal(circuit.data.disposition,'clarification_required');

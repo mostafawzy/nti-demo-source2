@@ -226,6 +226,12 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const selectedTrackContext=[...state.ids,...state.choices].some(id=>isTrack(entity(id)));
     const localTrackFact=!!trackField(route.remainder||q)&&(namedTracks.length>0||selectedTrackContext);
     const availabilityQuestion=/\b(?:available|availability|open|closed)\b|متاحه?|متوفره?|مفتوحه?|مقفوله?|مغلقه?/u.test(q);
+    const availabilityCategory=/\b(?:initiatives?|services?|labs?|laboratories|facilities|scholarships?|grants?|locations?|branches?)\b|مبادرات|خدمات|معامل|معمل|مختبر|مراكز|مواقع|فروع|منح/u.test(q);
+    if(availabilityQuestion&&!route.catalog&&!route.programs.length&&!route.tracks.length&&!route.audience&&!route.status&&!route.trackStatus&&!route.applicant&&!route.applicationIntent&&!availabilityCategory){
+      path='clarify_availability';active=[];pending=null;nextTopic='';
+      trace.actions.push({tool:'clarify',reason:'unspecified_availability_scope'});
+      return finish({answer:textFor(ar,'تقصد إيه بالمتاح في المعهد: البرامج والمسارات، ولا المبادرات والخدمات، ولا حالة التقديم لبرنامج معين؟','Do you mean available programmes and tracks, NTI initiatives and services, or the registration status of a specific programme?'),sources:[],choices:[],selection:'',refused:false,disposition:'clarification_required'},lang,input,turn.greeted);
+    }
     const exactCatalog=route.catalog&&!route.audience&&!route.compound&&!route.applicant&&!route.status&&!availabilityQuestion;
     const applicationRequest=route.applicationIntent&&!route.compound&&!route.status;
     const shortUnknown=!knownPrograms.length&&!namedTracks.length&&q.trim().split(/\s+/u).length===1;
@@ -431,6 +437,36 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const contextual=field&&!namedTracks.length&&!knownPrograms.length&&shortFollowUp(route.normalized,field);
     const previous=previousTracks.length===1?previousTracks[0]:browseTrack;
     const target=namedTracks.length===1?namedTracks[0]:contextual?previous:null;
+    const linkRequest=/\b(?:official\s+)?(?:links?|urls?|websites?)\b|روابط|الروابط|لينكات?|الرابط/u.test(q);
+    if(linkRequest){
+      const linkTracks=uniq([...previousTracks,...namedTracks]).filter(isTrack);
+      const linkSources=[...new Map(linkTracks.filter(track=>track.url).map(track=>({
+        title:label(track)+' · '+label(track.program),url:resolve(track.url)
+      })).filter(source=>source.url).map(source=>[source.url,source])).values()];
+      if(linkSources.length){
+        path='track_links';active=linkTracks;nextTopic=state.topic;
+        trace.actions.push({tool:'get_track_details',field:'official_links',entityIds:linkTracks.map(track=>track.id)});
+        return finish({answer:textFor(ar,'دي الروابط الرسمية للمسارات اللي اتكلمنا عنها:','Here are the official links for the tracks we discussed:'),sources:linkSources,choices:[],selection:'',refused:false,disposition:'supported'},lang,input,turn.greeted);
+      }
+      const linkQuery=q.replace(/\b(?:show|me|the|official|links?|urls?|websites?|for|please|give|provide|send)\b|روابط|الروابط|لينكات?|الرابط|الرسمية|الرسميه|الرسمي|ممكن|هات|اعرض|وريني|ابعت/giu,' ').replace(/\s+/gu,' ').trim();
+      const subjectLinks=linkQuery?catalogSubjectReply(linkQuery,resolve,{language:lang,registrationNote:false}):null;
+      if(subjectLinks?.trackList&&subjectLinks.sources?.length){
+        path='catalog_links';active=[];nextTopic=linkQuery;
+        trace.actions.push({tool:'search_catalog',query:linkQuery,reason:'official_links'});
+        return finish({...subjectLinks,disposition:'supported'},lang,input,turn.greeted);
+      }
+      if(knownPrograms.length===1){
+        const programReply=browse(knownPrograms[0],ar,resolve);
+        if(programReply){
+          path='program_links';active=[knownPrograms[0]];nextTopic=knownPrograms[0].title;
+          trace.actions.push({tool:'list_program_tracks',entityIds:[knownPrograms[0].id],reason:'official_links'});
+          return finish({...programReply,disposition:'supported'},lang,input,turn.greeted);
+        }
+      }
+      path='clarify_links';active=[];
+      return finish(clarification(ar,knownPrograms),lang,input,turn.greeted);
+    }
+
     if(contextual&&previousTracks.length>1&&!route.compound&&!route.status){
       path='track_field';active=previousTracks;
       if(field==='curriculum'){
