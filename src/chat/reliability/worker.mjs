@@ -378,7 +378,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
       const program=route.programs[0];
       const criteria=eligibility([program],ar);
       const status=registration([program],ar);
-      const reply={answer:[criteria?.answer,status.answer].filter(Boolean).join('\\n\\n'),
+      const reply={answer:[criteria?.answer,status.answer].filter(Boolean).join('\n\n'),
         sources:[...(criteria?.sources??[]),...(status.sources??[])],
         selection:program.id,refused:false,
         disposition:criteria?.disposition==='supported'?'partially_supported':criteria?.disposition??status.disposition};
