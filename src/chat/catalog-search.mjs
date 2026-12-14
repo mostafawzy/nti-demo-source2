@@ -70,16 +70,16 @@ function matches(track,category,wanted){
   const title=norm(track.title), code=norm(track.code??''), cat=norm(category.title);
   const titleTokens=tokens(title+' '+code), categoryTokens=queryTerms(cat);
   const broad=equivalents.map(([, ,key])=>key);
-  const categoryConcepts=concepts(cat);
-  // Published category membership is part of the catalog evidence. A query
-  // matching one concept in a compound category should return that category's
-  // listed tracks, rather than silently reducing coverage to title matches.
-  const categoryMatch=[...wanted].every(k=>
-    categoryTokens.has(k)||categoryConcepts.has(k)||(broad.includes(k)&&related(cat,k))
-  );
-  return [...wanted].every(k=>
-    titleTokens.has(k)||(broad.includes(k)&&related(title,k))||categoryMatch
-  );
+  const titleConcepts=concepts(title);
+  // A dedicated "[field] Engineering" category is positive catalog evidence,
+  // unlike curriculum mentions or a match inside a mixed category title.
+  const dedicated=new Set([...categoryTokens].filter(k=>k!=='engineering'));
+  const exactCategory=[categoryTokens,dedicated].some(keys=>wanted.size===keys.size&&[...wanted].every(k=>keys.has(k)));
+  return [...wanted].every(k=>{
+    if(titleTokens.has(k)|| (broad.includes(k)&&related(title,k)))return true;
+    // Dedicated category only, not unrelated courses in a bundled category.
+    return exactCategory&&(!broad.includes(k)||!titleConcepts.size||titleConcepts.has(k));
+  });
 }
 
 export function programOnlyFollowUp(question){
