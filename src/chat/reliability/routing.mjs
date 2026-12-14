@@ -11,7 +11,6 @@ export const exactPrograms=q=>catalogProgramIds(q).map(entity).filter(isProgram)
 export const exactTracks=literalTracks;
 export function ordinalIndex(question){
   const q=normalization(question);
-  const noun=/(?:one|option|choice|track|program|programme|course|واحد|واحده|اختيار|مسار|تراك|برنامج|كورس)/u;
   const boundedNumber=q.match(/(?:^|\s)(\d+)(?:st|nd|rd|th)?\s+(?:one|option|choice|track|program|programme|course|واحد|واحده|اختيار|مسار|تراك|برنامج|كورس)(?=$|\s)/u);
   const labeledNumber=q.match(/(?:^|\s)(?:option|choice|track|program|programme|number|اختيار|رقم)\s+(\d+)(?=$|\s)/u);
   const numeric=boundedNumber??labeledNumber;

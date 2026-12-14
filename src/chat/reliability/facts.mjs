@@ -218,7 +218,7 @@ const locationAnswerNames=new Set((locationKnowledge.locations??[]).flatMap(row=
 ].filter(Boolean).map(normalizeLocationText)));
 export const isLocationFollowUp=question=>{
   const raw=String(question??'').trim();
-  const text=normalizeLocationText(raw).replace(/^(?:(?:what|how) about|and|also|طب|طيب|بالنسبه(?: ل)?|وبالنسبه(?: ل)?)\\s+/u,'').replace(/^(?:انا )?(?:في|ب|من) /u,'').trim();
+  const text=normalizeLocationText(raw).replace(/^(?:(?:what|how) about|and|also|طب|طيب|بالنسبه(?: ل)?|وبالنسبه(?: ل)?)\s+/u,'').replace(/^(?:انا )?(?:في|ب|من) /u,'').trim();
   if(!text)return false;
   if(locationAnswerNames.has(text))return true;
   // Match a known multi-word city or locality after conversational prepositions.
