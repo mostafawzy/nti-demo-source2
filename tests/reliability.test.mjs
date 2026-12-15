@@ -1186,7 +1186,8 @@ test('duplicate semantic actions are executed once',async()=>{
  const p=plan('search_knowledge',{query:'technical assistance'});
  p.actions.push({...p.actions[0]});
  const r=await ask({question:'Describe technical assistance at NTI.'},{plans:p,answer:{claims:[]}});
- assert.equal(r.trace.actions.length,1);
+ assert.equal(r.trace.actions.filter(action=>action.tool==='search_knowledge').length,1);
+ assert.equal(r.trace.actions.filter(action=>action.tool==='find_official_service').length,1);
  assert.equal(r.trace.calls.generation,1);
 });
 
