@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {reliabilityAsk} from '../src/chat/reliability/worker.mjs';
+import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
 import {AGENTIC_VERSION} from '../src/chat/agentic/worker.mjs';
 import {compilePlan} from '../src/chat/reliability/orchestrator.mjs';
 import {modelRunner} from '../src/chat/reliability/generation.mjs';
