@@ -34,7 +34,7 @@ test('finish_research requires an explicit scope and disposition decision',async
   }}});
   const result=await decider({request:'How do I cook moussaka?',context:{},tools:[],observations:[],remaining:{steps:1},step:0});
   assert.deepEqual(result,{action:'final',answer:JSON.stringify({kind:'out_of_scope',clarification:''})});
-  assert.match(options.messages[0].content,/Do not confuse missing NTI evidence with an unrelated request/);
+  assert.match(options.messages[0].content,/Do not use lack of retrieved evidence by itself to label a question out of scope/);
   assert.match(options.messages[0].content,/recipes, cooking instructions/);
 });
 test('substantive turns perform original-query retrieval before the first agent decision', async () => {
