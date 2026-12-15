@@ -1,7 +1,42 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { agenticAsk } from '../src/chat/agentic/worker.mjs';
+import { agenticAsk, extractOfficialPdfLinks } from '../src/chat/agentic/worker.mjs';
 
+test('official declaration PDF links are extracted only from retrieved NTI evidence',()=>{
+  const evidence=[{title:'HireReady terms',text:'Download the declaration: https://www.nti.sci.eg/dey/forms/HireReady-declaration.pdf'}];
+  const links=extractOfficialPdfLinks(evidence,url=>url);
+  assert.equal(links.length,1);
+  assert.equal(links[0].url,'https://www.nti.sci.eg/dey/forms/HireReady-declaration.pdf');
+  const unsafe=extractOfficialPdfLinks([{text:'https://example.com/declaration.pdf'}],url=>url);
+  assert.deepEqual(unsafe,[]);
+});
+test('declaration requests surface an exact PDF URL present in official retrieved evidence',async()=>{
+  let plannerCalls=0;
+  const env={
+    AI:{run:async(model,options)=>{
+      if(options.tools){
+        plannerCalls++;
+        return {choices:[{message:{tool_calls:[{function:{name:'finish_research',arguments:'{}'}}]}}]};
+      }
+      throw new Error('Generation should not be needed when an exact official PDF is available.');
+    }},
+    NTI_INDEX:{query:async()=>({matches:[]})},
+    NTI_CORPUS:{get:async()=>null}
+  };
+  const request=new Request('https://preview.nti-demo-source2.pages.dev/api/ask',{
+    method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({question:'إقرار HireReady'})
+  });
+  const response=await agenticAsk(request,env,{},{getRetriever:async()=>({retrieve:async()=>({
+    hits:[{chunk_id:'pledge-1',title:'HireReady declaration',text:'Official declaration PDF: https://www.nti.sci.eg/dey/forms/HireReady-declaration.pdf',
+      url:'https://www.nti.sci.eg/dey/HireReady.html'}],candidates:1,degraded:false,errors:[]
+  })}),log:()=>{}});
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.disposition,'document_download');
+  assert.equal(body.sources[0].url,'https://www.nti.sci.eg/dey/forms/HireReady-declaration.pdf');
+  assert.equal(plannerCalls,1);
+});
 test('Preview agentic API retrieves first, validates citations, and returns the normal widget contract', async () => {
   const calls = [];
   const persisted = [];
