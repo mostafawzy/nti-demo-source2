@@ -59,6 +59,14 @@ test('rewritten agent queries cannot suppress original-query broad retrieval',as
   assert.equal(second.evidence.length,2);
 });
 
+test('parent-program queries preserve a narrower subject instead of expanding to every child track',async()=>{
+  const tools=registry({originalQuery:'AI tracks in HireReady'});
+  const result=await tools.execute('search_catalog',{topic:'HireReady'});
+  assert.equal(result.type,'catalog_search');
+  assert.ok(result.facts.length>0);
+  assert.ok(result.facts.length<26);
+  assert.ok(result.facts.every(item=>item.program==='HireReady'));
+});
 test('catalog queries resolve provider-level course intent and avoid arbitrary child tracks for bare names',async()=>{
   const courseTools=registry({originalQuery:'ورسات هواوي'});
   const courses=await courseTools.execute('search_catalog',{topic:'Huawei'});
