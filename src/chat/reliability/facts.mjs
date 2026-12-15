@@ -274,8 +274,15 @@ function resolveLocationTerm(term,rows){
     .flatMap(value=>normalizeLocationText(value).split(/\s+/u)).filter(token=>token.length>=3)))];
   if(vocabulary.includes(term))return term;
   if(term.length<6)return term;
-  const candidates=vocabulary.filter(candidate=>Math.abs(candidate.length-term.length)<=2&&
-    locationEditDistance(term,candidate)<=2);
+  // Correct only high-confidence typos. A two-edit match on a short Arabic
+  // city name can silently turn an unsupported city into an unrelated hub
+  // (for example, العريش -> القرية). Keep short-name correction to one edit.
+  const maxDistance=term.length>=10?2:1;
+  const candidates=vocabulary.filter(candidate=>{
+    const distance=locationEditDistance(term,candidate);
+    return Math.abs(candidate.length-term.length)<=2&&distance<=maxDistance&&
+      distance/Math.max(term.length,candidate.length)<=0.2;
+  });
   return candidates.length===1?candidates[0]:term;
 }
 
