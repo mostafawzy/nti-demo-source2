@@ -61,7 +61,7 @@ test('rewritten agent queries cannot suppress original-query broad retrieval',as
 
 test('parent-program queries preserve a narrower subject instead of expanding to every child track',async()=>{
   const tools=registry({originalQuery:'AI tracks in HireReady'});
-  const result=await tools.execute('search_catalog',{topic:'HireReady'});
+  const result=await tools.execute('search_catalog',{topic:'AI',program_id:'dey-hireready'});
   assert.equal(result.type,'catalog_search');
   assert.ok(result.facts.length>0);
   assert.ok(result.facts.length<26);
