@@ -94,6 +94,14 @@ test('location tool combines the verified directory with original-query knowledg
   assert.ok(result.evidence.some(item=>item.evidenceType==='structured_location_directory'));
 });
 
+test('explicit location scope is reported for evidence validation',async()=>{
+ const tools=registry({originalQuery:'مقرات المعهد الرئيسية'});
+ const result=await tools.execute('search_locations',{query:'مقرات المعهد الرئيسية',scope:'all_locations'});
+ assert.equal(result.scope,'nti_premises');
+ assert.equal(result.independent_retrieval.comparison.expected_scope,'nti_premises');
+ assert.equal(result.independent_retrieval.comparison.actual_scope,'nti_premises');
+ assert.equal(result.independent_retrieval.comparison.scope_mismatch,false);
+});
 test('wrong tool selection is cross-checked against an independent original-query chunk search',async()=>{
   const calls=[];
   const tools=registry({
