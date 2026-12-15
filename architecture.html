@@ -77,4 +77,5 @@ const $=id=>document.getElementById(id);
 function renderStages(){const root=$("pipeline");stages.forEach((s,i)=>{const b=document.createElement("button");b.className="stage"+(i===0?" selected":"");b.type="button";b.innerHTML='<span class="num">'+String(i+1).padStart(2,"0")+'</span><b>'+s.title+'</b><small>'+s.short+'</small>';b.addEventListener("click",()=>{root.querySelectorAll(".stage").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");$("detail-title").textContent=(i+1)+" · "+s.title;$("detail-purpose").textContent=s.purpose;$("detail-io").replaceChildren(...[...s.inputs.map(x=>"Input · "+x),...s.outputs.map(x=>"Output · "+x)].map(v=>{const li=document.createElement("li");li.textContent=v;return li;}));});root.appendChild(b);});root.querySelector(".stage").click();}
 document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===button));$("pipeline-view").classList.toggle("hidden",button.dataset.view!=="pipeline");$("architecture-view").classList.toggle("hidden",button.dataset.view!=="architecture");}));
 renderStages();
-</script></body></html>
+</script>  <script defer src="/demo-accessibility.js?v=8"></script>
+</body></html>
