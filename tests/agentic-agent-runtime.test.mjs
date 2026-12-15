@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAgentDecider, runAgenticResearch } from '../src/chat/agentic/agent-runtime.mjs';
+import { createAgentDecider, runAgenticResearch, FINAL_TOOL } from '../src/chat/agentic/agent-runtime.mjs';
 
 const tool = { type: 'function', function: { name: 'search_knowledge', description: 'Search', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'], additionalProperties: false } } };
 
@@ -21,6 +21,22 @@ test('agent decider translates native Cloudflare tool calls into bounded tool de
   assert.ok(payload.options.tools.some(item => item.function.name === 'finish_research'));
 });
 
+test('finish_research requires an explicit scope and disposition decision',async()=>{
+  const schema=FINAL_TOOL.function.parameters;
+  assert.deepEqual(schema.required,['disposition']);
+  assert.deepEqual(schema.properties.disposition.enum,
+    ['evidence_ready','out_of_scope','insufficient_nti_evidence','social','clarification_required']);
+  let options;
+  const decider=createAgentDecider({model:'@cf/test/model',ai:{run:async(model,payload)=>{
+    options=payload;
+    return {choices:[{message:{tool_calls:[{function:{name:'finish_research',
+      arguments:JSON.stringify({disposition:'out_of_scope'})}}]}}]};
+  }}});
+  const result=await decider({request:'How do I cook moussaka?',context:{},tools:[],observations:[],remaining:{steps:1},step:0});
+  assert.deepEqual(result,{action:'final',answer:JSON.stringify({kind:'out_of_scope',clarification:''})});
+  assert.match(options.messages[0].content,/Do not confuse missing NTI evidence with an unrelated request/);
+  assert.match(options.messages[0].content,/recipes, cooking instructions/);
+});
 test('substantive turns perform original-query retrieval before the first agent decision', async () => {
   const order = [];
   const registry = {
