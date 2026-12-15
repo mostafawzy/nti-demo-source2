@@ -171,7 +171,7 @@ export function createExecutor({resolve,retrieve,retrieveScoped=retrieve,now=Dat
           return evidence(choice.title,JSON.stringify({id:choice.id,title:choice.title,
             program:parent?.name??item?.name??null}),path);
         });
-        if(!choiceEvidence.length&&e?.id&&pages[e.id])
+        if(!choiceEvidence.some(Boolean)&&e?.id&&pages[e.id])
           choiceEvidence.push(evidence(e.name,JSON.stringify(choices.map(c=>c.title)),e.catalog));
         return bundle('browse',choices.map(x=>({id:x.id,title:x.title})),choiceEvidence,
           {choices,selection:e?.id??'browse'});

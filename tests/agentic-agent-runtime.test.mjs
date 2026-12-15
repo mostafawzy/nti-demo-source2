@@ -35,7 +35,7 @@ test('finish_research requires an explicit scope and disposition decision',async
   const schema=FINAL_TOOL.function.parameters;
   assert.deepEqual(schema.required,['disposition']);
   assert.deepEqual(schema.properties.disposition.enum,
-    ['evidence_ready','out_of_scope','insufficient_nti_evidence','social','clarification_required']);
+    ['evidence_ready','out_of_scope','insufficient_nti_evidence','social','assistant_identity','clarification_required']);
   let options;
   const decider=createAgentDecider({model:'@cf/test/model',ai:{run:async(model,payload)=>{
     options=payload;
