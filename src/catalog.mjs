@@ -36,7 +36,7 @@ export function namedCourseCandidates(question) {
 }
 
 export function bareProgramMention(question) {
-  const text=normalize(question.normalize('NFKC').replace(/[\\u064b-\\u065f]/g, '').replace(/[أإآ]/g, 'ا'));
+  const text=normalize(question.normalize('NFKC').replace(/[أإآ]/g, 'ا'));
   const ids=mentionedCoursePrograms(question);
   if(ids.length!==1)return null;
   const id=ids[0],program=programs[id];
