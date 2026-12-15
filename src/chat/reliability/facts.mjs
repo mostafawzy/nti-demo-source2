@@ -346,7 +346,8 @@ export function locationReply(question,ar,resolve,context=''){
   const render=row=>row.name+'\n'+(ar?'العنوان: ':'Address: ')+row.address_raw;
   const sections=[];
   if(allRequested){
-    if(creativaRequested)sections.push(ar?'دي كل مراكز Creativa المنشورة: '+matched.length+' مركزًا.':'All '+matched.length+' published Creativa hubs.');
+    if(searchTerms.length)sections.push(ar?'دي كل المواقع المطابقة للمنطقة المطلوبة: '+matched.length+' موقعًا.':'All '+matched.length+' published locations matching the requested area.');
+    else if(creativaRequested)sections.push(ar?'دي كل مراكز Creativa المنشورة: '+matched.length+' مركزًا.':'All '+matched.length+' published Creativa hubs.');
     else if(premisesRequested)sections.push(ar?'دي كل مقار NTI الرئيسية المنشورة: '+matched.length+' مقار.':'All '+matched.length+' published NTI premises.');
     else sections.push(ar
       ?'دي كل العناوين المنشورة في صفحة المعهد: '+matched.length+' موقعًا ('+premises.length+' مقار رئيسية و'+hubs.length+' مركز Creativa).'
