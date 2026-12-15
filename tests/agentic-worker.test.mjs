@@ -82,7 +82,7 @@ test('Preview agentic API retrieves first, validates citations, and returns the 
       run: async (model, options) => {
         calls.push(options);
         if (options.tools) {
-          return { choices: [{ message: { tool_calls: [{ function: { name: 'finish_research', arguments: '{}' } }] } }] };
+          return { choices: [{ message: { tool_calls: [{ function: { name: 'finish_research', arguments: JSON.stringify({disposition:'evidence_ready'}) } }] } }] };
         }
         return { choices: [{ message: { content: JSON.stringify({
           status: 'answered',
@@ -146,7 +146,7 @@ test('programme comparison runs an unfiltered recall pass and separately filtere
             program_ids:['dey-hireready','dey-upskilling-evening'],aspect:'overview',
             query:'Compare HireReady and Upskilling'
           })}
-          :{name:'finish_research',arguments:'{}'};
+          :{name:'finish_research',arguments:JSON.stringify({disposition:'evidence_ready'})};
         return {choices:[{message:{tool_calls:[{function:{name:call.name,arguments:call.arguments}}]}}]};
       }
       return {choices:[{message:{content:JSON.stringify({
