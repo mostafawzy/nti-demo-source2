@@ -175,15 +175,29 @@ export async function agenticAsk(request, env, routes, {
       generate: async ({ evidence, observations, agentSummary, evidenceLedger }) => {
         const outOfScope = observations.some(item => item.type === 'tool_result' && item.value?.type === 'out_of_scope');
         const originalEvidenceSupportsScope=hasRelevantOriginalEvidence(evidence,observations);
-        if (outOfScope&&!originalEvidenceSupportsScope) return {
-          status: 'answered',
-          answer: ar
-            ? 'أنا NTI Assistant، متخصص في معلومات المعهد وبرامجه وخدماته. أقدر أساعدك في أي سؤال متعلق بـ NTI.'
-            : 'I’m NTI Assistant, focused on NTI information, programmes and services. I can help with questions related to NTI.',
-          sources: [], refused: false, disposition: 'out_of_scope'
-        };
         let general = null;
         try { general = JSON.parse(agentSummary); } catch {}
+        const disposition=general?.kind??(outOfScope?'out_of_scope':null);
+        if (disposition==='out_of_scope'&&!originalEvidenceSupportsScope) return {
+          status: 'answered',
+          answer: ar
+            ? 'أنا NTI Assistant، متخصص في معلومات المعهد وبرامجه وخدماته. السؤال ده خارج نطاق خدماتي؛ الأفضل ترجع لمصدر متخصص في الموضوع.'
+            : 'I’m NTI Assistant, focused on NTI information, programmes and services. That request is outside my scope; a specialist source would be more suitable.',
+          sources: [], refused: false, disposition: 'out_of_scope'
+        };
+        if(disposition==='social'&&!originalEvidenceSupportsScope)return {
+          status:'answered',answer:ar?'أنا تمام، شكرًا لسؤالك! إنت عامل إيه؟':'I’m doing well, thanks for asking! How are you?',
+          sources:[],refused:false,disposition:'social',historyBoundary:true
+        };
+        if(disposition==='clarification_required'&&!originalEvidenceSupportsScope)return {
+          status:'clarify',answer:typeof general?.clarification==='string'&&general.clarification.trim()
+            ?general.clarification.trim():(ar?'ممكن توضح قصدك أكتر؟':'Could you clarify what you mean?'),
+          sources:[],refused:false,disposition:'clarification_required'
+        };
+        if(disposition==='insufficient_nti_evidence'&&!evidence.length)return {
+          status:'unsupported',answer:ar?'ماقدرتش أتحقق من المعلومة دي في المصادر الرسمية المتاحة عن NTI.':'I couldn’t verify that NTI-specific information in the available official sources.',
+          sources:contact(resolve,ar),refused:true,disposition:'insufficient_evidence'
+        };
         if (general?.kind === 'general_explanation' && typeof general.topic === 'string'&&!originalEvidenceSupportsScope) {
           const response = await env.AI.run(model, {
             messages: [
@@ -215,7 +229,7 @@ export async function agenticAsk(request, env, routes, {
         }
         if (!evidence.length) return {
           status: 'unsupported',
-          answer: ar ? 'ماقدرتش أأكد الإجابة من المعلومات الرسمية المتاحة.' : 'I couldn’t verify this from the available official NTI information.',
+          answer: ar ? 'ماقدرتش أتحقق من المعلومة دي في المصادر الرسمية المتاحة عن NTI.' : 'I couldn’t verify that NTI-specific information in the available official sources.',
           sources: contact(resolve, ar), refused: true, disposition: 'insufficient_evidence'
         };
         const response = await env.AI.run(model, {
