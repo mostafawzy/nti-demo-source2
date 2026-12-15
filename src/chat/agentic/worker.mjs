@@ -14,6 +14,28 @@ const MODEL = '@cf/google/gemma-4-26b-a4b-it';
 export const AGENTIC_VERSION = 'agentic-rag-v1';
 const isArabic = value => /\p{Script=Arabic}/u.test(value);
 const readModelText = result => result?.choices?.[0]?.message?.content ?? result?.result?.choices?.[0]?.message?.content ?? result?.response ?? result?.result?.response;
+export async function classifySocialTurn({ai,model,question,language='en',context={}}){
+  if(typeof ai?.run!=='function')return null;
+  try{
+    const response=await ai.run(model,{
+      messages:[
+        {role:'system',content:[
+          'You are a conversation-intent gate for Ask NTI. Decide whether the current message is purely social conversation: greeting, thanks, farewell, identity-free small talk, or a short polite acknowledgement.',
+          'If the message contains any substantive NTI question, request for information, action, or technical question, it is not purely social even if it begins with a greeting.',
+          'Do not use keyword matching. Understand the complete message and recent context semantically.',
+          'If it is social, write a brief natural reply in the user language. For Arabic, use friendly everyday Egyptian Arabic, not Modern Standard Arabic. Distinguish greetings, thanks, small talk and farewells. Set endConversation=true only for a clear farewell.',
+          'Return JSON only: {"social":true|false,"reply":"optional short reply","endConversation":false}.'
+        ].join(' ')},
+        {role:'user',content:JSON.stringify({question,language,context})}
+      ],
+      response_format:{type:'json_object'},stream:false,temperature:0,max_tokens:120,
+      chat_template_kwargs:{enable_thinking:false}
+    });
+    const payload=JSON.parse(readModelText(response)??'{}');
+    if(payload?.social!==true||typeof payload.reply!=='string'||!payload.reply.trim())return null;
+    return {answer:payload.reply.trim().slice(0,220),endConversation:payload.endConversation===true};
+  }catch{return null;}
+}
 export async function classifyNoEvidence({ai,model,question,language='en',context={}}){
   if(typeof ai?.run!=='function')return null;
   const response=await ai.run(model,{
@@ -116,7 +138,23 @@ export async function agenticAsk(request, env, routes, {
     state.selection = typeof body.selection === 'string' ? body.selection : '';
     state.browse = body.browseTracks === true;
     state.control = typeof body.control === 'string' ? body.control : '';
-    if (!env.AI?.run || !env.NTI_INDEX?.query || !env.NTI_CORPUS?.get) {
+    if (!env.AI?.run) {
+      outcome = 'temporary_system_failure';
+      return json({ error: 'Agentic RAG bindings are not configured.', disposition: outcome }, 503);
+    }
+    const socialTurn = await classifySocialTurn({ai:env.AI,model,question,language:lang,
+      context:{recentConversation:conversationTurns(state.turns)}});
+    if(socialTurn){
+      path='social';
+      outcome='social';
+      return json({answer:socialTurn.answer,sources:[],choices:[],selection:'',refused:false,
+        disposition:'social',historyBoundary:true,endConversation:socialTurn.endConversation});
+    }
+    if (!env.NTI_INDEX?.query || !env.NTI_CORPUS?.get) {
+      outcome = 'temporary_system_failure';
+      return json({ error: 'Agentic RAG bindings are not configured.', disposition: outcome }, 503);
+    }
+
       outcome = 'temporary_system_failure';
       return json({ error: 'Agentic RAG bindings are not configured.', disposition: outcome }, 503);
     }
