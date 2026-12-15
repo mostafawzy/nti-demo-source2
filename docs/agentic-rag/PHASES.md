@@ -26,7 +26,7 @@ Exit gate: every regression case can be mapped to the exact failing stage, or ex
 
 Exit gate: deterministic tests prove the model can retrieve, inspect observations, and retrieve again without route lock-in.
 
-Implementation note (2026-12-15): the agentic API is wired behind `NTI_AGENTIC_PREVIEW`; the default runtime is unchanged. The current branch includes the planner/evidence safeguards described above. Full CI on commit `b2c0529` passed before the site-wide scope/catalog updates. The site-wide scope policy, independent no-evidence adjudicator, and parent-program catalog behavior passed full CI on commit `a7b4771`, including Worker build, focused Agentic tests, unit/regression tests, archived regressions, and offline performance checks. Preview smoke tests and deployed commit verification remain open; the last observed Cloudflare deployment was still behind the current branch head.
+Implementation note (2026-12-15): the agentic API is wired behind `NTI_AGENTIC_PREVIEW`; the default runtime is unchanged. The current branch includes the planner/evidence safeguards described above. Full CI on commit `b2c0529` passed before the site-wide scope/catalog updates. The site-wide scope policy, independent no-evidence adjudicator, and parent-program catalog behavior passed full CI on commit `a7b4771`, including Worker build, focused Agentic tests, unit/regression tests, archived regressions, and offline performance checks. Cloudflare successfully deployed the current branch head to Preview. Live API/widget-state smoke tests against that deployment remain open.
 
 ## Phase 2 — Unified retrieval and domain tools
 - [x] Make original-query hybrid retrieval available before agent planning for substantive questions.
