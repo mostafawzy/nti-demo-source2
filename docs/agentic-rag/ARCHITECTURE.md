@@ -50,6 +50,16 @@ For location questions, `search_locations` accepts `nti_premises`, `creativa_hub
 
 For declaration/pledge downloads, the response layer extracts direct PDF links from retrieved official NTI evidence, including PDF source URLs. If the source/index does not contain an exact official PDF URL, the system must not invent one.
 
+## Site-wide conversational scope policy
+The site injects the same assistant widget across its HTML pages and routes its requests through the shared `/api/ask` endpoint. The scope contract is therefore applied in both the Agentic preview path and the existing reliability path, rather than being implemented as page-specific answers.
+
+- NTI institutional facts must be source-grounded; missing NTI evidence is distinct from an unrelated request.
+- Unrelated everyday requests receive a brief role boundary and specialist-source direction; the assistant does not answer them.
+- Greetings and clear social messages stay conversational. Misspelled/fragmentary messages are interpreted only when their meaning is clear; otherwise ask one clarification.
+- General explanations are allowed only for technical/learning concepts materially related to NTI training, with an explicit scope declaration.
+- Empty-evidence decisions are independently adjudicated after the planner, so the planner's proposed disposition is not the sole authority.
+- Parent programme mentions resolve at programme level. Course/track intent returns the complete child-track set; a bare programme name does not select an arbitrary child track. Course-intent matching tolerates a one-character spelling variation in generic intent terms.
+
 ## Retrieval policy
 For substantive NTI requests, broad retrieval on the original user wording is the recall floor. Query rewrites, entity-scoped searches, catalog lookups, and policy/procedure searches are additional retrieval paths. A planner rewrite must never replace the original query. Independent searches should execute concurrently, deduplicate by stable chunk ID, and preserve source metadata. Task-family or explicit location-scope mismatches mark the corresponding tool evidence as suspect; suspect tool-specific evidence is excluded from the ledger while the independent original-query lane is retained. Official PDF URLs are surfaced only when the exact link appears in retrieved NTI evidence; URLs are never constructed.
 
