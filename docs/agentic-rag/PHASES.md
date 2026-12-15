@@ -20,8 +20,8 @@ Exit gate: every regression case can be mapped to the exact failing stage, or ex
 - [x] Add a Cloudflare AI native-tool decision adapter and a research runner with mandatory original-query retrieval, bounded iterative tool use, and evidence aggregation.
 - [x] Create the registry from request-scoped production runtime dependencies (retriever, source resolver, request context, and deadline).
 - [x] Wire the research runner and evidence-validated composer behind the NTI_AGENTIC_PREVIEW Preview-only /api/ask flag.
-- [ ] Re-run focused agentic tests after the final social fast-path and original-query-length fixes; previous run had one failing greeting-path test.
-- [ ] Re-run API-level tests after the social fast-path fix; the first run passed the evidence-validated response test but failed the greeting bypass.
+- [x] Re-run focused agentic tests after the final social fast-path and original-query-length fixes; all 31 agentic tests pass.
+- [x] Re-run API-level agentic tests after the social fast-path fix; the worker request/response and greeting tests pass.
 - [ ] Validate full API request/response, widget state compatibility, and deployed Preview flag behavior.
 
 Exit gate: deterministic tests prove the model can retrieve, inspect observations, and retrieve again without route lock-in.
@@ -88,3 +88,5 @@ Exit gate: quality improves without violating agreed latency and concurrency bud
 Implementation note (2026-12-15, original-query reconciliation): substantive tool results now carry a second, unfiltered retrieval of the exact original question plus a comparison record (expected task, selected tool family, query coverage, and possible misroute). The evidence ledger ingests both tool evidence and independent chunks. Programme comparison retrieves one shared broad set plus separately scoped evidence per programme; broad chunks are no longer labelled as belonging to every compared programme. The location directory also recovers small, unique Arabic spelling variations and does not broaden a failed city-filtered search to all locations. Focused tests were added but have not yet been executed; no pass status is claimed.
 
 Scoped comparison retrieval note (2026-12-15): the Cloudflare retriever now receives the programme's canonical `initiative_id` only on scoped paths. The broad/original-query path remains filter-free, so evidence attribution is based on the actual retrieval filter rather than a label added after an unscoped search.
+
+CI verification note (2026-12-15): the Cloudflare Worker bundle build succeeded and the focused agentic suite passed 31/31, including wrong-tool/original-query reconciliation, evidence-ledger prioritization, programme-scoped comparison retrieval, and the worker API path. The full unit/regression suite still has two failures outside the agentic additions: `duplicate semantic actions are executed once` and `technical concepts use one planner response and no NTI retrieval`. The location-related regressions introduced during typo recovery have been corrected; the latest full run no longer reports location failures. The PR remains draft and the agentic route remains Preview-flagged.
