@@ -11,7 +11,7 @@ const custom = [
   ['search_website','Find official NTI website pages and source passages relevant to the query.',{query:text},['query']],
   ['search_policies','Retrieve official cross-programme policies; do not scope away shared rules.',{query:text},['query']],
   ['search_procedures','Retrieve official portal and application procedures.',{query:text},['query']],
-  ['search_locations','Search the verified NTI premises and Creativa location directory.',{query:text,context:{type:'string',maxLength:180}},['query']],
+  ['search_locations','Search the verified NTI premises and Creativa location directory. Choose scope only when the request makes it clear; preserve explicit scope from the original wording.',{query:text,context:{type:'string',maxLength:180},scope:{type:'string',enum:['nti_premises','creativa_hub','all_locations']}},['query']],
   ['search_catalog','Search the canonical programme and track catalog.',{topic:text,program_id:id,track_ids:{...ids,maxItems:35}},[]],
   ['get_program_details','Open a verified programme entry from the canonical catalog.',{entity_id:id},['entity_id']],
   ['get_track_details','Retrieve one or more verified track snapshots.',{track_ids:ids},['track_ids']],
@@ -185,7 +185,7 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
       const locationQuery=original||args.query;
       const ar=/[\p{Script=Arabic}]/u.test(locationQuery);
       const [result,retrieved]=await Promise.all([
-        Promise.resolve(locationReply(locationQuery,ar,resolve,args.context??'')),
+        Promise.resolve(locationReply(locationQuery,ar,resolve,args.context??'',args.scope??null)),
         retrieveWithRecallFloor(args.query,null)
       ]);
       const directoryEvidence=(result?.sources??[]).map(source=>({
