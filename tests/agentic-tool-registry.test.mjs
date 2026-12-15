@@ -65,7 +65,7 @@ test('parent-program queries preserve a narrower subject instead of expanding to
   assert.equal(result.type,'catalog_search');
   assert.ok(result.facts.length>0);
   assert.ok(result.facts.length<26);
-  assert.ok(result.facts.every(item=>item.program==='HireReady'));
+  assert.ok(result.facts.every(item=>item.id.startsWith('dey-hireready/')));
 });
 test('catalog queries resolve provider-level course intent and avoid arbitrary child tracks for bare names',async()=>{
   const courseTools=registry({originalQuery:'ورسات هواوي'});
