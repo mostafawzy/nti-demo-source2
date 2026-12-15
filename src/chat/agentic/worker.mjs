@@ -14,13 +14,6 @@ const MODEL = '@cf/google/gemma-4-26b-a4b-it';
 export const AGENTIC_VERSION = 'agentic-rag-v1';
 const isArabic = value => /\p{Script=Arabic}/u.test(value);
 const readModelText = result => result?.choices?.[0]?.message?.content ?? result?.result?.choices?.[0]?.message?.content ?? result?.response ?? result?.result?.response;
-export function hasRelevantOriginalEvidence(evidence,observations,threshold=0.3){
-  const originalEvidence=(Array.isArray(evidence)?evidence:[]).some(item=>item?.retrievalPath==='independent_original_query');
-  const coverage=Math.max(0,...(Array.isArray(observations)?observations:[])
-    .filter(item=>item?.type==='tool_result')
-    .map(item=>Number(item.value?.independent_retrieval?.best_query_coverage)||0));
-  return originalEvidence&&coverage>=threshold;
-}
 export async function classifyNoEvidence({ai,model,question,language='en',context={}}){
   if(typeof ai?.run!=='function')return null;
   const response=await ai.run(model,{
@@ -218,7 +211,6 @@ export async function agenticAsk(request, env, routes, {
       maxEvidence: 36,
       generate: async ({ evidence, observations, agentSummary, evidenceLedger }) => {
         const outOfScope = observations.some(item => item.type === 'tool_result' && item.value?.type === 'out_of_scope');
-        const originalEvidenceSupportsScope=hasRelevantOriginalEvidence(evidence,observations);
         let general = null;
         try { general = JSON.parse(agentSummary); } catch {}
         let disposition=general?.kind??(outOfScope?'out_of_scope':null);
@@ -237,18 +229,18 @@ export async function agenticAsk(request, env, routes, {
             }
           }catch{}
         }
-        if (disposition==='out_of_scope'&&!originalEvidenceSupportsScope) return {
+        if (disposition==='out_of_scope') return {
           status: 'answered',
           answer: ar
             ? 'أنا NTI Assistant، متخصص في معلومات المعهد وبرامجه وخدماته. السؤال ده خارج نطاق خدماتي؛ الأفضل ترجع لمصدر متخصص في الموضوع.'
             : 'I’m NTI Assistant, focused on NTI information, programmes and services. That request is outside my scope; a specialist source would be more suitable.',
           sources: [], refused: false, disposition: 'out_of_scope'
         };
-        if(disposition==='social'&&!originalEvidenceSupportsScope)return {
+        if(disposition==='social')return {
           status:'answered',answer:ar?'أنا تمام، شكرًا لسؤالك! إنت عامل إيه؟':'I’m doing well, thanks for asking! How are you?',
           sources:[],refused:false,disposition:'social',historyBoundary:true
         };
-        if(disposition==='clarification_required'&&!originalEvidenceSupportsScope)return {
+        if(disposition==='clarification_required')return {
           status:'clarify',answer:typeof general?.clarification==='string'&&general.clarification.trim()
             ?general.clarification.trim():(ar?'ممكن توضح قصدك أكتر؟':'Could you clarify what you mean?'),
           sources:[],refused:false,disposition:'clarification_required'
@@ -257,7 +249,7 @@ export async function agenticAsk(request, env, routes, {
           status:'unsupported',answer:ar?'ماقدرتش أتحقق من المعلومة دي في المصادر الرسمية المتاحة عن NTI.':'I couldn’t verify that NTI-specific information in the available official sources.',
           sources:contact(resolve,ar),refused:true,disposition:'insufficient_evidence'
         };
-        if (general?.kind === 'general_explanation' && general.scope==='nti_training_concept' && typeof general.topic === 'string'&&!originalEvidenceSupportsScope) {
+        if (general?.kind === 'general_explanation' && general.scope==='nti_training_concept' && typeof general.topic === 'string') {
           const response = await env.AI.run(model, {
             messages: [
               { role: 'system', content: 'Give a clear, concise general educational explanation in ' + (ar ? 'Egyptian Arabic' : 'English') + '. This is general technical knowledge, not an official NTI statement. Do not invent NTI policies, programme details, eligibility or current information. Return JSON only: {"answer":"..."}.' },
