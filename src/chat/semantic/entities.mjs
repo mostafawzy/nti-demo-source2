@@ -50,7 +50,7 @@ export function sourceOf(title,path,resolve){
 export function matchesByTitle(query,scope){
   const q=words(query).split(' ').filter(Boolean);
   if(!q.length)return [];
-  const trackIntent=/\b(?:courses?|tracks?|programmes?)\b|كورسات|دورات|مسارات|تراكات|تراك/u.test(query);
+  const trackIntent=hasCourseIntent(query);
   const mentioned=mentionedCoursePrograms(query);
   const parentScope=scope??(mentioned.length===1?mentioned[0]:null);
   if(trackIntent&&parentScope)return tracks.filter(t=>t.program.id===parentScope);
