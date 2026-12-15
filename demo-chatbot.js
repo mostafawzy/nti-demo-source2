@@ -5,7 +5,7 @@
   const loadWidget = () => {
     if (document.querySelector('script[data-ask-nti-widget]') || document.getElementById("nti-chat-preview")) return;
     const script = document.createElement("script");
-    script.src = "/ask-nti-widget.js?v=5";
+    script.src = "/ask-nti-widget.js?v=6";
     script.defer = true;
     script.dataset.askNtiWidget = "true";
     document.head.appendChild(script);
@@ -15,7 +15,7 @@
     return;
   }
   const config = document.createElement("script");
-  config.src = "/nti-chat-config.js?v=2";
+  config.src = "/nti-chat-config.js?v=3";
   config.onload = loadWidget;
   config.onerror = loadWidget;
   document.head.appendChild(config);
