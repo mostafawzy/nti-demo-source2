@@ -22,7 +22,8 @@ test('agent decider translates native Cloudflare tool calls into bounded tool de
   assert.match(payload.options.messages[0].content,/Understand intent semantically/);
   assert.match(payload.options.messages[0].content,/Resolve elliptical follow-ups/);
   assert.match(payload.options.messages[0].content,/check whether the evidence covers every material part/);
-  assert.doesNotMatch(payload.options.messages[0].content,/queryFamily|regular expressions, or fixed query categories/);
+  assert.equal(payload.options.messages[0].content.includes('queryFamily'),false);
+  assert.equal(payload.options.messages[0].content.includes('task_mismatch'),false);
 });
 
 test('general explanations require an explicit NTI-training concept scope',()=>{
