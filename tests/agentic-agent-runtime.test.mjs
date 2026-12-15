@@ -89,6 +89,24 @@ test('clarification is returned without generating an unsupported factual answer
   assert.equal(generated, false);
 });
 
+test('planner clarification cannot suppress available original-query evidence',async()=>{
+  const registry={
+    tools:[tool],has:name=>name==='search_knowledge',validate:()=>true,
+    execute:async()=>({type:'knowledge',evidence:[{id:'relevant',title:'Official NTI source',
+      text:'NTI publishes the relevant programme declaration and requirements.',
+      source:{url:'https://www.nti.sci.eg/dey/HireReady.html'}}]})
+  };
+  let generated=false;
+  const result=await runAgenticResearch({
+    request:'Where can I find the HireReady declaration?',
+    registry,
+    decide:async()=>({action:'clarify',question:'Which programme do you mean?'}),
+    generate:async input=>{generated=true;assert.equal(input.evidence.length,1);return {status:'answered',answer:'Evidence-backed answer'};}
+  });
+  assert.equal(generated,true);
+  assert.equal(result.answer,'Evidence-backed answer');
+  assert.equal(result.evidence.length,1);
+});
 test('greetings can opt out of initial retrieval', async () => {
   let calls = 0;
   const registry = { tools: [tool], has: () => true, validate: () => true, execute: async () => { calls++; return { evidence: [] }; } };
