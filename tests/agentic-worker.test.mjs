@@ -61,7 +61,7 @@ test('independent no-evidence adjudication overrides an incorrect planner dispos
     const env={AI:{run:async(model,options)=>{
       if(options.tools)return {choices:[{message:{tool_calls:[{function:{name:'finish_research',
         arguments:JSON.stringify({disposition:plannerDisposition})}}]}}]};
-      return {choices:[{message:{content:JSON.stringify({kind:adjudicatedKind,clarification:'ممكن توضح قصدك؟'})}}]};
+      return {choices:[{message:{content:JSON.stringify({kind:adjudicatedKind,clarification:'ممكن توضح قصدك؟',...(adjudicatedKind==='social'?{conversation:'الحمد لله، تمام! تسلم على سؤالك.'}:{})})}}]};
     }},NTI_INDEX:{query:async()=>({matches:[]})},NTI_CORPUS:{get:async()=>null}};
     const request=new Request('https://preview.nti-demo-source2.pages.dev/api/ask',{
       method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question})
@@ -79,7 +79,7 @@ test('independent no-evidence adjudication overrides an incorrect planner dispos
   assert.match(missing.answer,/المصادر الرسمية المتاحة عن NTI/u);
   const social=await run('عامل يه','insufficient_nti_evidence','social');
   assert.equal(social.disposition,'social');
-  assert.match(social.answer,/أنا تمام/u);
+  assert.match(social.answer,/الحمد لله، تمام/u);
 });
 test('Preview agentic API retrieves first, validates citations, and returns the normal widget contract', async () => {
   const calls = [];
