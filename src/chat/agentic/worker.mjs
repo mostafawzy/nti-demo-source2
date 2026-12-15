@@ -208,7 +208,7 @@ export async function agenticAsk(request, env, routes, {
         let general = null;
         try { general = JSON.parse(agentSummary); } catch {}
         let disposition=general?.kind??null;
-        if(!evidence.length && !disposition){
+        if(!evidence.length && !['social','assistant_identity','clarification_required'].includes(disposition)){
           try{
             const adjudicated=await classifyNoEvidence({ai:env.AI,model,question,language:lang,
               context:{recentConversation:conversationTurns(state.turns)}});
