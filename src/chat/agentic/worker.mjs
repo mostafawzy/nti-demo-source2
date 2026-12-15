@@ -210,10 +210,9 @@ export async function agenticAsk(request, env, routes, {
       deadlineMs: 22000,
       maxEvidence: 36,
       generate: async ({ evidence, observations, agentSummary, evidenceLedger }) => {
-        const outOfScope = observations.some(item => item.type === 'tool_result' && item.value?.type === 'out_of_scope');
         let general = null;
         try { general = JSON.parse(agentSummary); } catch {}
-        let disposition=general?.kind??(outOfScope?'out_of_scope':null);
+        let disposition=general?.kind??null;
         if(!evidence.length){
           try{
             const adjudicated=await classifyNoEvidence({ai:env.AI,model,question,language:lang,
