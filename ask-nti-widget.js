@@ -340,42 +340,11 @@
     status.textContent = 'Waiting for reply…';
     render();
     scrollToTurn();
-    let failureMessage = '';
-    let timedOut = false;
-    const timeoutId = setTimeout(() => {
-      timedOut = true;
-      request.abort();
-    }, 55000);
     try {
-      const response = await fetch('/api/ask', {
-        method: 'POST',
-        signal: request.signal,
-        headers: {'Content-Type': 'application/json', Accept: 'text/event-stream'},
-        body: JSON.stringify({question, selection: choice ?? selection, browseTracks, ...(conversationState ? {state:conversationState} : {recentUserTurns}), ...(control?{control}:{})})
-      });
-      if (!response.ok) {
-        const failure = await response.json().catch(() => null);
-        failureMessage = typeof failure?.error === 'string' ? failure.error : '';
-        throw new Error('Request failed');
-      }
-      if (response.headers.get('Content-Type')?.includes('text/event-stream')) {
-        status.textContent = 'Streaming reply…';
-        replySelection = await readStream(response, turn);
-      } else {
-        const result = await response.json();
-        replySelection = typeof result.selection === 'string' ? result.selection : '';
-        if (Object.hasOwn(result,'state')) conversationState = result.state;
-        Object.assign(turn, {contacts: result.contacts, answer: result.answer, sources: result.sources, choices: result.choices, trackList: result.trackList, historyBoundary: result.historyBoundary === true, endConversation: result.endConversation === true});
-      }
+      turn.answer = 'The NTI chatbot backend is not connected in this frontend-only build. Connect the team FastAPI service to enable chat replies.';
     } catch {
-      replySelection = '';
-      turn.choices = undefined;
-      turn.trackList = undefined;
-      turn.answer = timedOut
-        ? 'The request took too long. Please try again.'
-        : request.signal.aborted
-          ? (turn.answer ? turn.answer + '\nReply stopped.' : 'Reply stopped.')
-          : failureMessage || 'NTI Assistant could not complete the reply. Please try again.';
+      turn.answer = 'The chatbot is unavailable in this frontend-only build.';
+    }
     } finally {
       clearTimeout(timeoutId);
       if (active === request) {

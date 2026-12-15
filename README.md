@@ -1,20 +1,23 @@
-# Ask NTI demo source
+# NTI Website — Frontend Only
 
-Fresh copy of the website pages, media, chatbot and tests from Team RAG. The Worker bundle is regenerated during build. [Private RAG seeds and setup](integration/seed/README.md) stay outside the public output directory.
+This branch contains the static NTI website frontend copied from the `dist/` output of `feat/agentic-rag-pipeline`.
 
-The original site and production credentials were not changed. The new Pages project's KV, Vectorize and AI bindings must be provisioned and verified before it can serve Team RAG.
+## Scope
+- Static HTML pages, CSS, JavaScript, images, fonts, and other website assets.
+- No Cloudflare Pages/Workers configuration, Wrangler setup, KV/Vectorize bindings, model configuration, or backend code.
+- The Ask NTI widget UI is retained, but chat requests are intentionally disabled in this frontend-only build. No model or API is called.
 
+## Run locally
 
-## Reproducible Pages build
+Requires Python 3:
 
-The Worker bundle depends on generated source-derived records. Configure the Cloudflare Pages build command to run the generators before bundling:
-
-```sh
-python scripts/build-location-knowledge.py
-python scripts/build-track-requirements.py
-npx --yes esbuild@0.28.2 src/worker.mjs --bundle --format=esm --loader:.jsonl=text --outfile=dist/_worker.js
+```bash
+python -m http.server 5500
 ```
 
-The location generator reads the checked-in Contact Us page snapshot, verifies the reviewed location identity manifest (3 NTI premises and 14 Creativa hubs), and regenerates exact published address text. A changed or missing location name/count fails the build instead of silently publishing incomplete data.
+Then open [http://localhost:5500](http://localhost:5500).
 
-CI runs the same location generator and checks the extracted records against the page snapshot. Do not update the identity manifest merely to make a failed extraction pass; review the source-page change first.
+Run the command from the repository root (the folder containing `index.html`). Do not open HTML files directly with `file://`; the website loads shared navigation/footer fragments and assets using HTTP.
+
+## Backend integration
+This branch is frontend-only. The team can connect the chatbot UI to the team's FastAPI service in a later integration change, after agreeing on the API request/response contract. No backend URL or model provider is configured here.
