@@ -64,7 +64,6 @@ const publicTools = Object.freeze([
 ]);
 const allowedNames = new Set(publicTools.map(x=>x.function.name));
 
-const socialOnly = /^(?:hi|hello|hey|good morning|good afternoon|good evening|thanks|thank you|صباح الخير|مساء الخير|اهلا|أهلا|ازيك|إزيك|شكرا|شكرًا|مع السلامة|باي)[!.؟\s]*$/iu;
 const resultEvidence = result => [
   ...(Array.isArray(result?.evidence)?result.evidence:[]),
   ...(Array.isArray(result?.items)?result.items:[]),
@@ -165,7 +164,7 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
         completeness:result?.completeness??null,
         data_version:result?.data_version??null
       };
-      if(original&&!socialOnly.test(original)){
+      if(original){
         try{
           const independent=await retrievePath(original,null);
           return attachIndependentRetrieval(locationResult,original,independent);
@@ -195,7 +194,7 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
     const result=await executeSemantic({name:semanticName,args:semanticArgs},options.state??requestState);
     // Always run an independent, unfiltered chunk search against the user's
     // original message. Tool selection is a proposal, not a retrieval boundary.
-    if(original&&!socialOnly.test(original)){
+    if(original){
       try{
         const independent=await retrievePath(original,null);
         return attachIndependentRetrieval(result,original,independent);
