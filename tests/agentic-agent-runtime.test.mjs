@@ -83,7 +83,7 @@ test('dedicated original-query retrieval stays independent of specialist tool ch
     retrieveOriginal:async query=>[{id:'broad-phone',title:'Contact page',text:'Phone numbers and office addresses are published here.',source:{url:'https://www.nti.sci.eg/contact_us.html'}}],
     execute:async(name,args)=>({evidence:[{id:'specialist-location',title:'Locations',text:'Office address only.',source:{url:'https://www.nti.sci.eg/contact_us.html'}}]})};
   const result=await runAgenticResearch({request:'Give me NTI addresses and phone numbers',registry,
-    decide:async snapshot=>{planned=snapshot.observations;return snapshot.step===0
+    decide:async snapshot=>{if(snapshot.step===0)planned=snapshot.observations;return snapshot.step===0
       ?{action:'tools',calls:[{name:'search_knowledge',arguments:{query:'phone numbers and addresses'}}]}
       :{action:'final',answer:'complete'};},
     generate:async input=>({status:'answered',answer:'Grounded answer',count:input.evidence.length})});
