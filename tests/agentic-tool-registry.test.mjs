@@ -69,6 +69,14 @@ test('catalog, eligibility, registration and portal tools adapt to existing sema
   assert.equal(portal.type,'portal_links');
 });
 
+test('location scope argument is schema-validated and original wording protects explicit main-premises scope',async()=>{
+ const tools=registry({originalQuery:'مقرات المعهد الرئيسية'});
+ const result=await tools.execute('search_locations',{query:'مقرات المعهد الرئيسية',scope:'all_locations'});
+ assert.equal(result.type,'locations');
+ assert.equal(result.completeness.returned,3);
+ assert.doesNotMatch(result.answer,/Creativa|NTI Giza/u);
+ await assert.rejects(()=>tools.execute('search_locations',{query:'NTI locations',scope:'everything'}),{code:'INVALID_TOOL_ARGUMENTS'});
+});
 test('location tool combines the verified directory with original-query knowledge retrieval',async()=>{
   const retrievedQueries=[];
   const tools=registry({retrieve:async query=>{
