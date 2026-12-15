@@ -1961,7 +1961,7 @@ test('PCB facility-location questions do not become a false branch-directory mis
  assert.doesNotMatch(data.answer,/مش لاقي.*المنطقة/u);
 });
 
-test('empty retrieval asks the model for a general answer instead of printing a generic evidence refusal',async()=>{
+test('empty retrieval allows NTI-adjacent technical explanations but not unrelated everyday answers',async()=>{
  const empty={payloads:[],retrieve:async()=>result([])};
  const {data,trace,prompts}=await ask({question:'PCB circuit'},{plans:plan('search_knowledge'),rr:empty,
   answer:messages=>messages[0].content.includes('Review the user question and any retrieved supporting evidence')
@@ -1970,9 +1970,19 @@ test('empty retrieval asks the model for a general answer instead of printing a 
  assert.equal(data.disposition,'model_knowledge');
  assert.match(data.answer,/printed circuit board/u);
  assert.deepEqual(data.sources,[]);
- assert.ok(prompts.some(messages=>messages[0].content.includes('Do not use generic phrases')));
+ assert.ok(prompts.some(messages=>messages[0].content.includes('Do not answer unrelated general-knowledge questions')));
 });
 
+test('unrelated everyday requests receive a role-boundary disposition instead of a generic evidence refusal',async()=>{
+ const empty={payloads:[],retrieve:async()=>result([])};
+ const answer=messages=>messages[0].content.includes('Apply one consistent scope policy')
+   ?{kind:'out_of_scope',answer:'أنا NTI Assistant، والطبخ خارج نطاق خدماتي. الأفضل ترجع لمصدر متخصص في الطبخ.'}:null;
+ for(const question of ['طريقة المسقعة','طريقة البطاطس']){
+   const {data}=await ask({question},{plans:plan('search_knowledge'),rr:empty,answer});
+   assert.equal(data.disposition,'out_of_scope');
+   assert.match(data.answer,/خارج نطاق خدماتي/u);
+ }
+});
 test('Cairo aliases include the Greater Cairo premises without changing their city identity',()=>{
  const cairo=locationReply('القاهرة',true,url=>url);
  assert.equal(cairo.completeness.returned,3);
