@@ -111,3 +111,10 @@
 
 /* Keep RTL list markers inset from the bubble edge, even in mixed-direction replies. */
 .nti-chat-preview .nti-chat-reply ul,.nti-chat-preview .nti-chat-reply ol{list-style-position:outside;padding-inline-start:1.5em;padding-inline-end:0;margin-inline-start:.45em;margin-inline-end:0;text-align:start}
+
+.nti-chat-program-cards{display:grid;gap:8px;margin-top:10px}
+.nti-chat-program-card{padding:10px 12px;border:1px solid #d4e1eb;border-radius:10px;background:#f8fbfd}
+.nti-chat-program-card strong{display:block;color:#0c4c7d}
+.nti-chat-program-card .nti-chat-program-en{margin:3px 0 6px;font-size:12px;color:#52697d}
+.nti-chat-program-card ul{margin:7px 0;padding-inline-start:20px}
+.nti-chat-program-card a{display:inline-block;margin-top:7px;color:#075599;font-weight:600;text-decoration:underline}
