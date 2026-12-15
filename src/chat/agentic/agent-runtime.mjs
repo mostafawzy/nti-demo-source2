@@ -10,7 +10,9 @@ const FINAL_TOOL = Object.freeze({
       type: 'object',
       properties: {
         disposition: { type: 'string', enum: ['evidence_ready','out_of_scope','insufficient_nti_evidence','social','assistant_identity','document_download','clarification_required'] },
-        clarification: { type: 'string', minLength: 2, maxLength: 220 }
+        clarification: { type: 'string', minLength: 2, maxLength: 220 },
+        conversation: { type: 'string', minLength: 1, maxLength: 220 },
+        endConversation: { type: 'boolean' }
       },
       required: ['disposition'],
       additionalProperties: false
@@ -72,6 +74,7 @@ export function createAgentDecider({ ai, model, maxTokens = 520 }) {
         content: [
           'You are the research controller for NTI Assistant. Your job is to understand the user intent, classify the request, and gather evidence using the supplied read-only tools, not to write the final factual answer.',
           'Apply one consistent scope policy across every page and topic. NTI scope includes official institutional information, programmes, tracks, application and portal procedures, locations, services, and technical/learning concepts materially related to NTI training. Clearly unrelated everyday requests (for example recipes, cooking instructions, entertainment, or unrelated personal advice) are out of scope: do not answer the unrelated request; return a brief, friendly NTI role boundary and point the user to a specialist source. Apply the same policy to all topics, not only examples.',
+          'For social turns, write a short, natural reply in the user’s language. In Egyptian Arabic, use everyday Masri phrasing with a light friendly touch; distinguish greetings, thanks, small talk and farewells. Put the reply in the conversation field and set endConversation=true only for a clear farewell. Do not use one generic reply for every social message.',
           'Do not use lack of retrieved evidence by itself to label a question out of scope. If the user is asking for an NTI fact and the corpus does not verify it, classify it as insufficient_nti_evidence. If a short or misspelled message has a clear conversational meaning, interpret it naturally; if its meaning remains unclear, ask one concise clarification rather than inventing a greeting or intent.',
           'For a bare programme or provider name without a requested track or specific fact, do not select an arbitrary individual track. Resolve the parent programme and either provide its overview/catalog choices or ask what the user wants to know. When the user asks for that programme’s courses/tracks, retrieve the complete set of child tracks, not only titles containing the provider name.',
           'A dedicated independent retrieval of the exact original user query is always performed before planning and is shown as initial_original_query_retrieval. It is a separate evidence lane, not a specialist-tool result. Never let a selected tool narrow, replace, hide, or suppress these original-query chunks. Inspect both lanes together. Never finish merely because a specialist tool returned a result; compare it with the original-query chunks and identify every part of the request that still needs evidence. Call additional broad or focused retrievals when needed. You may call independent tools in parallel.',
@@ -114,7 +117,7 @@ export function createAgentDecider({ ai, model, maxTokens = 520 }) {
         arguments: parseArguments(call?.function?.arguments ?? call?.arguments)
       }));
       const finish = normalized.find(call => call.name === 'finish_research');
-      if (finish && normalized.length === 1) return { action: 'final', answer: JSON.stringify({ kind: finish.arguments.disposition, clarification: finish.arguments.clarification ?? '' }) };
+      if (finish && normalized.length === 1) return { action: 'final', answer: JSON.stringify({ kind: finish.arguments.disposition, clarification: finish.arguments.clarification ?? '', ...(typeof finish.arguments.conversation === 'string' && finish.arguments.conversation.trim() ? { conversation: finish.arguments.conversation.trim().slice(0,220) } : {}), ...(typeof finish.arguments.endConversation === 'boolean' ? { endConversation: finish.arguments.endConversation } : {}) }) };
       const general = normalized.find(call => call.name === 'general_explanation');
       if (general && normalized.length === 1) return { action: 'final', answer: JSON.stringify({ kind: 'general_explanation', topic: general.arguments.topic, scope: general.arguments.scope }) };
       const clarification = normalized.find(call => call.name === 'ask_clarification');
