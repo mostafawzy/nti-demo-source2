@@ -21,6 +21,33 @@ export function hasRelevantOriginalEvidence(evidence,observations,threshold=0.3)
     .map(item=>Number(item.value?.independent_retrieval?.best_query_coverage)||0));
   return originalEvidence&&coverage>=threshold;
 }
+export async function classifyNoEvidence({ai,model,question,language='en',context={},proposed='insufficient_nti_evidence'}){
+  if(typeof ai?.run!=='function')return null;
+  const response=await ai.run(model,{
+    messages:[
+      {role:'system',content:[
+        'You are an independent response-scope reviewer for NTI Assistant. Do not answer the user. Classify the original request using exactly one kind: out_of_scope, insufficient_nti_evidence, social, clarification_required, or nti_training_concept.',
+        'out_of_scope means the current request is clearly unrelated to NTI institutional information, programmes, training, services or technical learning relevant to NTI. This includes unrelated everyday requests such as recipes and cooking. Never answer an out-of-scope request.',
+        'insufficient_nti_evidence means the user is asking for a specific NTI fact, but no official evidence was retrieved to verify it. Missing evidence alone does not make a request out of scope.',
+        'nti_training_concept means the user asks for a technical or learning concept materially related to NTI training and it can be explained as general education without claiming it is official NTI information.',
+        'social means the current message is clearly a greeting, thanks, farewell or ordinary social exchange. clarification_required means its meaning remains materially unclear.',
+        'Use previous conversation only to resolve a genuine elliptical follow-up. A clear new standalone topic always takes precedence. Return JSON only: {"kind":"out_of_scope|insufficient_nti_evidence|social|clarification_required|nti_training_concept","clarification":"optional concise question","topic":"optional concept topic"}.'
+      ].join(' ')},
+      {role:'user',content:JSON.stringify({question,language,context,proposed})}
+    ],
+    response_format:{type:'json_object'},stream:false,temperature:0,max_tokens:150,
+    chat_template_kwargs:{enable_thinking:false}
+  });
+  let payload;
+  try{payload=JSON.parse(readModelText(response)??'{}');}catch{return null;}
+  const kinds=new Set(['out_of_scope','insufficient_nti_evidence','social','clarification_required','nti_training_concept']);
+  if(!kinds.has(payload?.kind))return null;
+  return {
+    kind:payload.kind,
+    clarification:typeof payload.clarification==='string'?payload.clarification.trim().slice(0,220):'',
+    topic:typeof payload.topic==='string'?payload.topic.trim().slice(0,140):''
+  };
+}
 export function extractOfficialPdfLinks(evidence,resolve){
   const found=new Map();
   for(const item of Array.isArray(evidence)?evidence:[]){
@@ -177,7 +204,22 @@ export async function agenticAsk(request, env, routes, {
         const originalEvidenceSupportsScope=hasRelevantOriginalEvidence(evidence,observations);
         let general = null;
         try { general = JSON.parse(agentSummary); } catch {}
-        const disposition=general?.kind??(outOfScope?'out_of_scope':null);
+        let disposition=general?.kind??(outOfScope?'out_of_scope':null);
+        if(!evidence.length){
+          try{
+            const adjudicated=await classifyNoEvidence({ai:env.AI,model,question,language:lang,
+              context:{recentConversation:conversationTurns(state.turns)},proposed:disposition??'insufficient_nti_evidence'});
+            if(adjudicated){
+              if(adjudicated.kind==='nti_training_concept'){
+                general={kind:'general_explanation',topic:adjudicated.topic||question,scope:'nti_training_concept'};
+                disposition='general_explanation';
+              }else{
+                general={...general,...adjudicated};
+                disposition=adjudicated.kind;
+              }
+            }
+          }catch{}
+        }
         if (disposition==='out_of_scope'&&!originalEvidenceSupportsScope) return {
           status: 'answered',
           answer: ar
