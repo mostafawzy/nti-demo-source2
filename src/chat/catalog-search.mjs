@@ -1,5 +1,5 @@
 import programs from '../catalog.json' with {type:'json'};
-import {mentionedCoursePrograms} from '../catalog.mjs';
+import {mentionedCoursePrograms,hasCourseIntent} from '../catalog.mjs';
 
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670\u0640]/gu,'')
   .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}+#]+/gu,' ').trim();
@@ -102,13 +102,15 @@ export function catalogSubjectReply(question,resolve,{subject,programId,discover
   const categoryExact=Object.values(programs).some(program=>
     Object.values(program.categories??{}).some(category=>norm(category.title)===text)
   );
-  const listing=itemWords.test(text);
+  const listing=itemWords.test(text)||hasCourseIntent(text);
   const bare=!listing&&!subject&&/^[\p{L}\p{N}+#]+(?: [\p{L}\p{N}+#]+){0,2}$/u.test(text);
   if(!listing&&!subject&&!bare&&!(discovery&&couldBeCatalogIntent(text)))return null;
-  const terms=queryTerms(subject?norm(subject):text);
   if(overrideScope)ids.clear();
   if(programId && !ids.size)ids.add(programId);
-  if(!terms.size)return null; // normal program browsing keeps its own flow
+  const completeProgramListing=listing&&hasCourseIntent(text)&&ids.size===1;
+  const terms=queryTerms(subject?norm(subject):text);
+  if(completeProgramListing)terms.clear();
+  if(!terms.size&&!completeProgramListing)return null; // normal program browsing keeps its own flow
   const groups=[];
   let recordsScanned=0;
   for(const [id,p] of Object.entries(programs)){
@@ -117,7 +119,7 @@ export function catalogSubjectReply(question,resolve,{subject,programId,discover
     for(const cat of Object.values(p.categories)){
       for(const track of Object.values(cat.tracks)){
         recordsScanned++;
-        if(matches(track,cat,terms) && !hits.has(track.url)){
+        if((completeProgramListing||matches(track,cat,terms)) && !hits.has(track.url)){
           hits.set(track.url,{title:track.title+(track.code?' ('+track.code+')':''),url:resolve(track.url)});
         }
       }
