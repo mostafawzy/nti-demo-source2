@@ -36,6 +36,7 @@ Implementation note (2026-12-15): the agentic API is wired behind NTI_AGENTIC_PR
 - [x] Cross-check substantive tool results against an independent, unfiltered retrieval of the original user query.
 - [x] Preserve independent original-query chunks in the evidence ledger even when the selected tool is wrong.
 - [x] Keep broad comparison chunks unassigned; attach programme IDs only to programme-scoped evidence.
+- [x] Apply the canonical `initiative_id` filter to programme-scoped vector retrieval; keep the original-query lane unfiltered.
 - [x] Add a task/tool-family mismatch signal for model review when the selected tool conflicts with the original task.
 - [x] Recover small, unambiguous Arabic location-name typos and prevent city-filtered requests from falling back to the full directory.
 - [ ] Verify that cross-program policies and unscoped portal procedures survive entity-specific follow-up searches.
@@ -85,3 +86,5 @@ Exit gate: quality improves without violating agreed latency and concurrency bud
 
 
 Implementation note (2026-12-15, original-query reconciliation): substantive tool results now carry a second, unfiltered retrieval of the exact original question plus a comparison record (expected task, selected tool family, query coverage, and possible misroute). The evidence ledger ingests both tool evidence and independent chunks. Programme comparison retrieves one shared broad set plus separately scoped evidence per programme; broad chunks are no longer labelled as belonging to every compared programme. The location directory also recovers small, unique Arabic spelling variations and does not broaden a failed city-filtered search to all locations. Focused tests were added but have not yet been executed; no pass status is claimed.
+
+Scoped comparison retrieval note (2026-12-15): the Cloudflare retriever now receives the programme's canonical `initiative_id` only on scoped paths. The broad/original-query path remains filter-free, so evidence attribution is based on the actual retrieval filter rather than a label added after an unscoped search.
