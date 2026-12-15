@@ -31,6 +31,16 @@ test('count queries respect a requested location category and locality',()=>{
   assert.equal(asyut.completeness.returned,1);
 });
 
+test('Greater Cairo aliases include Smart Village and New Capital without changing their city identity',()=>{
+  const cairo=locationReply('مقار القاهرة الكبرى',true,identity);
+  assert.equal(cairo.completeness.returned,3);
+  assert.match(cairo.answer,/Nasr City/);
+  assert.match(cairo.answer,/Smart Village/);
+  assert.match(cairo.answer,/New Capital/);
+  const giza=locationReply('مقر الجيزة',true,identity);
+  assert.equal(giza.completeness.returned,2);
+  assert.match(giza.answer,/Smart Village|NTI Giza/);
+});
 test('a specific branch address comes from one structured location record',()=>{
   const result=locationReply('What is the address of the Nasr City branch?',false,identity);
   assert.match(result.answer,/5 Mahmoud El Miligui Street/);
