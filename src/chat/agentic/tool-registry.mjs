@@ -1,5 +1,5 @@
 import {createExecutor} from '../semantic/facts.mjs';
-import {locationReply} from '../reliability/facts.mjs';
+import {locationReply,explicitLocationScope} from '../reliability/facts.mjs';
 import {TOOL_SCHEMAS} from '../semantic/tool-contract.mjs';
 
 const text = {type:'string',minLength:1,maxLength:180};
@@ -100,7 +100,10 @@ function reconcileWithOriginalQuery(result,toolName,query,chunks){
   const bestTool=Math.max(0,...toolEvidence.map(item=>relevance(query,item)));
   const expected=queryFamily(query),selected=toolFamily(toolName);
   const taskMismatch=expected!=='knowledge'&&expected!==selected;
-  const likelyMisroute=taskMismatch||bestIndependent>=0.3&&
+  const expectedScope=toolName==='search_locations'?explicitLocationScope(query):null;
+  const actualScope=toolName==='search_locations'?result?.scope??null:null;
+  const scopeMismatch=!!expectedScope&&!!actualScope&&expectedScope!==actualScope;
+  const likelyMisroute=taskMismatch||scopeMismatch||bestIndependent>=0.3&&
     (['out_of_scope','clarify'].includes(toolName)||bestIndependent>bestTool+0.15);
   return {
     ...result,
@@ -115,6 +118,7 @@ function reconcileWithOriginalQuery(result,toolName,query,chunks){
         expected_task:expected,
         selected_tool_family:selected,
         task_mismatch:taskMismatch,
+        expected_scope:expectedScope,actual_scope:actualScope,scope_mismatch:scopeMismatch,
         status:!chunks.length?'insufficient_independent_evidence':likelyMisroute?'possible_tool_misroute':
           bestIndependent>bestTool+0.15?'independent_chunks_more_relevant':'no_clear_retrieval_conflict',
         requires_model_review:true
@@ -189,13 +193,13 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
         retrieveWithRecallFloor(args.query,null)
       ]);
       const directoryEvidence=(result?.sources??[]).map(source=>({
-        title:source.title,text:result.answer,source:{url:source.url},evidenceType:'structured_location_directory'
+        title:source.title,text:result.answer,source:{url:source.url},evidenceType:'structured_location_directory',locationScope:result?.scope??null
       }));
       const locationResult = {
         type:'locations',
         answer:result?.answer??null,
         evidence:[...directoryEvidence,...retrieved],
-        retrieved,
+        retrieved,scope:result?.scope??explicitLocationScope(locationQuery)??null,
         sources:result?.sources??[],
         disposition:result?.disposition??'not_found',
         completeness:result?.completeness??null,
