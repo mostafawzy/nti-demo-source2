@@ -14,6 +14,25 @@ const MODEL = '@cf/google/gemma-4-26b-a4b-it';
 export const AGENTIC_VERSION = 'agentic-rag-v1';
 const isArabic = value => /\p{Script=Arabic}/u.test(value);
 const readModelText = result => result?.choices?.[0]?.message?.content ?? result?.result?.choices?.[0]?.message?.content ?? result?.response ?? result?.result?.response;
+export function extractOfficialPdfLinks(evidence,resolve){
+  const found=new Map();
+  for(const item of Array.isArray(evidence)?evidence:[]){
+    const text=String(item?.text??'');
+    const candidates=text.match(/(?:https?:\/\/[^\s"'<>()[\]{}]+|\/(?:[^\s"'<>()[\]{}]+))\.pdf(?:\?[^\s"'<>()[\]{}]*)?/giu)??[];
+    for(let candidate of candidates){
+      candidate=candidate.replace(/[.,;:!?]+$/u,'');
+      try{
+        const url=new URL(candidate,'https://www.nti.sci.eg');
+        if(url.protocol!=='https:'||!['www.nti.sci.eg','nti.sci.eg'].includes(url.hostname)||!url.pathname.toLowerCase().endsWith('.pdf'))continue;
+        const safe=resolve(url.href);
+        if(!safe)continue;
+        const filename=decodeURIComponent(url.pathname.split('/').filter(Boolean).at(-1)??'declaration.pdf');
+        found.set(url.href,{title:item?.title?item.title+' — '+filename:filename,url:safe});
+      }catch{}
+    }
+  }
+  return [...found.values()];
+}
 const contact = (resolve, ar) => {
   const url = resolve('/contact_us.html');
   return url ? [{ title: ar ? 'تواصل مع المعهد' : 'Contact NTI', url }] : [];
@@ -176,6 +195,15 @@ export async function agenticAsk(request, env, routes, {
               sources: [], refused: false, disposition: 'general_explanation'
             };
           }
+        }
+        const documentIntent = /\b(?:declaration|pledge|commitment|form|pdf)\b|إقرار|اقرار|تعهد|نموذج|استماره/u.test(question);
+        if(documentIntent){
+          const documents=extractOfficialPdfLinks(evidence,resolve);
+          if(documents.length)return {
+            status:'answered',
+            answer:ar?'تقدر تحمّل ملف الإقرار من الرابط الرسمي التالي:':'You can download the declaration from this official NTI link:',
+            sources:documents,refused:false,disposition:'document_download'
+          };
         }
         if (!evidence.length) return {
           status: 'unsupported',
