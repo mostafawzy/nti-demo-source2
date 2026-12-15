@@ -242,7 +242,7 @@ export const isLocationQuestion=question=>{
 
 const locationStopWords=new Set(['nti','institute','national','telecommunication','address','addresses','location','locations',
   'site','sites','branch','branches','campus','campuses','office','offices','headquarters','where','located','what','is','the','of','in','at',
-  'how','many','number','count','listed','total','about','are','there','here','that','area','center','centers','centre','centres','premises','main','طب','طيب','بالنسبه','بالنسبة',
+  'how','many','number','count','listed','total','all','every','rest','remaining','about','are','there','here','that','area','center','centers','centre','centres','premises','main','طب','طيب','بالنسبه','بالنسبة',
   'عنوان','عناوين','العناوين','موقع','مواقع','مكان','اماكن','مقر','مقرات','المقار','الرئيسيه','رئيسيه','مراكز','المراكز','مركز','المقرات','المقر','محافظه','محافظة','خارج','برا','outside','فروع','الفروع','فرع','مكاتب','مكتب','المعهد','في','من','عن','كل','جميع','باقي','الباقي','creativa','hub','hubs','digital','egypt','مصر','misr','innovation','كريتيفا','كرياتيفا','كرياتيڤا','ابداع','اين','يقع','adresses','adress','addreses']);
 export function locationContextFromTurns(turns){
   for(const turn of [...(Array.isArray(turns)?turns:[])].reverse()){
