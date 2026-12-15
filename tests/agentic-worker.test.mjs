@@ -63,6 +63,51 @@ test('Preview agentic API retrieves first, validates citations, and returns the 
   }
 });
 
+test('programme comparison runs an unfiltered recall pass and separately filtered programme retrievals',async()=>{
+  const filters=[];
+  let plannerCalls=0;
+  const env={
+    AI:{run:async(model,options)=>{
+      if(options.tools){
+        plannerCalls++;
+        const call=plannerCalls===1
+          ?{name:'compare_programs',arguments:JSON.stringify({
+            program_ids:['dey-hireready','dey-upskilling-evening'],aspect:'overview',
+            query:'Compare HireReady and Upskilling'
+          })}
+          :{name:'finish_research',arguments:'{}'};
+        return {choices:[{message:{tool_calls:[{function:{name:call.name,arguments:call.arguments}}]}}]};
+      }
+      return {choices:[{message:{content:JSON.stringify({
+        status:'answered',
+        points:[{text:'HireReady and Upskilling are NTI training programmes.',
+          citations:[{id:1,quote:'HireReady and Upskilling are NTI training programmes.'}]}]
+      })}}]};
+    }},
+    NTI_INDEX:{query:async()=>({matches:[]})},
+    NTI_CORPUS:{get:async()=>null}
+  };
+  const request=new Request('https://preview.nti-demo-source2.pages.dev/api/ask',{
+    method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({question:'Compare HireReady and Upskilling'})
+  });
+  const response=await agenticAsk(request,env,{},{
+    getRetriever:async()=>({retrieve:async(query,options)=>{
+      filters.push(options.filters);
+      const text=options.filters?.initiative_id
+        ?'Programme-specific published information for '+options.filters.initiative_id+'.'
+        :'HireReady and Upskilling are NTI training programmes.';
+      return {hits:[{chunk_id:'chunk-'+filters.length,title:'Official programme source',text,
+        url:'https://www.nti.sci.eg/dey/HireReady.html'}],candidates:1,degraded:false,errors:[]};
+    }}),
+    log:()=>{}
+  });
+  assert.equal(response.status,200);
+  assert.ok(filters.some(value=>Object.keys(value).length===0),'the original query must be retrieved without filters');
+  assert.ok(filters.some(value=>value.initiative_id==='dey-hireready'));
+  assert.ok(filters.some(value=>value.initiative_id==='dey-upskilling-evening'));
+});
+
 test('greetings stay conversational and do not initialize retrieval or the model', async () => {
   let retrieverCalls = 0;
   let modelCalls = 0;
