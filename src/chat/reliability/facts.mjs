@@ -288,16 +288,28 @@ function resolveLocationTerm(term,rows){
   return candidates.length===1?candidates[0]:term;
 }
 
-export function locationReply(question,ar,resolve,context=''){
+export function locationReply(question,ar,resolve,context='',scopeHint=null){
   const rawQuestion=normalizeLocationText(question);
   const deictic=/\b(?:there|here|that area|that location)\b|هناك|فيها|فيه|بالمنطقه/u.test(rawQuestion);
   const normalized=normalizeLocationText([question,deictic?context:''].filter(Boolean).join(' '));
   const rows=locationKnowledge.locations??[];
   const countOnly=/\b(?:how many|number of|count of|total number of)\b|عدد|كام/u.test(normalized);
+  const queryTokens=new Set(normalized.split(/\s+/u));
   const creativaRequested=/\b(?:creativa|hubs?|centers?|centres?)\b|مراكز ابداع|مركز ابداع|كريتيفا/u.test(normalized);
-  const premisesRequested=/\b(?:premises|headquarters|main offices?)\b|المقار الرئيسية|مقار المعهد الرئيسية|المقر الرئيسي|المقار الرئيسيه/u.test(normalized);
-  const categoryRows=creativaRequested?rows.filter(row=>row.kind==='creativa_hub')
-    :premisesRequested?rows.filter(row=>row.kind==='nti_premises'):rows;
+  const hasPremisesNoun=[...queryTokens].some(token=>['premise','premises','headquarters','مقر','مقرات','المقر','المقرات','المقار'].includes(token));
+  const hasMainModifier=[...queryTokens].some(token=>['main','principal','الرئيسي','الرئيسية','الرئيسيه','رئيسي','رئيسية','رئيسيه'].includes(token));
+  const premisesRequested=/\b(?:premises|headquarters|main offices?)\b|المقار الرئيسية|مقار المعهد الرئيسية|مقرات المعهد الرئيسية|المقر الرئيسي|المقار الرئيسيه/u.test(normalized)
+    ||hasPremisesNoun&&hasMainModifier;
+  const explicitCombined=creativaRequested&&premisesRequested;
+  const validScope=['nti_premises','creativa_hub','all_locations'].includes(scopeHint)?scopeHint:null;
+  // Explicit category wording in the original question outranks the agent's
+  // hint. The hint resolves only requests whose category is genuinely unclear.
+  const requestedScope=explicitCombined?'all_locations'
+    :premisesRequested?'nti_premises'
+    :creativaRequested?'creativa_hub'
+    :validScope;
+  const categoryRows=requestedScope==='nti_premises'?rows.filter(row=>row.kind==='nti_premises')
+    :requestedScope==='creativa_hub'?rows.filter(row=>row.kind==='creativa_hub'):rows;
   const terms=normalized.split(/\s+/u).filter(x=>x.length>1&&!locationStopWords.has(x));
   const nearest=/\b(?:nearest|closest|near me)\b|اقرب|الاقرب/u.test(normalized);
   const outsideCairo=/خارج القاهره|برا القاهره|outside cairo/u.test(normalized);
@@ -312,7 +324,7 @@ export function locationReply(question,ar,resolve,context=''){
     sources:[],refused:false,disposition:'clarification_required'
   };
   const explicitAll=/\b(?:all|every|rest|remaining)\b|كل|جميع|كافه|كافة|كلها|كلهم|باقي|الباقي/u.test(normalized);
-  const allRequested=explicitAll||countOnly&&!searchTerms.length||
+  const allRequested=explicitAll||!!requestedScope||countOnly&&!searchTerms.length||
     !searchTerms.length&&(/\b(?:list|addresses|locations|branches|sites|hubs?|centers?|centres?)\b|عناوين|فروع|مواقع|مراكز|مقار|مقرات|المقرات|المراكز|اماكن|اماكن المعهد/u.test(normalized));
   let matched=searchTerms.length?categoryRows.filter(row=>{
     const haystack=normalizeLocationText([row.name,row.city,row.city_ar,...(row.aliases??[])].join(' '));
