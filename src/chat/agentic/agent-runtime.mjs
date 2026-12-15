@@ -9,7 +9,7 @@ const FINAL_TOOL = Object.freeze({
     parameters: {
       type: 'object',
       properties: {
-        disposition: { type: 'string', enum: ['evidence_ready','out_of_scope','insufficient_nti_evidence','social','assistant_identity','clarification_required'] },
+        disposition: { type: 'string', enum: ['evidence_ready','out_of_scope','insufficient_nti_evidence','social','assistant_identity','document_download','clarification_required'] },
         clarification: { type: 'string', minLength: 2, maxLength: 220 }
       },
       required: ['disposition'],
