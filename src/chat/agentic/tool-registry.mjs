@@ -182,9 +182,10 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
   async function execute(name,args,options={}){
     validate(name,args);
     if(name==='search_locations'){
-      const ar=/[\p{Script=Arabic}]/u.test(args.query);
+      const locationQuery=original||args.query;
+      const ar=/[\p{Script=Arabic}]/u.test(locationQuery);
       const [result,retrieved]=await Promise.all([
-        Promise.resolve(locationReply(args.query,ar,resolve,args.context??'')),
+        Promise.resolve(locationReply(locationQuery,ar,resolve,args.context??'')),
         retrieveWithRecallFloor(args.query,null)
       ]);
       const directoryEvidence=(result?.sources??[]).map(source=>({
@@ -203,9 +204,15 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
       // Structured location tools are not exempt from checking whether the
       // selected tool matches the user's actual task (e.g. a comparison
       // accidentally routed to locations).
-      return original&&!socialOnly.test(original)
-        ? reconcileWithOriginalQuery(locationResult,name,original,retrieved)
-        : locationResult;
+      if(original&&!socialOnly.test(original)){
+        try{
+          const independent=await retrievePath(original,null);
+          return reconcileWithOriginalQuery(locationResult,name,original,independent);
+        }catch{
+          return reconcileWithOriginalQuery(locationResult,name,original,[]);
+        }
+      }
+      return locationResult;
     }
     const semanticName=aliases[name]??name;
     let semanticArgs=args;
