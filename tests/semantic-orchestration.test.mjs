@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {orchestrate,normalizeContext,planToolCalls,validateAnswer} from '../src/chat/semantic/orchestrator.mjs';
 import {TOOL_SCHEMAS,validatePlan} from '../src/chat/semantic/tool-contract.mjs';
 import {createExecutor,registrationFact} from '../src/chat/semantic/facts.mjs';
-import {tracks,programList} from '../src/chat/semantic/entities.mjs';
+import {tracks,programList,matchesByTitle} from '../src/chat/semantic/entities.mjs';
 import {askTeamRag} from '../src/chat/providers/team-rag.mjs';
 
 const byFragment=n=>tracks.find(t=>t.url.endsWith('#track-'+n));
@@ -22,6 +22,13 @@ const literal=(input,id=1)=>JSON.parse(input.messages[1].content).evidence[id-1]
 const one=(text,quote,id=1)=>({status:'answered',points:[{text,citations:[{id,quote}]}]});
 const response=body=>({response:JSON.stringify(body),usage:{prompt_tokens:100,completion_tokens:25}});
 
+test('a parent-program course query returns every child track, including titles without the provider name',()=>{
+ const results=matchesByTitle('كورسات هواوي');
+ assert.equal(results.length,6);
+ assert.equal(new Set(results.map(track=>track.program.id)).size,1);
+ assert.ok(results.some(track=>track.title==='Artificial Intelligence (AI)'));
+ assert.ok(results.some(track=>track.title==='Cloud Computing'));
+});
 test('native and Cloudflare flattened tool call variants validate; unsafe names and extra properties fail closed',()=>{
   assert.equal(TOOL_SCHEMAS.length,12);
   assert.equal(validatePlan([{function:{name:'registration_status',arguments:'{}'}}])[0].name,'registration_status');
