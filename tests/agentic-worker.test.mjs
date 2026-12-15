@@ -35,7 +35,7 @@ test('declaration requests surface an exact PDF URL present in official retrieve
     AI:{run:async(model,options)=>{
       if(options.tools){
         plannerCalls++;
-        return {choices:[{message:{tool_calls:[{function:{name:'finish_research',arguments:JSON.stringify({disposition:'evidence_ready'})}}]}}]};
+        return {choices:[{message:{tool_calls:[{function:{name:'finish_research',arguments:JSON.stringify({disposition:'document_download'})}}]}}]};
       }
       throw new Error('Generation should not be needed when an exact official PDF is available.');
     }},
@@ -233,7 +233,7 @@ test('greetings are classified semantically by the agent instead of a regex fast
     AI: { run: async (model, options) => {
       modelCalls++;
       if (options.tools) return {choices:[{message:{tool_calls:[{function:{
-        name:'finish_research',arguments:JSON.stringify({disposition:'social'})
+        name:'finish_research',arguments:JSON.stringify({disposition:'social',conversation:'تصبح على خير، ليلة هادية وأحلام سعيدة!',endConversation:true})
       }}]}}]};
       throw new Error('No grounded generation should run for a social turn.');
     }},
@@ -249,6 +249,8 @@ test('greetings are classified semantically by the agent instead of a regex fast
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.disposition, 'social');
+  assert.equal(body.answer, 'تصبح على خير، ليلة هادية وأحلام سعيدة!');
+  assert.equal(body.endConversation, true);
   assert.equal(retrieverCalls, 1);
   assert.equal(modelCalls, 1);
 });
