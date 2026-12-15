@@ -1,7 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { agenticAsk, extractOfficialPdfLinks } from '../src/chat/agentic/worker.mjs';
+import { agenticAsk, extractOfficialPdfLinks, hasRelevantOriginalEvidence } from '../src/chat/agentic/worker.mjs';
 
+test('out-of-scope tool decisions cannot suppress relevant independent original-query evidence',()=>{
+  const evidence=[{retrievalPath:'independent_original_query',text:'HireReady declaration and signed trainee pledge requirements.'}];
+  const relevant=[{type:'tool_result',name:'search_knowledge',value:{
+    independent_retrieval:{best_query_coverage:0.72,evidence:[evidence[0]]}
+  }}];
+  assert.equal(hasRelevantOriginalEvidence(evidence,relevant),true);
+  const weak=[{type:'tool_result',name:'search_knowledge',value:{
+    independent_retrieval:{best_query_coverage:0.08,evidence:[evidence[0]]}
+  }}];
+  assert.equal(hasRelevantOriginalEvidence(evidence,weak),false);
+});
 test('official declaration PDF links are extracted only from retrieved NTI evidence',()=>{
   const evidence=[{title:'HireReady terms',text:'Download the declaration: https://www.nti.sci.eg/dey/forms/HireReady-declaration.pdf'}];
   const links=extractOfficialPdfLinks(evidence,url=>url);
