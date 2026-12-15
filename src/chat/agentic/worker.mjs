@@ -109,7 +109,7 @@ export async function agenticAsk(request, env, routes, {
     if (!question) return json({ error: 'Enter a question.' }, 400);
     const ar = ['ar', 'en'].includes(body.lang) ? body.lang === 'ar' : isArabic(question);
     const lang = ar ? 'ar' : 'en';
-    trace.question = question;
+    trace.questionLength = question.length;
     trace.language = lang;
     trace.stages.understanding = { status: 'completed', method: 'request_context_parse', language: lang, elapsedMs: Math.round(performance.now() - started) };
     const resolve = value => sourceLink(value, routes, url.origin);
@@ -388,8 +388,7 @@ export async function agenticAsk(request, env, routes, {
     });
     outcome = assembled.disposition;
     trace.disposition = outcome;
-    trace.answer = assembled.body?.answer ?? null;
-    trace.stages.response = { status: trace.answer ? 'completed' : 'not_available', disposition: outcome };
+    trace.stages.response = { status: assembled.body?.answer ? 'completed' : 'not_available', disposition: outcome, answerPersisted: false };
     trace.totalMs = Math.round(performance.now() - started);
     return json(assembled.body);
   } catch (error) {
