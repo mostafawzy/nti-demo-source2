@@ -968,6 +968,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             }
           }else if(v.failures.includes('output_truncated')||diag.verificationFailure==='output_truncated')reply=missing(ar,'output_truncated');
           else if(diag.verificationFailure)reply=missing(ar,'temporary_system_failure');
+          else if(v.failures.includes('model_insufficient'))reply=missing(ar,'insufficient_evidence');
           else if(v.failures.some(x=>['invalid_answer_schema','invalid_evidence_id'].includes(x)))reply=missing(ar,'invalid_generation');
         }
         if(comparison&&(!reply||reply.refused)){
