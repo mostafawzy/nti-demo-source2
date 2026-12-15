@@ -196,6 +196,7 @@ test('location directory recovers a small Arabic city typo and keeps the result 
  assert.doesNotMatch(typo.answer,/Smart Village|Creativa/);
  const plural=locationReply('مقرات القاهرة',true,url=>url);
  assert.equal(plural.completeness.returned,1);
+ assert.match(plural.answer,/كل المواقع المطابقة للمنطقة المطلوبة/);
  assert.match(plural.answer,/Nasr City/);
  assert.doesNotMatch(plural.answer,/مراكز إبداع مصر الرقمية/);
 });
