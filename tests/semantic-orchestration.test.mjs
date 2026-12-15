@@ -4,7 +4,7 @@ import {orchestrate,normalizeContext,planToolCalls,validateAnswer} from '../src/
 import {TOOL_SCHEMAS,validatePlan} from '../src/chat/semantic/tool-contract.mjs';
 import {createExecutor,registrationFact} from '../src/chat/semantic/facts.mjs';
 import {tracks,programList,matchesByTitle} from '../src/chat/semantic/entities.mjs';
-import {bareProgramMention} from '../src/catalog.mjs';
+import {bareProgramMention,hasCourseIntent} from '../src/catalog.mjs';
 import {askTeamRag} from '../src/chat/providers/team-rag.mjs';
 
 const byFragment=n=>tracks.find(t=>t.url.endsWith('#track-'+n));
@@ -30,7 +30,10 @@ test('a bare programme alias resolves to its parent instead of an arbitrary chil
 });
 test('a parent-program course query returns every child track, including titles without the provider name',()=>{
  const results=matchesByTitle('كورسات هواوي');
+ const misspelled=matchesByTitle('ورسات هواوي');
  assert.equal(results.length,6);
+ assert.equal(misspelled.length,6);
+ assert.equal(hasCourseIntent('ورسات'),true);
  assert.equal(new Set(results.map(track=>track.program.id)).size,1);
  assert.ok(results.some(track=>track.title==='Artificial Intelligence (AI)'));
  assert.ok(results.some(track=>track.title==='Cloud Computing'));
