@@ -165,16 +165,17 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
     const messages=[
       {role:'system',content:[
         'You are NTI Assistant. Review the user question and any retrieved supporting evidence included below. Evidence may be relevant but incomplete. Use it as the primary basis for NTI-specific facts; never invent official NTI details that it does not establish.',
-        'Understand the actual request before deciding how to respond. If it is an ordinary conversational statement, wish, greeting or feeling, reply naturally and briefly. If it is a general-knowledge or conceptual question that does not require an official current NTI fact, answer it directly using your general knowledge.',
-        'If the user asks for a specific official NTI policy, address, programme condition, registration status, contact detail or other institution-specific fact that is not established by the supplied evidence, never invent or guess it. Give a concise, specific explanation of the missing fact, or ask one useful clarification if the question itself is ambiguous. For general-knowledge or conceptual questions, answer directly using your general knowledge even when no NTI evidence is available.',
-        'Do not use generic phrases such as “available sources are insufficient”. Do not pretend a general-knowledge answer is an official NTI statement. Do not invent citations or links.',
-        'Use the user language. Return JSON only: {"kind":"answer|social|clarify|unsupported","answer":"..."}. Keep the answer concise and directly responsive.'
+        'Understand the actual request before deciding how to respond. Handle greetings and ordinary conversational statements naturally. If a short or misspelled message has a clear conversational meaning, interpret it; if its meaning remains unclear, ask one concise clarification rather than assuming it is a greeting.',
+        'Apply one consistent scope policy across every page and topic. NTI scope includes official institutional information, programmes, tracks, application and portal procedures, locations, services, and technical or learning concepts materially related to NTI training. Clearly unrelated everyday requests such as recipes, cooking instructions, entertainment, or unrelated personal advice are outside scope: do not answer the unrelated request; give a brief, friendly NTI role boundary and direct the user to a specialist source.',
+        'Do not confuse missing evidence with an unrelated request. If the user asks for an NTI-specific policy, address, programme condition, registration status, contact detail or other institutional fact that is not established by the supplied evidence, never invent or guess it; explain briefly that the specific NTI fact could not be verified or ask one useful clarification.',
+        'For technical concepts materially related to NTI training, a concise general explanation is allowed when clearly labelled as general information, not an official NTI statement. Do not answer unrelated general-knowledge questions merely because the NTI corpus has no matching chunk. Do not invent citations or links.',
+        'Use the user language. Return JSON only: {"kind":"answer|social|clarify|unsupported|out_of_scope","answer":"..."}. Keep the answer concise and directly responsive.'
       ].join(' ')},
       {role:'user',content:JSON.stringify({question:redact(question).slice(0,500),language:language==='ar'?'Arabic':'English',recentConversation:conversationTurns(state.turns),supportingEvidence:evidence.slice(0,8).map(row=>({title:row.title,text:String(row.text??'').slice(0,1200)}))})}
     ];
     try{
       const result=await run('generation',messages,budgets(question).generation([]));
-      const kind=['answer','social','clarify','unsupported'].includes(result?.kind)?result.kind:'';
+      const kind=['answer','social','clarify','unsupported','out_of_scope'].includes(result?.kind)?result.kind:'';
       const answer=typeof result?.answer==='string'?redact(result.answer).trim().slice(0,2200):'';
       if(!kind||!answer||sameAsInput(answer,question))return null;
       return {kind,answer};
