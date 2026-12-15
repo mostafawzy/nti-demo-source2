@@ -1,7 +1,7 @@
 import {createExecutor} from '../semantic/facts.mjs';
 import {locationReply,explicitLocationScope} from '../reliability/facts.mjs';
 import {TOOL_SCHEMAS} from '../semantic/tool-contract.mjs';
-import {mentionedCoursePrograms} from '../../catalog.mjs';
+import {mentionedCoursePrograms,bareProgramMention} from '../../catalog.mjs';
 
 const text = {type:'string',minLength:1,maxLength:180};
 const originalQuery = {type:'string',minLength:1,maxLength:500};
@@ -219,9 +219,12 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
       }
       return locationResult;
     }
-    const semanticName=aliases[name]??name;
-    let semanticArgs=args;
-    if(name==='search_knowledge'||name==='search_website'||name==='search_policies'||name==='search_procedures'){
+    const bareProgram=name==='search_catalog'?bareProgramMention(original):null;
+    const semanticName=bareProgram?'catalog_browse':aliases[name]??name;
+    let semanticArgs=bareProgram?{entity_id:bareProgram}:args;
+    if(bareProgram){
+      semanticArgs={entity_id:bareProgram};
+    }else if(name==='search_knowledge'||name==='search_website'||name==='search_policies'||name==='search_procedures'){
       semanticArgs={query:args.query};
     }else if(name==='search_catalog'){
       const mentioned=mentionedCoursePrograms(original);
