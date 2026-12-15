@@ -103,7 +103,12 @@ export async function agenticAsk(request, env, routes, {
     toolCalls: 0, toolNames: [], retrievals: [], evidenceCount: 0, actions: [], stages: {},
     agentStatus: 'not_started', generationStatus: 'not_started'
   };
-  const json = (body, status = 200) => Response.json({ message_id: id, ...body }, {
+  const json = (body, status = 200) => {
+    const answer = typeof body?.answer === 'string' ? body.answer : '';
+    trace.responseStatus = status;
+    if (answer) trace.answer = redact(answer).slice(0, 6000);
+    trace.stages.response = { ...(trace.stages.response ?? {}), status: answer ? 'completed' : 'not_available', answerPersisted: Boolean(answer) };
+    return Response.json({ message_id: id, ...body }, {
     status,
     headers: {
       'cache-control': 'no-store',
@@ -111,6 +116,7 @@ export async function agenticAsk(request, env, routes, {
       'x-request-id': id
     }
   });
+  };
   let path = 'validation', outcome = 'validation_error';
   try {
     if (request.method !== 'POST') return json({ error: 'Send questions using POST.' }, 405);
@@ -126,6 +132,7 @@ export async function agenticAsk(request, env, routes, {
     if (!question) return json({ error: 'Enter a question.' }, 400);
     const ar = ['ar', 'en'].includes(body.lang) ? body.lang === 'ar' : isArabic(question);
     const lang = ar ? 'ar' : 'en';
+    trace.question = redact(question).slice(0, 500);
     trace.questionLength = question.length;
     trace.language = lang;
     trace.stages.understanding = { status: 'completed', method: 'request_context_parse', language: lang, elapsedMs: Math.round(performance.now() - started) };
@@ -449,7 +456,7 @@ export async function agenticAsk(request, env, routes, {
     });
     outcome = assembled.disposition;
     trace.disposition = outcome;
-    trace.stages.response = { status: assembled.body?.answer ? 'completed' : 'not_available', disposition: outcome, answerPersisted: false };
+    trace.stages.response = { status: assembled.body?.answer ? 'completed' : 'not_available', disposition: outcome, answerPersisted: Boolean(assembled.body?.answer) };
     trace.totalMs = Math.round(performance.now() - started);
     return json(assembled.body);
   } catch (error) {
