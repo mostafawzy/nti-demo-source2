@@ -360,7 +360,10 @@ export async function agenticAsk(request, env, routes, {
     trace.evidenceLedger = result.evidenceLedger ?? null;
     trace.conflictCount = result.conflicts?.length ?? 0;
     trace.generationStatus = result.status ?? 'unknown';
-    trace.stages.generation = { status: result.status ?? 'unknown', model, evidenceCount: result.evidence?.length ?? 0 };
+    const generationSkipped = result.agent?.status === 'clarify' && !(result.evidence?.length);
+    trace.stages.generation = { status: generationSkipped ? 'skipped' : (result.status ?? 'unknown'),
+      ...(generationSkipped ? { reason: 'The agent requested clarification before grounded generation.' } : { model }),
+      evidenceCount: result.evidence?.length ?? 0 };
     if (!trace.stages.verification) trace.stages.verification = {
       status: result.evidence?.length ? 'not_recorded' : 'skipped',
       reason: result.evidence?.length ? 'No validation result was recorded for this response path.' : 'No evidence was available to validate.'
