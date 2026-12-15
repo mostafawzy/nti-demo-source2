@@ -396,6 +396,7 @@ export async function agenticAsk(request, env, routes, {
       sources: result.sources ?? [],
       refused: result.refused === true,
       disposition: result.disposition ?? (result.status === 'clarify' ? 'clarification_required' : result.status),
+      ...(result.disposition === 'social' ? { historyBoundary: true, endConversation: result.endConversation === true } : {}),
       selection: selectionIds.length === 1 ? selectionIds[0] : '',
       ...(choices.length ? { choices } : {}),
       ...(groups.length ? { trackList: { intro: result.answer, groups } } : {})
