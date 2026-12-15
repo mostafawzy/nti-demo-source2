@@ -14,7 +14,12 @@ function evidenceFrom(observations) {
   for (const observation of observations ?? []) {
     if (observation?.type !== 'tool_result') continue;
     const value = observation.value;
-    for (const item of value?.evidence ?? []) {
+    const evidenceItems=[
+      ...(value?.evidence ?? []).map(item=>({item,path:observation.name??'tool'})),
+      ...(value?.independent_retrieval?.evidence ?? []).map(item=>({item,path:'independent_original_query'}))
+    ];
+    for (const entry of evidenceItems) {
+      const item=entry.item;
       if (!item || typeof item.text !== 'string' || !item.text.trim()) continue;
       const url = first(item.source?.url, item.url);
       if (typeof url !== 'string' || !url.trim()) continue;
@@ -32,7 +37,7 @@ function evidenceFrom(observations) {
         evidenceType: first(item.evidenceType, item.evidence_type, 'retrieved_chunk'),
         entityScope: first(item.entityScope, item.entity_scope, null),
         factType: first(item.factType, item.fact_type, null),
-        retrievalPath: first(item.retrievalPath, item.retrieval_path, observation.name ?? 'tool')
+        retrievalPath: first(item.retrievalPath, item.retrieval_path, entry.path)
       });
     }
   }
