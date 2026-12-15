@@ -5,8 +5,16 @@ const FINAL_TOOL = Object.freeze({
   type: 'function',
   function: {
     name: 'finish_research',
-    description: 'Finish tool research only after the available evidence covers the requested NTI facts, or after relevant searches have been exhausted. Do not write the user-facing answer here.',
-    parameters: { type: 'object', properties: {}, required: [], additionalProperties: false }
+    description: 'Finish research only after classifying the user request. disposition must be evidence_ready when official NTI evidence can answer it; out_of_scope when the request is clearly unrelated to NTI training, programmes, services or institutional information; insufficient_nti_evidence when it is an NTI-specific question whose answer is not verified; social for an obvious conversational exchange; or clarification_required when the request is genuinely ambiguous. Do not confuse missing NTI evidence with an unrelated request. Do not write the factual answer here.',
+    parameters: {
+      type: 'object',
+      properties: {
+        disposition: { type: 'string', enum: ['evidence_ready','out_of_scope','insufficient_nti_evidence','social','clarification_required'] },
+        clarification: { type: 'string', minLength: 2, maxLength: 220 }
+      },
+      required: ['disposition'],
+      additionalProperties: false
+    }
   }
 });
 const GENERAL_TOOL = Object.freeze({
@@ -59,7 +67,10 @@ export function createAgentDecider({ ai, model, maxTokens = 520 }) {
       {
         role: 'system',
         content: [
-          'You are the research controller for NTI Assistant. Your job is to gather evidence using the supplied read-only tools, not to write the final answer.',
+          'You are the research controller for NTI Assistant. Your job is to understand the user intent, classify the request, and gather evidence using the supplied read-only tools, not to write the final factual answer.',
+          'Apply one consistent scope policy across every page and topic. NTI scope includes official institutional information, programmes, tracks, application and portal procedures, locations, services, and technical/learning concepts materially related to NTI training. Clearly unrelated everyday requests (for example recipes, cooking instructions, entertainment, or unrelated personal advice) are out of scope: do not answer the unrelated request; return a brief, friendly NTI role boundary and point the user to a specialist source. Apply the same policy to all topics, not only examples.',
+          'Do not use lack of retrieved evidence by itself to label a question out of scope. If the user is asking for an NTI fact and the corpus does not verify it, classify it as insufficient_nti_evidence. If a short or misspelled message has a clear conversational meaning, interpret it naturally; if its meaning remains unclear, ask one concise clarification rather than inventing a greeting or intent.',
+          'For a bare programme or provider name without a requested track or specific fact, do not select an arbitrary individual track. Resolve the parent programme and either provide its overview/catalog choices or ask what the user wants to know. When the user asks for that programme’s courses/tracks, retrieve the complete set of child tracks, not only titles containing the provider name.'
           'The original user query has already been searched broadly. Never assume that one tool result is complete. Inspect observations, identify missing requested facts, and call additional relevant tools. You may call independent tools in parallel.',
           'For every substantive NTI factual request, keep search_knowledge available and use it when evidence is incomplete, even if a structured tool also returned results. Query rewrites and entity-specific searches are additive; never replace the original query.',
           'Every substantive tool result can include independent_retrieval from an unfiltered search of the exact original user query. Compare those chunks with the selected tool result. If comparison.task_mismatch is true or status is possible_tool_misroute, treat the selected tool as suspect: call the tool matching the original task and use the independent chunks as evidence, rather than answering from the wrong tool result.',
@@ -99,7 +110,7 @@ export function createAgentDecider({ ai, model, maxTokens = 520 }) {
         arguments: parseArguments(call?.function?.arguments ?? call?.arguments)
       }));
       const finish = normalized.find(call => call.name === 'finish_research');
-      if (finish && normalized.length === 1) return { action: 'final', answer: '' };
+      if (finish && normalized.length === 1) return { action: 'final', answer: JSON.stringify({ kind: finish.arguments.disposition, clarification: finish.arguments.clarification ?? '' }) };
       const general = normalized.find(call => call.name === 'general_explanation');
       if (general && normalized.length === 1) return { action: 'final', answer: JSON.stringify({ kind: 'general_explanation', topic: general.arguments.topic }) };
       const clarification = normalized.find(call => call.name === 'ask_clarification');
