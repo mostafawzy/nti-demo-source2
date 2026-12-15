@@ -16,9 +16,12 @@ function evidenceFrom(observations) {
     const value = observation.value;
     // Prioritize the independent original-query lane so a noisy or
     // incorrectly selected structured tool cannot crowd it out of the ledger.
+    const comparison=value?.independent_retrieval?.comparison;
+    const suspectToolEvidence=comparison?.task_mismatch===true||comparison?.scope_mismatch===true||
+      comparison?.status==='possible_tool_misroute';
     const evidenceItems=[
       ...(value?.independent_retrieval?.evidence ?? []).map(item=>({item,path:'independent_original_query'})),
-      ...(value?.evidence ?? []).map(item=>({item,path:observation.name??'tool'}))
+      ...(!suspectToolEvidence?(value?.evidence ?? []).map(item=>({item,path:observation.name??'tool'})):[ ])
     ];
     for (const entry of evidenceItems) {
       const item=entry.item;
