@@ -134,7 +134,7 @@ test('Preview agentic API retrieves first, validates citations, and returns the 
   assert.equal(response.headers.get('x-nti-pipeline'), 'agentic-rag-v1');
   assert.match(body.answer, /provides training programmes/);
   assert.equal(body.sources.length, 1);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3); // social-intent preflight, agent planning, grounded generation
   assert.ok(persisted.length <= 1);
   if (persisted.length) {
     assert.equal(Object.hasOwn(persisted[0].value, 'question'), false);
