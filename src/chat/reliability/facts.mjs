@@ -242,7 +242,7 @@ export const isLocationQuestion=question=>{
 
 const locationStopWords=new Set(['nti','institute','national','telecommunication','address','addresses','location','locations',
   'site','sites','branch','branches','campus','campuses','office','offices','headquarters','where','located','what','is','the','of','in','at',
-  'how','many','number','count','listed','total','all','every','rest','remaining','about','are','there','here','that','area','center','centers','centre','centres','premises','main','طب','طيب','بالنسبه','بالنسبة',
+  'how','many','number','count','listed','total','all','every','rest','remaining','about','are','there','show','me','give','provide','please','display','find','list','here','that','area','center','centers','centre','centres','premises','main','طب','طيب','بالنسبه','بالنسبة',
   'عنوان','عناوين','العناوين','موقع','مواقع','مكان','اماكن','مقر','مقار','مقرات','المقار','الرئيسي','الرئيسية','الرئيسيه','رئيسي','رئيسية','رئيسيه','مراكز','المراكز','مركز','المقرات','المقر','محافظه','محافظة','خارج','برا','outside','فروع','الفروع','فرع','مكاتب','مكتب','المعهد','في','من','عن','كل','كلها','كلهم','جميع','كافه','كافة','باقي','الباقي','creativa','hub','hubs','digital','egypt','مصر','misr','innovation','كريتيفا','كرياتيفا','كرياتيڤا','ابداع','اين','يقع','adresses','adress','addreses']);
 export function locationContextFromTurns(turns){
   for(const turn of [...(Array.isArray(turns)?turns:[])].reverse()){
@@ -296,7 +296,7 @@ export function locationReply(question,ar,resolve,context='',scopeHint=null){
   const countOnly=/\b(?:how many|number of|count of|total number of)\b|عدد|كام/u.test(normalized);
   const queryTokens=new Set(normalized.split(/\s+/u));
   const creativaRequested=/\b(?:creativa|hubs?|centers?|centres?)\b|مراكز ابداع|مركز ابداع|كريتيفا/u.test(normalized);
-  const hasPremisesNoun=[...queryTokens].some(token=>['premise','premises','headquarters','مقر','مقرات','المقر','المقرات','المقار'].includes(token));
+  const hasPremisesNoun=[...queryTokens].some(token=>['premise','premises','headquarters','مقر','مقار','مقرات','المقر','المقرات','المقار'].includes(token));
   const hasMainModifier=[...queryTokens].some(token=>['main','principal','الرئيسي','الرئيسية','الرئيسيه','رئيسي','رئيسية','رئيسيه'].includes(token));
   const premisesRequested=/\b(?:premises|headquarters|main offices?)\b|المقار الرئيسية|مقار المعهد الرئيسية|مقرات المعهد الرئيسية|المقر الرئيسي|المقار الرئيسيه/u.test(normalized)
     ||hasPremisesNoun&&hasMainModifier;
