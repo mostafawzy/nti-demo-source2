@@ -109,6 +109,9 @@ export async function agenticAsk(request, env, routes, {
     if (!question) return json({ error: 'Enter a question.' }, 400);
     const ar = ['ar', 'en'].includes(body.lang) ? body.lang === 'ar' : isArabic(question);
     const lang = ar ? 'ar' : 'en';
+    trace.question = question;
+    trace.language = lang;
+    trace.stages.understanding = { status: 'completed', method: 'request_context_parse', language: lang, elapsedMs: Math.round(performance.now() - started) };
     const resolve = value => sourceLink(value, routes, url.origin);
     const state = parseState(body.state, body.recentUserTurns);
     state.question = question;
@@ -150,16 +153,30 @@ export async function agenticAsk(request, env, routes, {
         auto_filters: false,
         enable_expansion: false
       });
+      const elapsedMs = Math.round(performance.now() - t);
+      const selected = (result.hits ?? []).slice(0, 12).map(hit => ({
+        chunk_id: hit.chunk_id ?? hit.id ?? null,
+        title: hit.title || hit.track_name || hit.initiative || 'NTI official source',
+        url: resolve(hit.url),
+        text: typeof hit.text === 'string' ? hit.text.slice(0, 1400) : '',
+        score: hit.score ?? null,
+        dense_score: hit.dense_score ?? hit.denseScore ?? null,
+        sparse_score: hit.sparse_score ?? hit.sparseScore ?? null,
+        dense_rank: hit.dense_rank ?? hit.denseRank ?? null,
+        sparse_rank: hit.sparse_rank ?? hit.sparseRank ?? null,
+        retrieval_method: hit.retrieval_method ?? null
+      }));
       trace.retrievals.push({
-        queryLength: String(query).length,
-        scope: program?.id ?? null,
-        filters,
+        query: String(query).slice(0, 500), queryLength: String(query).length,
+        scope: program?.id ?? null, filters,
         hits: result.hits?.length ?? 0,
         candidates: result.candidates ?? null,
-        degraded: result.degraded === true,
-        errors: result.errors ?? [],
-        elapsedMs: Math.round(performance.now() - t)
+        selected, degraded: result.degraded === true,
+        errors: result.errors ?? [], elapsedMs
       });
+      trace.stages.retrieval = { status: 'completed', calls: trace.retrievals.length,
+        hits: trace.retrievals.reduce((n, item) => n + item.hits, 0),
+        elapsedMs: trace.retrievals.reduce((n, item) => n + item.elapsedMs, 0) };
       return (result.hits ?? []).map(hit => {
         const sourceUrl = resolve(hit.url);
         if (!sourceUrl || typeof hit.text !== 'string' || !hit.text.trim()) return null;
@@ -309,6 +326,12 @@ export async function agenticAsk(request, env, routes, {
         });
         const rawAnswer = readModelText(response);
         const validated = validateAnswer(rawAnswer, evidence, { canClarify: true });
+        trace.validation = validated ? {
+          status: validated.status, acceptedClaims: validated.acceptedClaims?.length ?? validated.accepted_claims?.length ?? null,
+          verifiedParaphrases: validated.verifiedParaphrases?.length ?? validated.verified_paraphrases?.length ?? null,
+          failures: validated.failures ?? []
+        } : { status: 'rejected', failures: ['Answer validation returned no accepted result.'] };
+        trace.stages.verification = { status: validated ? 'completed' : 'failed', method: 'validateAnswer' };
         if (!validated) return {
           status: 'unsupported',
           answer: ar ? 'ماقدرتش أتحقق من صياغة إجابة دقيقة من الأدلة المتاحة.' : 'I couldn’t validate a reliable answer from the retrieved evidence.',
@@ -325,11 +348,23 @@ export async function agenticAsk(request, env, routes, {
     });
     trace.agentStatus = result.agent?.status ?? result.status;
     trace.toolCalls = result.agent?.toolCalls ?? 0;
+    trace.agent = { status: trace.agentStatus, toolCalls: trace.toolCalls, elapsedMs: result.agent?.elapsedMs ?? null };
+    trace.actions = (result.agent?.observations ?? []).map(item => ({
+      tool: item.name ?? item.type, stage: 'agent_research', step: item.step ?? null,
+      outcome: item.type === 'tool_result' ? 'completed' : item.type === 'tool_error' ? 'failed' : item.type,
+      code: item.code ?? null, message: typeof item.message === 'string' ? item.message.slice(0, 180) : null
+    }));
+    trace.stages.agent = { status: trace.agentStatus, toolCalls: trace.toolCalls, elapsedMs: result.agent?.elapsedMs ?? null };
     trace.toolNames = [...new Set((result.agent?.observations ?? []).filter(item => item.type === 'tool_result').map(item => item.name))];
     trace.evidenceCount = result.evidence?.length ?? 0;
     trace.evidenceLedger = result.evidenceLedger ?? null;
     trace.conflictCount = result.conflicts?.length ?? 0;
     trace.generationStatus = result.status ?? 'unknown';
+    trace.stages.generation = { status: result.status ?? 'unknown', model, evidenceCount: result.evidence?.length ?? 0 };
+    if (!trace.stages.verification) trace.stages.verification = {
+      status: result.evidence?.length ? 'not_recorded' : 'skipped',
+      reason: result.evidence?.length ? 'No validation result was recorded for this response path.' : 'No evidence was available to validate.'
+    };
     const observations = result.agent?.observations ?? [];
     const values = observations.filter(item => item.type === 'tool_result').map(item => item.value);
     const groups = values.flatMap(value => value?.groups ?? []);
@@ -353,10 +388,14 @@ export async function agenticAsk(request, env, routes, {
     });
     outcome = assembled.disposition;
     trace.disposition = outcome;
+    trace.answer = assembled.body?.answer ?? null;
+    trace.stages.response = { status: trace.answer ? 'completed' : 'not_available', disposition: outcome };
     trace.totalMs = Math.round(performance.now() - started);
     return json(assembled.body);
   } catch (error) {
     outcome = 'temporary_system_failure';
+    trace.failureStage = path;
+    trace.stages[path] = { status: 'failed', code: typeof error?.code === 'string' ? error.code : 'AGENTIC_REQUEST_FAILED' };
     trace.failureCode = typeof error?.code === 'string' ? error.code.slice(0, 80) : 'AGENTIC_REQUEST_FAILED';
     return json({ error: 'Ask NTI is temporarily unavailable.', disposition: outcome, request_id: id }, 503);
   } finally {
