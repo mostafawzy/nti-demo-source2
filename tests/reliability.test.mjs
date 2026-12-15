@@ -2014,6 +2014,27 @@ test('location matching uses branch identity and city, never road-name fragments
  assert.match(qena.answer,/جامعة جنوب الوادي/);
 });
 
+test('main-premises wording keeps the result scoped even when the planner requests the full directory',()=>{
+ const questions=['مقرات المعهد الرئيسية','مقار المعهد الرئيسية','المقار الرئيسية للمعهد','NTI main premises','NTI headquarters'];
+ for(const question of questions){
+  const reply=locationReply(question,true,url=>url,'','all_locations');
+  assert.equal(reply.completeness.returned,3,question);
+  assert.match(reply.answer,/Nasr City/u);
+  assert.match(reply.answer,/Smart Village/u);
+  assert.match(reply.answer,/New Capital/u);
+  assert.doesNotMatch(reply.answer,/Creativa|NTI Giza|NTI Mansoura/u);
+ }
+});
+test('location scope hints are additive but cannot override explicit user scope',()=>{
+ const premises=locationReply('Where are the NTI main premises?',false,url=>url,'','nti_premises');
+ assert.equal(premises.completeness.returned,3);
+ const hubs=locationReply('Where are the Creativa hubs?',false,url=>url,'','creativa_hub');
+ assert.equal(hubs.completeness.returned,14);
+ const full=locationReply('Show me all NTI locations',false,url=>url,'','all_locations');
+ assert.equal(full.completeness.returned,17);
+ const protectedScope=locationReply('مقرات المعهد الرئيسية',true,url=>url,'','creativa_hub');
+ assert.equal(protectedScope.completeness.returned,3);
+});
 test('location directory distinguishes main premises from Creativa and resolves a named governorate',()=>{
  const all=locationReply('مقرات المعهد',true,url=>url);
  assert.equal(all.completeness.returned,17);
