@@ -26,7 +26,7 @@ Exit gate: every regression case can be mapped to the exact failing stage, or ex
 
 Exit gate: deterministic tests prove the model can retrieve, inspect observations, and retrieve again without route lock-in.
 
-Implementation note (2026-12-15): the agentic API is wired behind NTI_AGENTIC_PREVIEW and does not replace the default runtime unless the Preview variable is explicitly enabled. The Worker bundle built successfully in the first CI run. The agentic-only suite initially had 20/21 passing; the remaining greeting-path failure was fixed by returning the social response directly without initializing the response assembler. The latest commit has not yet received a post-fix CI result. The first full-suite run reported six failures in pre-existing conversation, location, and reliability tests on the new-architecture base; these are being kept separate from agentic-specific failures. The first agentic API test also confirmed retrieval-before-planning and citation validation. Phase 1 remains open pending a clean post-fix test run and a deployed Preview verification.
+Implementation note (2026-12-15): the agentic API is wired behind `NTI_AGENTIC_PREVIEW`; the default runtime is unchanged. The current branch includes the planner/evidence safeguards described above. Full CI on commit `b2c0529` passed: Worker bundle build, focused agentic tests, unit/regression tests, archived baseline regressions, and offline pipeline performance checks. Preview smoke tests and deployed commit verification remain open.
 
 ## Phase 2 — Unified retrieval and domain tools
 - [x] Make original-query hybrid retrieval available before agent planning for substantive questions.
@@ -38,6 +38,10 @@ Implementation note (2026-12-15): the agentic API is wired behind NTI_AGENTIC_PR
 - [x] Keep broad comparison chunks unassigned; attach programme IDs only to programme-scoped evidence.
 - [x] Apply the canonical `initiative_id` filter to programme-scoped vector retrieval; keep the original-query lane unfiltered.
 - [x] Add a task/tool-family mismatch signal for model review when the selected tool conflicts with the original task.
+- [x] Add explicit location-scope validation; original wording overrides planner hints.
+- [x] Exclude tool-specific evidence when task-family or location-scope reconciliation detects a likely misroute, while retaining independent original-query evidence.
+- [x] Prevent early `out_of_scope`, `general_explanation`, and `clarify` decisions from suppressing relevant original-query evidence.
+- [x] Preserve Cairo/Greater Cairo aliases for Smart Village and New Capital without changing their structured city identities.
 - [x] Recover small, unambiguous Arabic location-name typos and prevent city-filtered requests from falling back to the full directory.
 - [ ] Verify that cross-program policies and unscoped portal procedures survive entity-specific follow-up searches.
 
@@ -56,6 +60,7 @@ Exit gate: compound golden cases show per-fact coverage; source conflicts are di
 ## Phase 4 — Grounded generation
 - [ ] Generate only from normalized evidence and verified structured facts.
 - [x] Require claim-to-evidence attribution and exact quote validation through the existing semantic answer validator.
+- [x] Extract direct official PDF URLs from retrieved evidence for declaration/pledge requests; never construct or guess links.
 - [ ] Validate numbers, dates, minimum/maximum wording, eligibility, registration freshness, language, and links.
 - [ ] Preserve valid claims if another independent claim is invalid, while clearly disclosing omissions.
 - [ ] Add unsupported and clarification behavior only after retrieval opportunities are exhausted.
@@ -85,8 +90,8 @@ Exit gate: quality improves without violating agreed latency and concurrency bud
 - Every phase ends with tests and an evidence-based report before proceeding to the next risky integration step.
 
 
-Implementation note (2026-12-15, original-query reconciliation): substantive tool results now carry a second, unfiltered retrieval of the exact original question plus a comparison record (expected task, selected tool family, query coverage, and possible misroute). The evidence ledger ingests both tool evidence and independent chunks. Programme comparison retrieves one shared broad set plus separately scoped evidence per programme; broad chunks are no longer labelled as belonging to every compared programme. The location directory also recovers small, unique Arabic spelling variations and does not broaden a failed city-filtered search to all locations. Focused tests were added but have not yet been executed; no pass status is claimed.
+Implementation note (2026-12-15, original-query reconciliation): substantive tool results carry an unfiltered retrieval of the exact original question plus a comparison record (task family, tool family, query coverage, and likely misroute). When a mismatch is detected, tool-specific evidence is excluded from generation while original-query evidence is preserved. Programme comparison keeps broad evidence unassigned and separately attributes scoped programme evidence. Location scope is checked against the original wording, and city-filtered searches never broaden to the full directory after a miss. Focused tests pass in the latest CI run.
 
 Scoped comparison retrieval note (2026-12-15): the Cloudflare retriever now receives the programme's canonical `initiative_id` only on scoped paths. The broad/original-query path remains filter-free, so evidence attribution is based on the actual retrieval filter rather than a label added after an unscoped search.
 
-CI verification note (2026-12-15): the Cloudflare Worker bundle build succeeded and the focused agentic suite passed 31/31, including wrong-tool/original-query reconciliation, evidence-ledger prioritization, programme-scoped comparison retrieval, and the worker API path. The full unit/regression suite still has two failures outside the agentic additions: `duplicate semantic actions are executed once` and `technical concepts use one planner response and no NTI retrieval`. The location-related regressions introduced during typo recovery have been corrected; the latest full run no longer reports location failures. The PR remains draft and the agentic route remains Preview-flagged.
+CI verification note (2026-12-15): full CI passed on `b2c0529`, including Worker bundle build, focused agentic runtime tests, unit/regression suite, archived baseline regressions, and offline performance checks. The legacy empty-retrieval and duplicate-action assertions were reconciled with the intended fallback/action semantics. The PR remains draft, targets `new-architecture`, and the agentic route remains Preview-flagged; no production promotion has occurred.
