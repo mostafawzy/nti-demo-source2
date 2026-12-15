@@ -70,3 +70,15 @@ test('only a known locality is inherited as a location follow-up',()=>{
   assert.equal(isLocationFollowUp('عايز أنام'),false);
   assert.equal(isLocationFollowUp('المقرات'),false);
 });
+
+test('fuzzy location matching does not map unsupported cities to unrelated known places',()=>{
+  const unsupported=locationReply('مقر المعهد في العريش',true,url=>url);
+  assert.equal(unsupported.disposition,'not_found');
+  assert.equal(unsupported.completeness.returned,0);
+  assert.doesNotMatch(unsupported.answer,/Smart Village|Nasr City|Cairo/u);
+
+  const typo=locationReply('مقر المعهد في المنصورا',true,url=>url);
+  assert.equal(typo.disposition,'supported');
+  assert.equal(typo.completeness.returned,1);
+  assert.match(typo.answer,/Mansoura/u);
+});
