@@ -16,6 +16,22 @@ const oneEditAway=(a,b)=>{
   }
   return edits+(i<a.length||j<b.length?1:0)<=1;
 };
+const catalogIntentStopwords=new Set(['all','every','listed','available','offered','show','me','the','in','under','at','of','for','and','please','ال','كل','جميع','المتاح','المتاحة','متاح','متاحه','في','من','على','ل','و']);
+export function programMentionRemainder(question){
+  let text=normalize(question.normalize('NFKC').replace(/[أإآ]/g,'ا'));
+  for(const id of mentionedCoursePrograms(question)){
+    const names=[programs[id]?.title,...(aliases[id]??[])].filter(Boolean).map(normalize).sort((a,b)=>b.length-a.length);
+    for(const name of names)for(const form of [name,'و'+name]){
+      text=(' '+text+' ').replaceAll(' '+form+' ',' ').trim();
+    }
+  }
+  return text;
+}
+export function programCourseSubject(question){
+  return programMentionRemainder(question).split(' ').filter(Boolean)
+    .filter(token=>!catalogIntentStopwords.has(token)&&!courseIntentTerms.some(term=>
+      token===term||Math.min(token.length,term.length)>=4&&oneEditAway(token,term))).join(' ');
+}
 export function isCourseIntentOnly(question){
   const ignored=new Set(['all','every','listed','available','offered','ال','كل','جميع','المتاح','المتاحة','متاح','متاحه']);
   const tokens=normalize(question).split(' ').filter(Boolean);
