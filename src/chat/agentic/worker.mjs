@@ -14,6 +14,13 @@ const MODEL = '@cf/google/gemma-4-26b-a4b-it';
 export const AGENTIC_VERSION = 'agentic-rag-v1';
 const isArabic = value => /\p{Script=Arabic}/u.test(value);
 const readModelText = result => result?.choices?.[0]?.message?.content ?? result?.result?.choices?.[0]?.message?.content ?? result?.response ?? result?.result?.response;
+export function hasRelevantOriginalEvidence(evidence,observations,threshold=0.3){
+  const originalEvidence=(Array.isArray(evidence)?evidence:[]).some(item=>item?.retrievalPath==='independent_original_query');
+  const coverage=Math.max(0,...(Array.isArray(observations)?observations:[])
+    .filter(item=>item?.type==='tool_result')
+    .map(item=>Number(item.value?.independent_retrieval?.best_query_coverage)||0));
+  return originalEvidence&&coverage>=threshold;
+}
 export function extractOfficialPdfLinks(evidence,resolve){
   const found=new Map();
   for(const item of Array.isArray(evidence)?evidence:[]){
@@ -167,7 +174,8 @@ export async function agenticAsk(request, env, routes, {
       maxEvidence: 36,
       generate: async ({ evidence, observations, agentSummary, evidenceLedger }) => {
         const outOfScope = observations.some(item => item.type === 'tool_result' && item.value?.type === 'out_of_scope');
-        if (outOfScope) return {
+        const originalEvidenceSupportsScope=hasRelevantOriginalEvidence(evidence,observations);
+        if (outOfScope&&!originalEvidenceSupportsScope) return {
           status: 'answered',
           answer: ar
             ? 'أنا NTI Assistant، متخصص في معلومات المعهد وبرامجه وخدماته. أقدر أساعدك في أي سؤال متعلق بـ NTI.'
