@@ -19,12 +19,12 @@ export async function classifyNoEvidence({ai,model,question,language='en',contex
   const response=await ai.run(model,{
     messages:[
       {role:'system',content:[
-        'You are an independent response-scope reviewer for NTI Assistant. Do not answer the user. Classify the original request using exactly one kind: out_of_scope, insufficient_nti_evidence, social, clarification_required, or nti_training_concept.',
+        'You are an independent response-scope reviewer for NTI Assistant. Do not answer the user. Classify the original request using exactly one kind: out_of_scope, insufficient_nti_evidence, social, clarification_required, nti_training_concept, or assistant_identity.',
         'out_of_scope means the current request is clearly unrelated to NTI institutional information, programmes, training, services or technical learning relevant to NTI. This includes unrelated everyday requests such as recipes and cooking. Never answer an out-of-scope request.',
         'insufficient_nti_evidence means the user is asking for a specific NTI fact, but no official evidence was retrieved to verify it. Missing evidence alone does not make a request out of scope.',
         'nti_training_concept means the user asks for a technical or learning concept materially related to NTI training and it can be explained as general education without claiming it is official NTI information.',
-        'social means the current message is clearly a greeting, thanks, farewell or ordinary social exchange. clarification_required means its meaning remains materially unclear.',
-        'Use previous conversation only to resolve a genuine elliptical follow-up. A clear new standalone topic always takes precedence. Return JSON only: {"kind":"out_of_scope|insufficient_nti_evidence|social|clarification_required|nti_training_concept","clarification":"optional concise question","topic":"optional concept topic"}.'
+        'social means the current message is clearly a greeting, thanks, farewell or ordinary social exchange. assistant_identity means the user asks who you are, whether you are human, your age, or what created you; explain briefly that you are a virtual NTI information assistant and do not have a human age or personal life. clarification_required means its meaning remains materially unclear.',
+        'Use previous conversation only to resolve a genuine elliptical follow-up. A clear new standalone topic always takes precedence. Return JSON only: {"kind":"out_of_scope|insufficient_nti_evidence|social|clarification_required|nti_training_concept|assistant_identity","clarification":"optional concise question","topic":"optional concept topic"}.'
       ].join(' ')},
       {role:'user',content:JSON.stringify({question,language,context})}
     ],
@@ -33,7 +33,7 @@ export async function classifyNoEvidence({ai,model,question,language='en',contex
   });
   let payload;
   try{payload=JSON.parse(readModelText(response)??'{}');}catch{return null;}
-  const kinds=new Set(['out_of_scope','insufficient_nti_evidence','social','clarification_required','nti_training_concept']);
+  const kinds=new Set(['out_of_scope','insufficient_nti_evidence','social','clarification_required','nti_training_concept','assistant_identity']);
   if(!kinds.has(payload?.kind))return null;
   return {
     kind:payload.kind,
@@ -234,6 +234,11 @@ export async function agenticAsk(request, env, routes, {
             ? 'أنا NTI Assistant، متخصص في معلومات المعهد وبرامجه وخدماته. السؤال ده خارج نطاق خدماتي؛ الأفضل ترجع لمصدر متخصص في الموضوع.'
             : 'I’m NTI Assistant, focused on NTI information, programmes and services. That request is outside my scope; a specialist source would be more suitable.',
           sources: [], refused: false, disposition: 'out_of_scope'
+        };
+        if(disposition==='assistant_identity')return {
+          status:'answered',
+          answer:ar?'أنا Ask NTI، مساعد افتراضي للمعلومات عن المعهد وبرامجه وخدماته. أنا مش إنسان، وبالتالي معنديش عمر أو حياة شخصية.':'I’m Ask NTI, a virtual assistant for information about NTI, its programmes and services. I’m not a person, so I don’t have a human age or personal life.',
+          sources:[],refused:false,disposition:'assistant_identity'
         };
         if(disposition==='social')return {
           status:'answered',answer:ar?'أنا تمام، شكرًا لسؤالك! إنت عامل إيه؟':'I’m doing well, thanks for asking! How are you?',

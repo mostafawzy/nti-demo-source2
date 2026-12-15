@@ -7,6 +7,7 @@ test('independent no-evidence adjudication distinguishes off-topic, unsupported 
     ['طريقة البطاطس','out_of_scope'],
     ['ما آخر موعد للتقديم في NTI؟','insufficient_nti_evidence'],
     ['عامل يه','social'],
+    ['عندك كام سنة','assistant_identity'],
     ['؟؟','clarification_required']
   ];
   for(const [question,kind] of cases){

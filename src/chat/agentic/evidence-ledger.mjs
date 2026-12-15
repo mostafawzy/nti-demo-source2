@@ -12,7 +12,7 @@ const normalizeValue = value => String(value ?? '').normalize('NFKC').trim().toL
 function evidenceFrom(observations) {
   const items = [];
   for (const observation of observations ?? []) {
-    if (observation?.type !== 'tool_result') continue;
+    if (!['tool_result','retrieval_result'].includes(observation?.type)) continue;
     const value = observation.value;
     // Prioritize the independent original-query lane so a noisy or
     // incorrectly selected structured tool cannot crowd it out of the ledger.

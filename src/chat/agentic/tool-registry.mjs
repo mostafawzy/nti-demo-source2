@@ -213,6 +213,8 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
     tools:publicTools,
     has:name=>allowedNames.has(name),
     validate,
-    execute
+    execute,
+    // Dedicated broad lane: independent of whichever specialist tool the planner selects.
+    retrieveOriginal: query => retrievePath(String(query??original),null)
   });
 }

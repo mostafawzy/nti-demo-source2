@@ -77,6 +77,23 @@ test('substantive turns perform original-query retrieval before the first agent 
   assert.equal(result.agent.toolCalls, 1);
 });
 
+test('dedicated original-query retrieval stays independent of specialist tool choice and does not consume tool budget',async()=>{
+  let planned;
+  const registry={tools:[tool],has:()=>true,validate:()=>true,
+    retrieveOriginal:async query=>[{id:'broad-phone',title:'Contact page',text:'Phone numbers and office addresses are published here.',source:{url:'https://www.nti.sci.eg/contact_us.html'}}],
+    execute:async(name,args)=>({evidence:[{id:'specialist-location',title:'Locations',text:'Office address only.',source:{url:'https://www.nti.sci.eg/contact_us.html'}}]})};
+  const result=await runAgenticResearch({request:'Give me NTI addresses and phone numbers',registry,
+    decide:async snapshot=>{planned=snapshot.observations;return snapshot.step===0
+      ?{action:'tools',calls:[{name:'search_knowledge',arguments:{query:'phone numbers and addresses'}}]}
+      :{action:'final',answer:'complete'};},
+    generate:async input=>({status:'answered',answer:'Grounded answer',count:input.evidence.length})});
+  assert.equal(planned[0].type,'retrieval_result');
+  assert.equal(planned[0].name,'initial_original_query_retrieval');
+  assert.equal(result.agent.toolCalls,1);
+  assert.ok(result.evidence.some(item=>item.id==='broad-phone'));
+  assert.ok(result.evidence.some(item=>item.id==='specialist-location'));
+});
+
 test('agent may retrieve again after inspecting initial evidence and evidence is deduplicated', async () => {
   let count = 0;
   const registry = {

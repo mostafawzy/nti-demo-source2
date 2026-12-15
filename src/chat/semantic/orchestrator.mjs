@@ -150,7 +150,7 @@ export function validateAnswer(raw,evidence,{canClarify=false}={}){
     if(typeof value.text!=='string'||!value.text.trim()||value.text.length>240||/https?:|www\.|<|\d{5}/i.test(value.text))return null;
     return {status:value.status,text:value.text.trim(),sources:[]};
   }
-  if(!Array.isArray(value.points)||value.points.length<1||value.points.length>6)return null;
+  if(!Array.isArray(value.points)||value.points.length<1||value.points.length>12)return null;
   const sources=new Map(), rendered=[];
   for(const p of value.points){
     if(!p||typeof p.text!=='string'||!p.text.trim()||p.text.length>450||/[\r\n<>]|https?:\/\/|www\.|\]\s*\(/iu.test(p.text)||
@@ -158,7 +158,7 @@ export function validateAnswer(raw,evidence,{canClarify=false}={}){
     const quoted=[];
     for(const c of p.citations){
       const hit=Number.isInteger(c?.id)&&c.id>0?evidence[c.id-1]:null;
-      if(!hit?.source||typeof c.quote!=='string'||c.quote.length<5||c.quote.length>180||
+      if(!hit?.source||typeof c.quote!=='string'||c.quote.length<5||c.quote.length>300||
         !fold(hit.text).includes(fold(c.quote)))return null;
       quoted.push(c.quote);
       sources.set(hit.source.url,hit.source);

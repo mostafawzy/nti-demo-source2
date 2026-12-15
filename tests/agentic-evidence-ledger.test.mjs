@@ -38,6 +38,15 @@ test('ledger includes independent original-query chunks even when the selected t
   assert.equal(ledger.summary.evidenceCount,1);
 });
 
+test('ledger accepts a dedicated independent retrieval observation alongside specialist tool results',()=>{
+  const ledger=buildEvidenceLedger([
+    {type:'retrieval_result',name:'initial_original_query_retrieval',value:{evidence:[{
+      id:'broad-phone',title:'Contact page',text:'Phone numbers and addresses.',source:{url:'https://www.nti.sci.eg/contact_us.html'}}]}},
+    observation('search_locations',[{id:'location-only',title:'Premises',text:'Main office address.',source:{url:'https://www.nti.sci.eg/contact_us.html'}}])
+  ]);
+  assert.deepEqual(ledger.evidence.map(x=>x.id).sort(),['broad-phone','location-only']);
+});
+
 test('ledger records explicit structured conflicts with both source statements', () => {
   const evidence = [
     { id: 'web-1', title: 'Official web page', text: 'The fee is 16%.', factKey: 'progig.fee', factValue: '16%', source: { url: 'https://www.nti.sci.eg/program' } },

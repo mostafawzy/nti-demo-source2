@@ -163,8 +163,17 @@ export function createExecutor({resolve,retrieve,retrieveScoped=retrieve,now=Dat
         const e=entity(args.entity_id);
         if(e?.url)return execute({name:'track_details',args:{track_ids:[e.id]}},state);
         const choices=browseChoices(args.entity_id??'browse');
-        return bundle('browse',choices.map(x=>({id:x.id,title:x.title})),e?.id&&pages[e.id]
-          ?[evidence(e.name,JSON.stringify(choices.map(c=>c.title)),e.catalog)]:[],
+        // Catalog choices need official provenance before generation can cite them.
+        const choiceEvidence=choices.map(choice=>{
+          const item=entity(choice.id);
+          const parent=item?.program;
+          const path=item?.catalog??item?.overview??item?.url??parent?.catalog??parent?.overview;
+          return evidence(choice.title,JSON.stringify({id:choice.id,title:choice.title,
+            program:parent?.name??item?.name??null}),path);
+        });
+        if(!choiceEvidence.length&&e?.id&&pages[e.id])
+          choiceEvidence.push(evidence(e.name,JSON.stringify(choices.map(c=>c.title)),e.catalog));
+        return bundle('browse',choices.map(x=>({id:x.id,title:x.title})),choiceEvidence,
           {choices,selection:e?.id??'browse'});
       }
       case 'clarify':{
