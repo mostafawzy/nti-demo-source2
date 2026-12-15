@@ -141,6 +141,40 @@ test('Preview agentic API retrieves first, validates citations, and returns the 
   }
 });
 
+test('partial evidence coverage is traced and disclosed instead of presented as complete',async()=>{
+  const traces=[];
+  const env={
+    AI:{run:async(model,options)=>{
+      if(options.tools)return {choices:[{message:{tool_calls:[{function:{name:'finish_research',
+        arguments:JSON.stringify({disposition:'evidence_ready'})}}]}}]};
+      return {choices:[{message:{content:JSON.stringify({
+        status:'answered',
+        points:[{text:'HireReady requires applicants to be graduates.',citations:[{id:1,quote:'Applicants must be graduates.'}]}],
+        coverage:{complete:false,missing:['The published graduation-year window was not found.']}
+      })}}]};
+    }},
+    NTI_INDEX:{query:async()=>({matches:[]})},
+    NTI_CORPUS:{get:async()=>null}
+  };
+  const request=new Request('https://preview.nti-demo-source2.pages.dev/api/ask',{
+    method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({question:'What are all HireReady eligibility requirements?'})
+  });
+  const response=await agenticAsk(request,env,{},{
+    getRetriever:async()=>({retrieve:async()=>({hits:[{
+      chunk_id:'eligibility-1',title:'HireReady eligibility',text:'Applicants must be graduates.',
+      url:'https://www.nti.sci.eg/dey/HireReady.html'
+    }],candidates:1,degraded:false,errors:[]})}),
+    log:record=>traces.push(record)
+  });
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.disposition,'partial_evidence');
+  assert.match(body.answer,/الإجابة جزئية|partial answer/u);
+  assert.equal(traces.length,1);
+  assert.equal(traces[0].coverage.complete,false);
+  assert.equal(traces[0].stages.coverage.status,'completed');
+});
 test('programme comparison runs an unfiltered recall pass and separately filtered programme retrievals',async()=>{
   const filters=[];
   let plannerCalls=0;
