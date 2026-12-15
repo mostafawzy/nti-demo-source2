@@ -16,6 +16,12 @@ const oneEditAway=(a,b)=>{
   }
   return edits+(i<a.length||j<b.length?1:0)<=1;
 };
+export function isCourseIntentOnly(question){
+  const ignored=new Set(['all','every','listed','available','offered','ال','كل','جميع','المتاح','المتاحة','متاح','متاحه']);
+  const tokens=normalize(question).split(' ').filter(Boolean);
+  return tokens.length>0&&tokens.every(token=>ignored.has(token)||courseIntentTerms.some(term=>
+    token===term||Math.min(token.length,term.length)>=4&&oneEditAway(token,term)));
+}
 export function hasCourseIntent(question){
   const tokens=normalize(question).split(' ').filter(Boolean);
   return tokens.some(token=>courseIntentTerms.some(term=>token===term||
