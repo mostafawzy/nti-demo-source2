@@ -5,7 +5,7 @@ const FINAL_TOOL = Object.freeze({
   type: 'function',
   function: {
     name: 'finish_research',
-    description: 'Finish research only after classifying the user request. disposition must be evidence_ready when official NTI evidence can answer it; out_of_scope when the request is clearly unrelated to NTI training, programmes, services or institutional information; insufficient_nti_evidence when it is an NTI-specific question whose answer is not verified; social for an obvious conversational exchange; assistant_identity when the user asks about the assistant itself (identity, age, humanity or creator); or clarification_required when the request is genuinely ambiguous. Do not confuse missing NTI evidence with an unrelated request. Do not write the factual answer here.',
+    description: 'Finish research only after classifying the user request. disposition must be evidence_ready when official NTI evidence can answer it; out_of_scope when the request is clearly unrelated to NTI training, programmes, services or institutional information; insufficient_nti_evidence when it is an NTI-specific question whose answer is not verified; social for an obvious conversational exchange; assistant_identity when the user asks about the assistant itself (identity, age, humanity or creator); document_download when the user semantically requests an official declaration, pledge, form or downloadable document; or clarification_required when the request is genuinely ambiguous. Do not confuse missing NTI evidence with an unrelated request. Do not write the factual answer here.',
     parameters: {
       type: 'object',
       properties: {
