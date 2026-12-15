@@ -14,7 +14,7 @@ test('out-of-scope tool decisions cannot suppress relevant independent original-
   assert.equal(hasRelevantOriginalEvidence(evidence,weak),false);
 });
 test('official declaration PDF links are extracted only from retrieved NTI evidence',()=>{
-  const evidence=[{title:'HireReady terms',text:'Download the declaration: https://www.nti.sci.eg/dey/forms/HireReady-declaration.pdf'}];
+  const evidence=[{title:'HireReady terms',text:'The signed declaration is required.',source:{url:'https://www.nti.sci.eg/dey/forms/HireReady-declaration.pdf'}}];
   const links=extractOfficialPdfLinks(evidence,url=>url);
   assert.equal(links.length,1);
   assert.equal(links[0].url,'https://www.nti.sci.eg/dey/forms/HireReady-declaration.pdf');
