@@ -1,7 +1,7 @@
 import {createExecutor} from '../semantic/facts.mjs';
 import {locationReply,explicitLocationScope} from '../reliability/facts.mjs';
 import {TOOL_SCHEMAS} from '../semantic/tool-contract.mjs';
-import {mentionedCoursePrograms,bareProgramMention} from '../../catalog.mjs';
+import {mentionedCoursePrograms,bareProgramMention,hasCourseIntent} from '../../catalog.mjs';
 
 const text = {type:'string',minLength:1,maxLength:180};
 const originalQuery = {type:'string',minLength:1,maxLength:500};
