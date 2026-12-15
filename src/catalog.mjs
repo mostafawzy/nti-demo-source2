@@ -35,6 +35,15 @@ export function namedCourseCandidates(question) {
   return exactCode.length ? exactCode : matches;
 }
 
+export function bareProgramMention(question) {
+  const text=normalize(question.normalize('NFKC').replace(/[\\u064b-\\u065f]/g, '').replace(/[أإآ]/g, 'ا'));
+  const ids=mentionedCoursePrograms(question);
+  if(ids.length!==1)return null;
+  const id=ids[0],program=programs[id];
+  const candidates=[program?.title,...(aliases[id]??[])].filter(Boolean).map(normalize);
+  return candidates.includes(text)?id:null;
+}
+
 export function mentionedCoursePrograms(question) {
   const text = normalize(question.normalize('NFKC').replace(/[\u064b-\u065f]/g, '').replace(/[أإآ]/g, 'ا'));
   return entries(programs).filter(([id, program]) => contains(text, program.title) ||
