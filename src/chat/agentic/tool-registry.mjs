@@ -66,62 +66,22 @@ const publicTools = Object.freeze([
 const allowedNames = new Set(publicTools.map(x=>x.function.name));
 
 const socialOnly = /^(?:hi|hello|hey|good morning|good afternoon|good evening|thanks|thank you|صباح الخير|مساء الخير|اهلا|أهلا|ازيك|إزيك|شكرا|شكرًا|مع السلامة|باي)[!.؟\s]*$/iu;
-const tokens = value => String(value??'').normalize('NFKC').toLowerCase()
-  .replace(/[ً-ٰٟ]/gu,'').replace(/[أإآ]/gu,'ا').replace(/ة/gu,'ه')
-  .match(/[\p{L}\p{N}]{2,}/gu)??[];
-const relevance = (query,item) => {
-  const wanted=[...new Set(tokens(query))];
-  if(!wanted.length)return 0;
-  const haystack=new Set(tokens([item?.title,item?.text,item?.content,item?.snippet].filter(Boolean).join(' ')));
-  return wanted.filter(token=>haystack.has(token)).length/wanted.length;
-};
 const resultEvidence = result => [
   ...(Array.isArray(result?.evidence)?result.evidence:[]),
   ...(Array.isArray(result?.items)?result.items:[]),
   ...(Array.isArray(result?.retrieved)?result.retrieved:[])
 ];
-const queryFamily = query => {
-  if(/\b(?:compare|versus|vs|difference between)\b|الفرق بين|قارن|مقارنه/u.test(query))return 'comparison';
-  if(/\b(?:address|location|office|branch|headquarters|where is)\b|عنوان|عناوين|مقر|مقرات|موقع|مواقع|فروع/u.test(query))return 'location';
-  if(/\b(?:eligible|eligibility|requirements|qualify|who can apply)\b|شروط|مؤهل|ينفع اقدم|اقدر اقدم/u.test(query))return 'eligibility';
-  if(/\b(?:registration|apply|application|sign.?up)\b|التسجيل|التقديم|اسجل|اقدم/u.test(query))return 'application';
-  if(/\b(?:programs|programmes|tracks|catalog|courses)\b|البرامج|المسارات|التراكات|الكورسات/u.test(query))return 'discovery';
-  return 'knowledge';
-};
-const toolFamily = name => ({
-  search_locations:'location',find_location:'location',list_locations:'location',
-  compare_programs:'comparison',compare_tracks:'comparison',
-  check_eligibility:'eligibility',eligibility:'eligibility',
-  get_registration_observations:'application',registration_status:'application',
-  search_catalog:'discovery',catalog_search:'discovery',get_program_details:'discovery',catalog_browse:'discovery'
-}[name]??'knowledge');
-function reconcileWithOriginalQuery(result,toolName,query,chunks){
+function attachIndependentRetrieval(result,query,chunks){
   const toolEvidence=resultEvidence(result);
-  const bestIndependent=Math.max(0,...chunks.map(item=>relevance(query,item)));
-  const bestTool=Math.max(0,...toolEvidence.map(item=>relevance(query,item)));
-  const expected=queryFamily(query),selected=toolFamily(toolName);
-  const taskMismatch=expected!=='knowledge'&&expected!==selected;
-  const expectedScope=toolName==='search_locations'?explicitLocationScope(query):null;
-  const actualScope=toolName==='search_locations'?result?.scope??null:null;
-  const scopeMismatch=!!expectedScope&&!!actualScope&&expectedScope!==actualScope;
-  const likelyMisroute=taskMismatch||scopeMismatch||bestIndependent>=0.3&&
-    (['out_of_scope','clarify'].includes(toolName)||bestIndependent>bestTool+0.15);
   return {
     ...result,
     independent_retrieval:{
       query,
       evidence:chunks,
       evidence_count:chunks.length,
-      best_query_coverage:Number(bestIndependent.toFixed(3)),
       tool_evidence_count:toolEvidence.length,
-      tool_evidence_coverage:Number(bestTool.toFixed(3)),
       comparison:{
-        expected_task:expected,
-        selected_tool_family:selected,
-        task_mismatch:taskMismatch,
-        expected_scope:expectedScope,actual_scope:actualScope,scope_mismatch:scopeMismatch,
-        status:!chunks.length?'insufficient_independent_evidence':likelyMisroute?'possible_tool_misroute':
-          bestIndependent>bestTool+0.15?'independent_chunks_more_relevant':'no_clear_retrieval_conflict',
+        status:chunks.length?'awaiting_agent_semantic_review':'independent_retrieval_empty',
         requires_model_review:true
       }
     }
@@ -206,15 +166,12 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
         completeness:result?.completeness??null,
         data_version:result?.data_version??null
       };
-      // Structured location tools are not exempt from checking whether the
-      // selected tool matches the user's actual task (e.g. a comparison
-      // accidentally routed to locations).
       if(original&&!socialOnly.test(original)){
         try{
           const independent=await retrievePath(original,null);
-          return reconcileWithOriginalQuery(locationResult,name,original,independent);
+          return attachIndependentRetrieval(locationResult,original,independent);
         }catch{
-          return reconcileWithOriginalQuery(locationResult,name,original,[]);
+          return attachIndependentRetrieval(locationResult,original,[]);
         }
       }
       return locationResult;
@@ -248,9 +205,10 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
     if(original&&!socialOnly.test(original)){
       try{
         const independent=await retrievePath(original,null);
-        return reconcileWithOriginalQuery(result,name,original,independent);
+        return attachIndependentRetrieval(result,original,independent);
       }catch(error){
         return {...result,independent_retrieval:{query:original,evidence:[],evidence_count:0,
+          tool_evidence_count:resultEvidence(result).length,
           comparison:{status:'independent_retrieval_failed',requires_model_review:true},
           error_code:typeof error?.code==='string'?error.code:'retrieval_failed'}};
       }
