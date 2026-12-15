@@ -276,6 +276,42 @@
         }
         if (links.childElementCount) reply.append(links);
       }
+      if (Array.isArray(turn.cards) && turn.cards.length) {
+        const cards = document.createElement('div');
+        cards.className = 'nti-chat-program-cards';
+        for (const card of turn.cards) {
+          if (!card || typeof card !== 'object') continue;
+          const article = document.createElement('article');
+          article.className = 'nti-chat-program-card';
+          const heading = document.createElement('strong');
+          heading.textContent = card.name_ar || card.name_en || 'تفاصيل البرنامج';
+          article.append(heading);
+          if (card.name_en && card.name_ar) {
+            const englishName = document.createElement('p');
+            englishName.className = 'nti-chat-program-en';
+            englishName.textContent = card.name_en;
+            article.append(englishName);
+          }
+          if (Array.isArray(card.conditions) && card.conditions.length) {
+            const conditions = document.createElement('ul');
+            for (const condition of card.conditions) {
+              const item = document.createElement('li');
+              item.textContent = String(condition);
+              conditions.append(item);
+            }
+            article.append(conditions);
+          }
+          const applyUrl = sourceUrl(card.apply_url);
+          if (applyUrl) {
+            const link = document.createElement('a');
+            link.href = applyUrl.href;
+            link.textContent = 'رابط التقديم';
+            article.append(link);
+          }
+          cards.append(article);
+        }
+        if (cards.childElementCount) reply.append(cards);
+      }
       const visibleChoices = (turn.choices ?? []).filter(choice => turn.browseTracks === true || choice?.kind === 'clarification' || choice?.id?.startsWith('account-'));
       if (index === turns.length - 1 && visibleChoices.length) {
         const options = document.createElement('div');
