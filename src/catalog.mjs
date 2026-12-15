@@ -3,6 +3,24 @@ import programs from './catalog.json' with {type: 'json'};
 const entries = object => Object.entries(object);
 const normalize = value => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const contains = (text, name) => (' ' + text + ' ').includes(' ' + normalize(name) + ' ');
+const courseIntentTerms=['course','courses','track','tracks','programme','programmes','program','programs','كورس','كورسات','دورة','دورات','مسار','مسارات','تراك','تراكات'];
+const oneEditAway=(a,b)=>{
+  if(Math.abs(a.length-b.length)>1)return false;
+  let i=0,j=0,edits=0;
+  while(i<a.length&&j<b.length){
+    if(a[i]===b[j]){i++;j++;continue;}
+    if(++edits>1)return false;
+    if(a.length>b.length)i++;
+    else if(b.length>a.length)j++;
+    else{i++;j++;}
+  }
+  return edits+(i<a.length||j<b.length?1:0)<=1;
+};
+export function hasCourseIntent(question){
+  const tokens=normalize(question).split(' ').filter(Boolean);
+  return tokens.some(token=>courseIntentTerms.some(term=>token===term||
+    Math.min(token.length,term.length)>=4&&oneEditAway(token,term)));
+}
 const aliases = {
   'dey-hireready': ['hireready', 'hire ready'],
   'dey-upskilling-evening': ['upskilling'],
