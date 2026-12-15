@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {reliabilityAsk,VERSION} from '../src/chat/reliability/worker.mjs';
+import {reliabilityAsk} from '../src/chat/reliability/worker.mjs';
+import {AGENTIC_VERSION} from '../src/chat/agentic/worker.mjs';
 import {compilePlan} from '../src/chat/reliability/orchestrator.mjs';
 import {modelRunner} from '../src/chat/reliability/generation.mjs';
 import {budgets} from '../src/chat/reliability/budgets.mjs';
@@ -210,14 +211,13 @@ test('a city-filtered directory request never falls back to all 17 locations',()
  assert.doesNotMatch(missing.answer,/17 موقعًا/);
 });
 
-test('deployed Worker entry hands off to the experimental reliability pipeline',async()=>{
+test('deployed Worker entry always hands off to the Agentic RAG pipeline',async()=>{
  const response=await worker.fetch(request({question:'Hello!'}),{});
- assert.equal(response.headers.get('x-nti-pipeline'),VERSION);
+ assert.equal(response.headers.get('x-nti-pipeline'),AGENTIC_VERSION);
  const greeting=await response.json();
  assert.equal(greeting.disposition,'social');
- assert.equal(greeting.response_mode,'conversation');
  const status=await worker.fetch(new Request(host+'/preview-status'),env);
- assert.equal((await status.json()).activePipeline,VERSION);
+ assert.equal((await status.json()).activePipeline,AGENTIC_VERSION);
  for(const other of ['https://nti-demo-source2.pages.dev','https://rag-confidence-experiment.nti-demo-source2.pages.dev']){
    assert.equal((await worker.fetch(new Request(other+'/preview-status'),env)).status,404);
    assert.equal((await worker.fetch(new Request(other+'/api/ask',{method:'POST',body:JSON.stringify({question:'Hello!'})}),env)).status,404);
