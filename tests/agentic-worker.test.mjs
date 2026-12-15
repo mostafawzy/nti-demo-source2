@@ -232,10 +232,9 @@ test('greetings are classified semantically by the agent instead of a regex fast
   const response = await agenticAsk(request, {
     AI: { run: async (model, options) => {
       modelCalls++;
-      if (options.tools) return {choices:[{message:{tool_calls:[{function:{
-        name:'finish_research',arguments:JSON.stringify({disposition:'social',conversation:'تصبح على خير، ليلة هادية وأحلام سعيدة!',endConversation:true})
-      }}]}}]};
-      throw new Error('No grounded generation should run for a social turn.');
+      return {choices:[{message:{content:JSON.stringify({
+        social:true,reply:'تصبح على خير، ليلة هادية وأحلام سعيدة!',endConversation:true
+      })}}]};
     }},
     NTI_INDEX: { query: async () => ({ matches: [] }) },
     NTI_CORPUS: { get: async () => null }
@@ -251,6 +250,6 @@ test('greetings are classified semantically by the agent instead of a regex fast
   assert.equal(body.disposition, 'social');
   assert.equal(body.answer, 'تصبح على خير، ليلة هادية وأحلام سعيدة!');
   assert.equal(body.endConversation, true);
-  assert.equal(retrieverCalls, 1);
+  assert.equal(retrieverCalls, 0);
   assert.equal(modelCalls, 1);
 });
