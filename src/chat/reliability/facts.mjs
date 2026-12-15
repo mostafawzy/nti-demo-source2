@@ -270,7 +270,10 @@ function locationEditDistance(a,b){
   return previous[b.length];
 }
 function resolveLocationTerm(term,rows){
-  const vocabulary=[...new Set(rows.flatMap(row=>[row.name,row.city,row.city_ar,...(row.aliases??[])]
+  // Fuzzy correction is limited to canonical city fields. Matching against
+  // descriptive aliases (e.g. "القرية الذكية") can turn an unrelated city
+  // into a false positive such as العريش -> القرية.
+  const vocabulary=[...new Set(rows.flatMap(row=>[row.city,row.city_ar]
     .flatMap(value=>normalizeLocationText(value).split(/\s+/u)).filter(token=>token.length>=3)))];
   if(vocabulary.includes(term))return term;
   if(term.length<6)return term;
