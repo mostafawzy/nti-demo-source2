@@ -9,7 +9,7 @@ const aliases = {
   'dey-creativa': ['creativa'],
   'nti-summer-training': ['summer training'],
   'dey-career-launch': ['career launch'],
-  'nti-huawei-eta': ['huawei', 'eta'],
+  'nti-huawei-eta': ['huawei', 'eta', 'هواوي', 'هواوى', 'اكاديمية هواوي', 'أكاديمية هواوي'],
   'nti-erp-courses': ['erp']
 };
 
