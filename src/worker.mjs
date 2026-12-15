@@ -3,8 +3,9 @@ import site, {routes} from './site.mjs';
 import widget from './widget.mjs';
 import {baselineStatus} from './chat/baseline/cloudflare.mjs';
 
-import {reliabilityAsk, VERSION, HOST} from './chat/reliability/worker.mjs';
-import {agenticAsk} from './chat/agentic/worker.mjs';
+import {agenticAsk, AGENTIC_VERSION} from './chat/agentic/worker.mjs';
+
+const HOST = 'www.nti.sci.eg';
 import {confidenceLab} from './chat/baseline/confidence-lab.mjs';
 import {submitFeedback,listAdminRecords,clearAdminRecords} from './chat/reliability/trace-store.mjs';
 
@@ -24,13 +25,12 @@ export default {
     if (pathname === '/private-preview-seed') return new Response('Not found', {status:404});
     if (pathname === '/preview-status') {
       const response = await baselineStatus(request, env, {hostname:mainHost});
-      return Response.json({...await response.json(), activePipeline:VERSION,deployedCommit:buildRevision.commit}, {status:response.status,headers:response.headers});
+      return Response.json({...await response.json(), activePipeline:AGENTIC_VERSION,deployedCommit:buildRevision.commit}, {status:response.status,headers:response.headers});
     }
     if (pathname === '/nti-favicon.png') {
       return env.ASSETS.fetch(request);
     }
-    if (pathname === '/api/ask' && ['1','true','enabled'].includes(String(env.NTI_AGENTIC_PREVIEW??'').toLowerCase())) return agenticAsk(request, env, routes, {ctx});
-    if (pathname === '/api/ask') return reliabilityAsk(request, env, routes, {ctx});
+    if (pathname === '/api/ask') return agenticAsk(request, env, routes, {ctx});
     const response = await site.fetch(request, env);
     if (request.method !== 'GET' || !response.ok || !response.headers.get('content-type')?.includes('text/html')) {
       return response;
