@@ -1,4 +1,13 @@
 (() => {
+(() => {
+  if (document.getElementById("nti-chat-preview")) return;
+  const style = document.createElement("link");
+  style.rel = "stylesheet";
+  style.href = "/ask-nti-chat-hd.css?v=5";
+  if (!document.querySelector('link[href^="/ask-nti-chat-hd.css"]')) document.head.append(style);
+  document.body.insertAdjacentHTML("beforeend", "<aside class=\"nti-chat-preview\" id=\"nti-chat-preview\" aria-label=\"Ask NTI\" hidden>\n<header><span class=\"nti-chat-icon\" aria-hidden=\"true\"></span><strong>Ask NTI</strong><button type=\"button\" id=\"nti-chat-reset\" aria-label=\"محادثة جديدة\" title=\"محادثة جديدة\"><span class=\"nti-control-icon\" aria-hidden=\"true\">&#xf2ea;</span></button><button type=\"button\" id=\"nti-chat-close\" aria-label=\"تصغير Ask NTI\" title=\"تصغير\"><span class=\"nti-control-icon\" aria-hidden=\"true\">&#xf068;</span></button></header>\n<div class=\"chat-body\"><p>أقدر أساعدك إزاي؟</p>\n<div class=\"chat-suggestions\"><button type=\"button\" data-nti-control=\"browse\" data-nti-choice=\"browse\">إيه البرامج والمسارات التدريبية المتاحة؟</button><button type=\"button\">إيه الفرق بين HireReady - Upskilling - Creativa؟</button><button type=\"button\">إيه شروط التقديم في برامج HireReady؟</button><button type=\"button\">مقرات المعهد</button></div>\n<div id=\"nti-chat-history\" aria-label=\"Conversation\"></div><p hidden role=\"status\" id=\"nti-chat-status\" dir=\"auto\"></p><ul id=\"nti-chat-sources\" hidden></ul></div>\n<form id=\"nti-chat-form\" data-demo-form><input aria-label=\"اكتب سؤالك\" placeholder=\"اكتب سؤالك هنا\" dir=\"auto\" required maxlength=\"500\"><button type=\"button\" id=\"nti-chat-mic\" aria-label=\"استخدم الميكروفون\" title=\"استخدم الميكروفون\"><span class=\"nti-control-icon\" aria-hidden=\"true\">&#xf130;</span></button><button type=\"submit\" hidden aria-label=\"إرسال\" title=\"إرسال\"><span class=\"nti-control-icon\" aria-hidden=\"true\">&#xf062;</span></button><button type=\"button\" id=\"nti-chat-stop\" aria-label=\"إيقاف الرد\" title=\"إيقاف الرد\" hidden><span class=\"nti-control-icon\" aria-hidden=\"true\">&#xf0c8;</span></button></form>\n</aside>\n<button type=\"button\" class=\"nti-chat-reopen\" id=\"nti-chat-reopen\" aria-controls=\"nti-chat-preview\" aria-expanded=\"false\"><span class=\"nti-chat-icon\" aria-hidden=\"true\"></span>Ask NTI</button>");
+})();
+
   const byId = id => document.getElementById('nti-chat-' + id);
   const panel = document.getElementById('nti-chat-preview');
   const launcher = byId('reopen');
@@ -320,16 +329,22 @@
     return replySelection;
   }
 
+  const cfg = window.NTI_CHAT_CONFIG || {};
+  const apiBase = String(cfg.API_BASE_URL || "http://localhost:8000").replace(/\\/+$/, "");
+  const apiEndpoint = String(cfg.CHAT_ENDPOINT || "/chat");
+  const requestTimeout = Number(cfg.REQUEST_TIMEOUT_MS) || 60000;
+  const sessionKey = "nti-fastapi-session-id";
+  let sessionId = sessionStorage.getItem(sessionKey);
+  if (!sessionId) {
+    sessionId = window.crypto?.randomUUID?.() || ("nti-" + Date.now() + "-" + Math.random().toString(16).slice(2));
+    sessionStorage.setItem(sessionKey, sessionId);
+  }
+
   async function ask(question, label = question, choice, browseTracks = false, control = '') {
     if (active || !label) return;
     const request = new AbortController();
     active = request;
-    let replySelection = '';
-    const boundary = turns.findLastIndex(t=>t.historyBoundary === true);
-    const recentUserTurns=turns.slice(boundary+1).filter(t=>!t.controlInput).slice(-3).map(t=>String(t.question??'')
-      .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/gu,'[redacted email]')
-      .replace(/[\p{Nd}][\p{Nd}\s()-]{8,25}[\p{Nd}]/gu,'[redacted number]').slice(0,220));
-    const turn = {question: label, answer: '', browseTracks, controlInput:Boolean(control || choice)};
+    const turn = {question: label, answer: '', controlInput:Boolean(control || choice)};
     turns.push(turn);
     if (turns.length > 25) turns.shift();
     send.disabled = true;
@@ -340,15 +355,46 @@
     status.textContent = 'Waiting for reply…';
     render();
     scrollToTurn();
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      request.abort();
+    }, requestTimeout);
     try {
-      turn.answer = 'The NTI chatbot backend is not connected in this frontend-only build. Connect the team FastAPI service to enable chat replies.';
-    } catch {
-      turn.answer = 'The chatbot is unavailable in this frontend-only build.';
-    }
+      if (!apiBase) throw new Error('لم يتم ضبط عنوان FastAPI في إعدادات الشات.');
+      const endpoint = apiEndpoint.startsWith('/') ? apiEndpoint : '/' + apiEndpoint;
+      const response = await fetch(apiBase + endpoint, {
+        method: 'POST',
+        signal: request.signal,
+        headers: {'Content-Type':'application/json','Accept':'application/json'},
+        body: JSON.stringify({
+          session_id: sessionId,
+          message: question,
+          lang: /[\\u0600-\\u06ff]/u.test(question) ? 'ar' : 'en'
+        })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const detail = result.detail ?? result.message ?? result.error;
+        throw new Error(typeof detail === 'string' ? detail : ('HTTP ' + response.status));
+      }
+      if (typeof result.answer !== 'string') throw new Error('استجابة FastAPI لا تحتوي على answer.');
+      turn.answer = result.answer;
+      turn.sources = Array.isArray(result.citations) ? result.citations : [];
+      turn.cards = Array.isArray(result.cards) ? result.cards : [];
+      turn.refused = Boolean(result.refused);
+      turn.profileMissing = Array.isArray(result.profile_missing) ? result.profile_missing : [];
+    } catch (error) {
+      turn.answer = timedOut
+        ? 'انتهت مهلة الاتصال. حاول مرة أخرى.'
+        : request.signal.aborted
+          ? 'تم إيقاف الرد.'
+          : ('تعذر الاتصال بخدمة المحادثة: ' + (error?.message || 'خطأ غير معروف') + '. تأكد أن FastAPI يعمل وأن CORS يسمح بعنوان الموقع.');
+      turn.sources = [];
+      turn.cards = [];
     } finally {
       clearTimeout(timeoutId);
       if (active === request) {
-        selection = replySelection;
         active = undefined;
         send.disabled = false;
         syncSend();
@@ -366,6 +412,8 @@
     active?.abort();
     active = undefined;
     turns = [];
+    sessionId = window.crypto?.randomUUID?.() || ("nti-" + Date.now() + "-" + Math.random().toString(16).slice(2));
+    sessionStorage.setItem(sessionKey, sessionId);
     selection = '';
     conversationState = null;
     send.disabled = false;
