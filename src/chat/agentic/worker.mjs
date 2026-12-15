@@ -21,7 +21,7 @@ export function hasRelevantOriginalEvidence(evidence,observations,threshold=0.3)
     .map(item=>Number(item.value?.independent_retrieval?.best_query_coverage)||0));
   return originalEvidence&&coverage>=threshold;
 }
-export async function classifyNoEvidence({ai,model,question,language='en',context={},proposed='insufficient_nti_evidence'}){
+export async function classifyNoEvidence({ai,model,question,language='en',context={}}){
   if(typeof ai?.run!=='function')return null;
   const response=await ai.run(model,{
     messages:[
@@ -33,7 +33,7 @@ export async function classifyNoEvidence({ai,model,question,language='en',contex
         'social means the current message is clearly a greeting, thanks, farewell or ordinary social exchange. clarification_required means its meaning remains materially unclear.',
         'Use previous conversation only to resolve a genuine elliptical follow-up. A clear new standalone topic always takes precedence. Return JSON only: {"kind":"out_of_scope|insufficient_nti_evidence|social|clarification_required|nti_training_concept","clarification":"optional concise question","topic":"optional concept topic"}.'
       ].join(' ')},
-      {role:'user',content:JSON.stringify({question,language,context,proposed})}
+      {role:'user',content:JSON.stringify({question,language,context})}
     ],
     response_format:{type:'json_object'},stream:false,temperature:0,max_tokens:150,
     chat_template_kwargs:{enable_thinking:false}
@@ -208,7 +208,7 @@ export async function agenticAsk(request, env, routes, {
         if(!evidence.length){
           try{
             const adjudicated=await classifyNoEvidence({ai:env.AI,model,question,language:lang,
-              context:{recentConversation:conversationTurns(state.turns)},proposed:disposition??'insufficient_nti_evidence'});
+              context:{recentConversation:conversationTurns(state.turns)}});
             if(adjudicated){
               if(adjudicated.kind==='nti_training_concept'){
                 general={kind:'general_explanation',topic:adjudicated.topic||question,scope:'nti_training_concept'};
