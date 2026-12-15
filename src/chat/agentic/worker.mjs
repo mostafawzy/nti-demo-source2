@@ -18,7 +18,7 @@ export function extractOfficialPdfLinks(evidence,resolve){
   const found=new Map();
   for(const item of Array.isArray(evidence)?evidence:[]){
     const text=String(item?.text??'');
-    const candidates=text.match(/(?:https?:\\/\\/[^\\s"'<>()[\\]{}]*?\\.pdf|\\/[^\\s"'<>()[\\]{}]*?\\.pdf)(?:\\?[^\\s"'<>()[\\]{}]*)?/giu)??[];
+    const candidates=text.match(/(?:https?:\/\/[^\s"'<>()[\]{}]*?\.pdf|\/[^\s"'<>()[\]{}]*?\.pdf)(?:\?[^\s"'<>()[\]{}]*)?/giu)??[];
     for(let candidate of candidates){
       candidate=candidate.replace(/[.,;:!?]+$/u,'');
       try{
