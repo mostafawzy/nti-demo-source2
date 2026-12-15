@@ -27,7 +27,7 @@ test('declaration requests surface an exact PDF URL present in official retrieve
     AI:{run:async(model,options)=>{
       if(options.tools){
         plannerCalls++;
-        return {choices:[{message:{tool_calls:[{function:{name:'finish_research',arguments:'{}'}}]}}]};
+        return {choices:[{message:{tool_calls:[{function:{name:'finish_research',arguments:JSON.stringify({disposition:'evidence_ready'})}}]}}]};
       }
       throw new Error('Generation should not be needed when an exact official PDF is available.');
     }},
@@ -47,6 +47,31 @@ test('declaration requests surface an exact PDF URL present in official retrieve
   assert.equal(body.disposition,'document_download');
   assert.equal(body.sources[0].url,'https://www.nti.sci.eg/dey/forms/HireReady-declaration.pdf');
   assert.equal(plannerCalls,1);
+});
+test('Agentic response distinguishes off-topic requests from missing NTI facts',async()=>{
+  const run=async(question,disposition)=>{
+    const env={AI:{run:async(model,options)=>{
+      if(options.tools)return {choices:[{message:{tool_calls:[{function:{name:'finish_research',
+        arguments:JSON.stringify({disposition})}}]}}]};
+      throw new Error('No generation expected for empty-evidence dispositions.');
+    }},NTI_INDEX:{query:async()=>({matches:[]})},NTI_CORPUS:{get:async()=>null}};
+    const request=new Request('https://preview.nti-demo-source2.pages.dev/api/ask',{
+      method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question})
+    });
+    const response=await agenticAsk(request,env,{},{getRetriever:async()=>({retrieve:async()=>({
+      hits:[],candidates:0,degraded:false,errors:[]
+    })}),log:()=>{}});
+    return response.json();
+  };
+  const recipe=await run('طريقة البطاطس','out_of_scope');
+  assert.equal(recipe.disposition,'out_of_scope');
+  assert.match(recipe.answer,/خارج نطاق خدماتي/u);
+  const missing=await run('ما آخر موعد رسمي للتقديم في برنامج NTI؟','insufficient_nti_evidence');
+  assert.equal(missing.disposition,'insufficient_evidence');
+  assert.match(missing.answer,/المصادر الرسمية المتاحة عن NTI/u);
+  const unclear=await run('عامل يه','clarification_required');
+  assert.equal(unclear.disposition,'clarification_required');
+  assert.match(unclear.answer,/توضح قصدك/u);
 });
 test('Preview agentic API retrieves first, validates citations, and returns the normal widget contract', async () => {
   const calls = [];
