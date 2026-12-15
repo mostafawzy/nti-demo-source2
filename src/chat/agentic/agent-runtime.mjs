@@ -154,11 +154,14 @@ export async function runAgenticResearch({
     initialObservations
   });
   const observations = [...initialObservations, ...agent.observations];
-  if (agent.status === 'clarify') {
-    return { status: 'clarify', answer: agent.question, sources: [], evidence: [], agent };
-  }
   const ledger = buildEvidenceLedger(observations, { maxEvidence });
   const evidence = ledger.evidence;
+  // A planner clarification is only final when the independent retrieval lane
+  // also has no evidence. Otherwise the grounded composer gets the evidence
+  // and decides whether the question is still genuinely ambiguous.
+  if (agent.status === 'clarify' && !evidence.length) {
+    return { status: 'clarify', answer: agent.question, sources: [], evidence: [], agent };
+  }
   const generated = await generate({
     request, context, evidence, observations,
     evidenceLedger: ledger,
