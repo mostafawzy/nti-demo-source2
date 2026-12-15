@@ -83,7 +83,7 @@ export function browseRequest(question, resolve, {subjectChoices=true}={}) {
   const text = normalize(question.normalize('NFKC').replace(/[\u064b-\u065f]/g, '').replace(/[أإآ]/g, 'ا'));
   const arabic = /\p{Script=Arabic}/u.test(text);
   const topic = /\b(?:ai|artificial intelligence)\b|الذكاء الاصطناعي/u.test(text);
-  const trackIntent = /\b(?:tracks?|traks?|trcks?|tarcks?|yarcks?|courses?|programs?)\b|(?:مسارات|مسار|تراكات?|تراك|كورسات|دورات|منح|برامج)/u.test(text);
+  const trackIntent = hasCourseIntent(text)||/منح|برامج/u.test(text);
   const tracks = subjectChoices && topic && trackIntent && !/\b(?:open|closed|registration status|requirements|curriculum|duration)\b|شروط|مواعيد|التقديم|متاح|مفتوح/u.test(text);
   if (tracks) {
     const choices = namedTracks.filter(({track, id}) =>
