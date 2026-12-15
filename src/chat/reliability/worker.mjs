@@ -1008,7 +1008,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
             const fallback=await resolveUnverifiedAnswer(q,lang,evidence);
             if(fallback){
               reply={answer:fallback.answer,sources:[],selection:'',refused:false,
-                disposition:fallback.kind==='clarify'?'clarification_required':'model_knowledge'};
+                disposition:fallback.kind==='clarify'?'clarification_required':fallback.kind==='out_of_scope'?'out_of_scope':'model_knowledge'};
               diag.unverifiedAnswerFallback=fallback.kind;
               path='model_fallback';
             }else if(isolatedUnresolvedTerm||unresolvedCatalog){
