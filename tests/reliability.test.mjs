@@ -212,7 +212,7 @@ test('a city-filtered directory request never falls back to all 17 locations',()
 });
 
 test('deployed Worker entry always hands off to the Agentic RAG pipeline',async()=>{
- const response=await worker.fetch(request({question:'Hello!'}),{});
+ const response=await worker.fetch(request({question:'Hello!'}),{AI:{run:async()=>({choices:[{message:{content:JSON.stringify({social:true,reply:'Hi! Welcome to Ask NTI.',endConversation:false})}}]})}});
  assert.equal(response.headers.get('x-nti-pipeline'),AGENTIC_VERSION);
  const greeting=await response.json();
  assert.equal(greeting.disposition,'social');
