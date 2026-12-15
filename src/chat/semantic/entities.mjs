@@ -1,5 +1,5 @@
 import catalog from '../../catalog.json' with {type:'json'};
-import {mentionedCoursePrograms} from '../../catalog.mjs';
+import {mentionedCoursePrograms,hasCourseIntent} from '../../catalog.mjs';
 import pages from '../program-sources.json' with {type:'json'};
 import portals from './portals.json' with {type:'json'};
 
