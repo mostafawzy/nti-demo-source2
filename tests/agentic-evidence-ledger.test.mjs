@@ -28,13 +28,14 @@ test('ledger includes independent original-query chunks even when the selected t
     independent_retrieval:{
       query:'Compare HireReady and Upskilling',
       evidence:[{id:'comparison-chunk',title:'Programme comparison',text:'HireReady and Upskilling eligibility and duration differ.',
-        source:{url:'https://www.nti.sci.eg/dey/HireReady.html'}}]
+        source:{url:'https://www.nti.sci.eg/dey/HireReady.html'}}],
+      comparison:{task_mismatch:true,status:'possible_tool_misroute',requires_model_review:true}
     }
   }};
   const ledger=buildEvidenceLedger([wrongTool]);
-  assert.ok(ledger.evidence.some(item=>item.id==='wrong-location-0'));
+  assert.equal(ledger.evidence.some(item=>item.id==='wrong-location-0'),false);
   assert.ok(ledger.evidence.some(item=>item.id==='comparison-chunk'&&item.retrievalPath==='independent_original_query'));
-  assert.equal(ledger.summary.evidenceCount,36);
+  assert.equal(ledger.summary.evidenceCount,1);
 });
 
 test('ledger records explicit structured conflicts with both source statements', () => {
