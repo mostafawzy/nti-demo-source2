@@ -191,12 +191,14 @@ test('structured Contact Us directory returns all 17 premises and Creativa hubs'
 test('location directory recovers a small Arabic city typo and keeps the result city-scoped',()=>{
  const typo=locationReply('مقر الاقهرة',true,url=>url);
  assert.equal(typo.disposition,'supported');
- assert.equal(typo.completeness.returned,1);
+ assert.equal(typo.completeness.returned,3);
  assert.match(typo.answer,/Nasr City/);
- assert.doesNotMatch(typo.answer,/Smart Village|Creativa/);
+ assert.match(typo.answer,/Smart Village|New Capital/);
+ assert.doesNotMatch(typo.answer,/Creativa/);
  const plural=locationReply('مقرات القاهرة',true,url=>url);
- assert.equal(plural.completeness.returned,1);
+ assert.equal(plural.completeness.returned,3);
  assert.match(plural.answer,/Nasr City/);
+ assert.match(plural.answer,/Smart Village|New Capital/);
  assert.doesNotMatch(plural.answer,/مراكز إبداع مصر الرقمية/);
 });
 
@@ -1971,11 +1973,12 @@ test('empty retrieval asks the model for a general answer instead of printing a 
  assert.ok(prompts.some(messages=>messages[0].content.includes('Do not use generic phrases')));
 });
 
-test('city aliases do not cross-assign Smart Village or New Capital to Cairo',()=>{
+test('Cairo aliases include the Greater Cairo premises without changing their city identity',()=>{
  const cairo=locationReply('القاهرة',true,url=>url);
- assert.equal(cairo.completeness.returned,1);
+ assert.equal(cairo.completeness.returned,3);
  assert.match(cairo.answer,/Nasr City/u);
- assert.doesNotMatch(cairo.answer,/Smart Village|New Capital/u);
+ assert.match(cairo.answer,/Smart Village/u);
+ assert.match(cairo.answer,/New Capital/u);
  const giza=locationReply('الجيزة',true,url=>url);
  assert.ok(giza.answer.includes('Smart Village'));
  assert.doesNotMatch(giza.answer,/New Capital/u);
