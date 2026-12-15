@@ -126,4 +126,5 @@ $('clear-history').onclick=async()=>{
  }catch(error){status.className='status error';status.textContent=error.message;}
  finally{button.disabled=false;button.textContent='مسح سجل التتبع';}
 };$('filter').oninput=render;$('path').onchange=render;$('outcome').onchange=render;document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{kind=b.dataset.kind;document.querySelectorAll('[data-kind]').forEach(x=>x.classList.toggle('active',x===b));load(false);});load();
-</script></body></html>
+</script>  <script defer src="/demo-accessibility.js?v=8"></script>
+</body></html>
