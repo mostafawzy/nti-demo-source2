@@ -221,7 +221,7 @@ test('programme comparison runs an unfiltered recall pass and separately filtere
   assert.ok(filters.some(value=>value.initiative_id==='dey-upskilling-evening'));
 });
 
-test('greetings stay conversational and do not initialize retrieval or the model', async () => {
+test('greetings are classified semantically by the agent instead of a regex fast path', async () => {
   let retrieverCalls = 0;
   let modelCalls = 0;
   const request = new Request('https://preview.nti-demo-source2.pages.dev/api/ask', {
@@ -230,16 +230,25 @@ test('greetings stay conversational and do not initialize retrieval or the model
     body: JSON.stringify({ question: 'تصبح على خير' })
   });
   const response = await agenticAsk(request, {
-    AI: { run: async () => { modelCalls++; } },
-    NTI_INDEX: { query: async () => ({}) },
+    AI: { run: async (model, options) => {
+      modelCalls++;
+      if (options.tools) return {choices:[{message:{tool_calls:[{function:{
+        name:'finish_research',arguments:JSON.stringify({disposition:'social'})
+      }}]}}]};
+      throw new Error('No grounded generation should run for a social turn.');
+    }},
+    NTI_INDEX: { query: async () => ({ matches: [] }) },
     NTI_CORPUS: { get: async () => null }
   }, {}, {
-    getRetriever: async () => { retrieverCalls++; throw new Error('must not retrieve'); },
+    getRetriever: async () => ({retrieve: async () => {
+      retrieverCalls++;
+      return {hits:[],candidates:0,degraded:false,errors:[]};
+    }}),
     log: () => {}
   });
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.disposition, 'social');
-  assert.equal(retrieverCalls, 0);
-  assert.equal(modelCalls, 0);
+  assert.equal(retrieverCalls, 1);
+  assert.equal(modelCalls, 1);
 });
