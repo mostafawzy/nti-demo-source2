@@ -59,6 +59,20 @@ test('rewritten agent queries cannot suppress original-query broad retrieval',as
   assert.equal(second.evidence.length,2);
 });
 
+test('catalog queries resolve provider-level course intent and avoid arbitrary child tracks for bare names',async()=>{
+  const courseTools=registry({originalQuery:'ورسات هواوي'});
+  const courses=await courseTools.execute('search_catalog',{topic:'Huawei'});
+  assert.equal(courses.type,'catalog_search');
+  assert.equal(courses.facts.length,6);
+  assert.ok(courses.facts.some(item=>item.title==='Artificial Intelligence (AI)'));
+  assert.ok(courses.facts.some(item=>item.title==='Cloud Computing'));
+
+  const bareTools=registry({originalQuery:'Huawei'});
+  const parent=await bareTools.execute('search_catalog',{topic:'Huawei'});
+  assert.equal(parent.type,'browse');
+  assert.ok(parent.choices.length>0);
+  assert.equal(parent.facts.some(item=>/Huawei Big Data Associate|Huawei Enterprise Datacom Technologies/.test(item.title)),false);
+});
 test('catalog, eligibility, registration and portal tools adapt to existing semantic executor',async()=>{
   const tools=registry();
   const browse=await tools.execute('search_catalog',{topic:'artificial intelligence'});
