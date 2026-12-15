@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { agenticAsk, extractOfficialPdfLinks, hasRelevantOriginalEvidence } from '../src/chat/agentic/worker.mjs';
+import { agenticAsk, extractOfficialPdfLinks, hasRelevantOriginalEvidence, classifyNoEvidence } from '../src/chat/agentic/worker.mjs';
 
 test('out-of-scope tool decisions cannot suppress relevant independent original-query evidence',()=>{
   const evidence=[{retrievalPath:'independent_original_query',text:'HireReady declaration and signed trainee pledge requirements.'}];
@@ -12,6 +12,24 @@ test('out-of-scope tool decisions cannot suppress relevant independent original-
     independent_retrieval:{best_query_coverage:0.08,evidence:[evidence[0]]}
   }}];
   assert.equal(hasRelevantOriginalEvidence(evidence,weak),false);
+});
+test('independent no-evidence adjudication distinguishes off-topic, unsupported NTI facts, social and unclear input',async()=>{
+  const cases=[
+    ['طريقة البطاطس','out_of_scope'],
+    ['ما آخر موعد للتقديم في NTI؟','insufficient_nti_evidence'],
+    ['عامل يه','social'],
+    ['؟؟','clarification_required']
+  ];
+  for(const [question,kind] of cases){
+    const result=await classifyNoEvidence({model:'@cf/test/model',question,language:'ar',ai:{
+      run:async(model,options)=>{
+        assert.equal(options.temperature,0);
+        assert.match(options.messages[0].content,/Missing evidence alone does not make a request out of scope/);
+        return {choices:[{message:{content:JSON.stringify({kind,clarification:'ممكن توضح قصدك؟'})}}]};
+      }
+    }});
+    assert.equal(result.kind,kind,question);
+  }
 });
 test('official declaration PDF links are extracted only from retrieved NTI evidence',()=>{
   const evidence=[{title:'HireReady terms',text:'The signed declaration is required.',source:{url:'https://www.nti.sci.eg/dey/forms/HireReady-declaration.pdf'}}];
