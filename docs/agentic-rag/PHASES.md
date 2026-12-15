@@ -26,7 +26,7 @@ Exit gate: every regression case can be mapped to the exact failing stage, or ex
 
 Exit gate: deterministic tests prove the model can retrieve, inspect observations, and retrieve again without route lock-in.
 
-Implementation note (2026-12-15): the agentic API is wired behind `NTI_AGENTIC_PREVIEW`; the default runtime is unchanged. The current branch includes the planner/evidence safeguards described above. Full CI on commit `b2c0529` passed before the site-wide scope/catalog updates. The new site-wide policy and parent-program catalog changes passed full CI on commit `7094b89`; a final cleanup removing planner-proposed disposition from the independent adjudicator is being revalidated on the current head. Preview smoke tests and deployed commit verification remain open.
+Implementation note (2026-12-15): the agentic API is wired behind `NTI_AGENTIC_PREVIEW`; the default runtime is unchanged. The current branch includes the planner/evidence safeguards described above. Full CI on commit `b2c0529` passed before the site-wide scope/catalog updates. The site-wide scope policy, independent no-evidence adjudicator, and parent-program catalog behavior passed full CI on commit `a7b4771`, including Worker build, focused Agentic tests, unit/regression tests, archived regressions, and offline performance checks. Preview smoke tests and deployed commit verification remain open; the last observed Cloudflare deployment was still behind the current branch head.
 
 ## Phase 2 — Unified retrieval and domain tools
 - [x] Make original-query hybrid retrieval available before agent planning for substantive questions.
@@ -47,7 +47,7 @@ Implementation note (2026-12-15): the agentic API is wired behind `NTI_AGENTIC_P
 - [x] Apply the same scope contract to the existing reliability fallback path as well as Agentic preview.
 - [x] Distinguish unrelated everyday requests from NTI-specific facts that are simply missing from the corpus.
 - [x] Constrain general explanations to technical/learning concepts materially related to NTI training.
-- [x] Resolve parent programme aliases before selecting a child track; generic course intent returns all child tracks.
+- [x] Resolve parent programme aliases before selecting a child track; generic course intent returns all child tracks in both Agentic and baseline catalog paths, while additional subject terms remain restrictive.
 - [x] Add typo-tolerant matching for generic course/track intent and apply it to catalog browsing.
 - [x] Recover small, unambiguous Arabic location-name typos and prevent city-filtered requests from falling back to the full directory.
 - [ ] Verify that cross-program policies and unscoped portal procedures survive entity-specific follow-up searches.
