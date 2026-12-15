@@ -24,7 +24,7 @@ test('ledger deduplicates chunks while preserving source provenance and evidence
 test('ledger includes independent original-query chunks even when the selected tool returns unrelated evidence',()=>{
   const wrongTool={type:'tool_result',name:'search_locations',value:{
     type:'locations',
-    evidence:[{id:'wrong-location',title:'Location directory',text:'Nasr City address',source:{url:'https://www.nti.sci.eg/contact_us.html'}}],
+    evidence:Array.from({length:40},(_,index)=>({id:'wrong-location-'+index,title:'Location directory',text:'Nasr City address',source:{url:'https://www.nti.sci.eg/contact_us.html'}})),
     independent_retrieval:{
       query:'Compare HireReady and Upskilling',
       evidence:[{id:'comparison-chunk',title:'Programme comparison',text:'HireReady and Upskilling eligibility and duration differ.',
@@ -32,9 +32,9 @@ test('ledger includes independent original-query chunks even when the selected t
     }
   }};
   const ledger=buildEvidenceLedger([wrongTool]);
-  assert.ok(ledger.evidence.some(item=>item.id==='wrong-location'));
+  assert.ok(ledger.evidence.some(item=>item.id==='wrong-location-0'));
   assert.ok(ledger.evidence.some(item=>item.id==='comparison-chunk'&&item.retrievalPath==='independent_original_query'));
-  assert.equal(ledger.summary.evidenceCount,2);
+  assert.equal(ledger.summary.evidenceCount,36);
 });
 
 test('ledger records explicit structured conflicts with both source statements', () => {
