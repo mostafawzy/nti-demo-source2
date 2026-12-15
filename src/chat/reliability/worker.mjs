@@ -971,7 +971,7 @@ export async function reliabilityAsk(request,env,routes,{getRetriever=retriever,
           else if(v.failures.includes('model_insufficient'))reply=missing(ar,'insufficient_evidence');
           else if(v.failures.some(x=>['invalid_answer_schema','invalid_evidence_id'].includes(x)))reply=missing(ar,'invalid_generation');
         }
-        const institutionalQuestion=route.catalog||route.programs.length||route.tracks.length||route.status||route.applicant||route.applicationIntent||/\\b(?:nti|institute)\\b|المعهد/u.test(route.q);
+        const institutionalQuestion=route.catalog||route.programs.length||route.tracks.length||route.status||route.applicant||route.applicationIntent||/\b(?:nti|institute)\b|المعهد/iu.test(route.q);
         if(!reply&&tool==='search_knowledge'&&!evidence.length&&institutionalQuestion)reply=missing(ar,'insufficient_evidence');
         if(comparison&&(!reply||reply.refused)){
           const factual=fallbackComparison();
