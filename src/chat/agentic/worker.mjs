@@ -86,18 +86,21 @@ export async function agenticAsk(request, env, routes, {
     }
     path = 'agentic_rag';
     const vectorRetriever = await getRetriever(env);
-    const retrieve = async query => {
+    const retrieve = async (query, program = null) => {
       const t = performance.now();
+      const filters = program ? { initiative_id: program.corpusId ?? program.id } : {};
       const result = await vectorRetriever.retrieve(query, {
         top_k: 12,
         parallel: true,
         trace: true,
-        filters: {},
+        filters,
         auto_filters: false,
         enable_expansion: false
       });
       trace.retrievals.push({
         queryLength: String(query).length,
+        scope: program?.id ?? null,
+        filters,
         hits: result.hits?.length ?? 0,
         candidates: result.candidates ?? null,
         degraded: result.degraded === true,
