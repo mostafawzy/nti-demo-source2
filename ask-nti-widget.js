@@ -414,12 +414,19 @@
         const detail = result.detail ?? result.message ?? result.error;
         throw new Error(typeof detail === 'string' ? detail : ('HTTP ' + response.status));
       }
-      if (typeof result.answer !== 'string') throw new Error('استجابة FastAPI لا تحتوي على answer.');
-      turn.answer = result.answer;
-      turn.sources = Array.isArray(result.citations) ? result.citations : [];
-      turn.cards = Array.isArray(result.cards) ? result.cards : [];
-      turn.refused = Boolean(result.refused);
-      turn.profileMissing = Array.isArray(result.profile_missing) ? result.profile_missing : [];
+      // The team backend's current test endpoint wraps ChatResponse in { response: ... }.
+      // Keep compatibility with the future/public endpoint that returns ChatResponse directly.
+      const chatResult = result.response && typeof result.response === 'object'
+        ? result.response
+        : result;
+      if (typeof chatResult.answer !== 'string') {
+        throw new Error('استجابة FastAPI لا تحتوي على answer داخل ChatResponse.');
+      }
+      turn.answer = chatResult.answer;
+      turn.sources = Array.isArray(chatResult.citations) ? chatResult.citations : [];
+      turn.cards = Array.isArray(chatResult.cards) ? chatResult.cards : [];
+      turn.refused = Boolean(chatResult.refused);
+      turn.profileMissing = Array.isArray(chatResult.profile_missing) ? chatResult.profile_missing : [];
     } catch (error) {
       turn.answer = timedOut
         ? 'انتهت مهلة الاتصال. حاول مرة أخرى.'
