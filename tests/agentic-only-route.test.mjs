@@ -9,7 +9,7 @@ test('the public /api/ask endpoint always invokes Agentic RAG without a preview 
     body:JSON.stringify({question:'تصبح على خير'})
   });
   const response=await worker.fetch(request,{
-    AI:{run:async()=>{throw new Error('social turn must not call the model');}},
+    AI:{run:async(model,options)=>({choices:[{message:{tool_calls:[{function:{name:'finish_research',arguments:JSON.stringify({disposition:'social',conversation:'أهلاً بيك! يومك جميل إن شاء الله.',endConversation:false})}}]}}]})},
     NTI_INDEX:{query:async()=>({matches:[]})},
     NTI_CORPUS:{get:async()=>null}
   },{});
