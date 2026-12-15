@@ -198,7 +198,7 @@ export async function agenticAsk(request, env, routes, {
           status:'unsupported',answer:ar?'ماقدرتش أتحقق من المعلومة دي في المصادر الرسمية المتاحة عن NTI.':'I couldn’t verify that NTI-specific information in the available official sources.',
           sources:contact(resolve,ar),refused:true,disposition:'insufficient_evidence'
         };
-        if (general?.kind === 'general_explanation' && typeof general.topic === 'string'&&!originalEvidenceSupportsScope) {
+        if (general?.kind === 'general_explanation' && general.scope==='nti_training_concept' && typeof general.topic === 'string'&&!originalEvidenceSupportsScope) {
           const response = await env.AI.run(model, {
             messages: [
               { role: 'system', content: 'Give a clear, concise general educational explanation in ' + (ar ? 'Egyptian Arabic' : 'English') + '. This is general technical knowledge, not an official NTI statement. Do not invent NTI policies, programme details, eligibility or current information. Return JSON only: {"answer":"..."}.' },
