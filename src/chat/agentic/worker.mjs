@@ -142,8 +142,11 @@ export async function agenticAsk(request, env, routes, {
       outcome = 'temporary_system_failure';
       return json({ error: 'Agentic RAG bindings are not configured.', disposition: outcome }, 503);
     }
+    const socialStarted=performance.now();
     const socialTurn = await classifySocialTurn({ai:env.AI,model,question,language:lang,
       context:{recentConversation:conversationTurns(state.turns)}});
+    trace.stages.social_classification={status:socialTurn?'social':'continue',method:'llm_semantic_preflight',
+      elapsedMs:Math.round(performance.now()-socialStarted)};
     if(socialTurn){
       path='social';
       outcome='social';
