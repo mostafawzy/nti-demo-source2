@@ -6,7 +6,7 @@ test('the public /api/ask endpoint always invokes Agentic RAG without a preview 
   const request=new Request('https://671b2648.nti-demo-source2.pages.dev/api/ask',{
     method:'POST',
     headers:{'content-type':'application/json'},
-    body:JSON.stringify({question:'hi'})
+    body:JSON.stringify({question:'تصبح على خير'})
   });
   const response=await worker.fetch(request,{
     AI:{run:async()=>{throw new Error('social turn must not call the model');}},
