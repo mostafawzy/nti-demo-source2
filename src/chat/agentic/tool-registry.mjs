@@ -1,7 +1,7 @@
 import {createExecutor} from '../semantic/facts.mjs';
 import {locationReply,explicitLocationScope} from '../reliability/facts.mjs';
 import {TOOL_SCHEMAS} from '../semantic/tool-contract.mjs';
-import {mentionedCoursePrograms,bareProgramMention,hasCourseIntent} from '../../catalog.mjs';
+import {mentionedCoursePrograms,bareProgramMention,hasCourseIntent,programCourseSubject} from '../../catalog.mjs';
 
 const text = {type:'string',minLength:1,maxLength:180};
 const originalQuery = {type:'string',minLength:1,maxLength:500};
@@ -230,7 +230,7 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
       const mentioned=mentionedCoursePrograms(original);
       const programId=args.program_id??(mentioned.length===1?mentioned[0]:undefined);
       const asksForTracks=/\b(?:courses?|tracks?|programmes?)\b|كورسات|دورات|مسارات|تراكات|تراك/u.test(original);
-      semanticArgs={topic:programId&&asksForTracks?original:args.topic,...(programId?{program_id:programId}:{}),...(args.track_ids?{track_ids:args.track_ids}:{})};
+      semanticArgs={topic:programId&&asksForTracks?(programCourseSubject(original)||'courses'):args.topic,...(programId?{program_id:programId}:{}),...(args.track_ids?{track_ids:args.track_ids}:{})};
     }else if(name==='get_program_details'){
       semanticArgs={entity_id:args.entity_id};
     }else if(name==='get_track_details'){
