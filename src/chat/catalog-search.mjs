@@ -1,5 +1,5 @@
 import programs from '../catalog.json' with {type:'json'};
-import {mentionedCoursePrograms,hasCourseIntent} from '../catalog.mjs';
+import {mentionedCoursePrograms,hasCourseIntent,isCourseIntentOnly} from '../catalog.mjs';
 
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670\u0640]/gu,'')
   .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}+#]+/gu,' ').trim();
@@ -107,7 +107,7 @@ export function catalogSubjectReply(question,resolve,{subject,programId,discover
   if(!listing&&!subject&&!bare&&!(discovery&&couldBeCatalogIntent(text)))return null;
   if(overrideScope)ids.clear();
   if(programId && !ids.size)ids.add(programId);
-  const completeProgramListing=listing&&hasCourseIntent(text)&&ids.size===1;
+  const completeProgramListing=listing&&hasCourseIntent(text)&&isCourseIntentOnly(text)&&ids.size===1;
   const terms=queryTerms(subject?norm(subject):text);
   if(completeProgramListing)terms.clear();
   if(!terms.size&&!completeProgramListing)return null; // normal program browsing keeps its own flow
