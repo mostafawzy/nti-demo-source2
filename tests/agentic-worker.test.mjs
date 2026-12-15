@@ -66,12 +66,12 @@ test('declaration requests surface an exact PDF URL present in official retrieve
   assert.equal(body.sources[0].url,'https://www.nti.sci.eg/dey/forms/HireReady-declaration.pdf');
   assert.equal(plannerCalls,1);
 });
-test('Agentic response distinguishes off-topic requests from missing NTI facts',async()=>{
-  const run=async(question,disposition)=>{
+test('independent no-evidence adjudication overrides an incorrect planner disposition',async()=>{
+  const run=async(question,plannerDisposition,adjudicatedKind)=>{
     const env={AI:{run:async(model,options)=>{
       if(options.tools)return {choices:[{message:{tool_calls:[{function:{name:'finish_research',
-        arguments:JSON.stringify({disposition})}}]}}]};
-      throw new Error('No generation expected for empty-evidence dispositions.');
+        arguments:JSON.stringify({disposition:plannerDisposition})}}]}}]};
+      return {choices:[{message:{content:JSON.stringify({kind:adjudicatedKind,clarification:'ممكن توضح قصدك؟'})}}]};
     }},NTI_INDEX:{query:async()=>({matches:[]})},NTI_CORPUS:{get:async()=>null}};
     const request=new Request('https://preview.nti-demo-source2.pages.dev/api/ask',{
       method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question})
@@ -81,15 +81,15 @@ test('Agentic response distinguishes off-topic requests from missing NTI facts',
     })}),log:()=>{}});
     return response.json();
   };
-  const recipe=await run('طريقة البطاطس','out_of_scope');
+  const recipe=await run('طريقة البطاطس','insufficient_nti_evidence','out_of_scope');
   assert.equal(recipe.disposition,'out_of_scope');
   assert.match(recipe.answer,/خارج نطاق خدماتي/u);
-  const missing=await run('ما آخر موعد رسمي للتقديم في برنامج NTI؟','insufficient_nti_evidence');
+  const missing=await run('ما آخر موعد رسمي للتقديم في برنامج NTI؟','out_of_scope','insufficient_nti_evidence');
   assert.equal(missing.disposition,'insufficient_evidence');
   assert.match(missing.answer,/المصادر الرسمية المتاحة عن NTI/u);
-  const unclear=await run('عامل يه','clarification_required');
+  const unclear=await run('عامل يه','out_of_scope','clarification_required');
   assert.equal(unclear.disposition,'clarification_required');
-  assert.match(unclear.answer,/توضح قصدك/u);
+  assert.match(unclear.answer,/ممكن توضح قصدك/u);
 });
 test('Preview agentic API retrieves first, validates citations, and returns the normal widget contract', async () => {
   const calls = [];
