@@ -77,7 +77,7 @@ function info(label,value){const box=el('div','info'),small=el('small','',label)
 function section(parent,title){const s=el('section','section');s.append(el('h3','',title));parent.append(s);return s;}
 function stageSummary(stage){const s=obj(stage);const parts=[s.status,s.method,s.model,s.reason,s.elapsedMs!==undefined?fmtMs(s.elapsedMs):null,s.hits!==undefined?'hits: '+s.hits:null,s.toolCalls!==undefined?'tool calls: '+s.toolCalls:null].filter(Boolean);return parts.join(' · ')||'تم تسجيل المرحلة';}
 function renderTrace(x){
- const card=el('article','trace'),head=el('header','trace-head'),left=el('div'),q=el('p','question',x.question||x.userMessage||('نص السؤال غير مخزن لحماية الخصوصية · '+(x.questionLength??'—')+' حرف'));
+ const card=el('article','trace'),head=el('header','trace-head'),left=el('div'),q=el('p','question',x.question||x.userMessage||('السؤال غير محفوظ في هذا السجل · '+(x.questionLength??'—')+' حرف'));
  left.append(q);const meta=el('div','meta');[fmtTime(x.createdAt??x.timestamp),x.id?'ID: '+x.id:'',x.path||'',x.pipeline||x.pipelineVersion||''].filter(Boolean).forEach(v=>meta.append(el('span','pill',v)));left.append(meta);
  const right=el('div','latency',fmtMs(x.totalMs??x.durationMs));head.append(left,right);card.append(head);
  const body=el('div','trace-body'),d=obj(x.diag),st=stagesOf(x),retrievals=retrievalsOf(x),chunks=chunksOf(x);
@@ -85,7 +85,7 @@ function renderTrace(x){
  const steps=el('div','journey');
  const actions=arr(x.actions),plan=obj(x.plan),calls=obj(x.calls),validationData=obj(d.validation);
  const stages=[
-  ['1 · سؤال المستخدم','النص غير محفوظ · '+(x.questionLength??'—')+' حرف'],
+  ['1 · سؤال المستخدم',x.question||x.userMessage||('السؤال غير محفوظ · '+(x.questionLength??'—')+' حرف')],
   ['2 · فهم السياق',st.understanding?stageSummary(st.understanding):'لم يتم تسجيل مرحلة الفهم'],
   ['3 · Agent / Tool execution',st.agent?stageSummary(st.agent):'لم يتم تشغيل الوكيل'],
   ['4 · Retrieval',retrievals.length?retrievals.map((r,i)=>'استرجاع '+(i+1)+': '+(r.hits??arr(r.selected).length)+' نتائج').join(' · '):'لم يتم تنفيذ الاسترجاع'],
@@ -101,7 +101,10 @@ function renderTrace(x){
  if(chunks.length){const cs=section(body,'Chunk explorer · درجات الاسترجاع');const list=el('div','chunks');chunks.forEach((c,i)=>{const box=el('article','chunk'),top=el('div','chunk-top');top.append(el('div','chunk-title',(i+1)+'. '+(c.title||c.chunk_id||c.id||'Chunk')));if(c.url){const a=el('a','','فتح المصدر');a.href=c.url;a.target='_blank';a.rel='noopener noreferrer';top.append(a);}box.append(top);const scores=el('div','scores');[['Fusion / RRF',c.score],['Dense similarity',c.dense_score],['BM25 / Sparse',c.sparse_score],['Dense rank',c.dense_rank],['Sparse rank',c.sparse_rank]].forEach(([k,v])=>{if(v!==undefined&&v!==null)scores.append(el('span','score',k+': '+(typeof v==='number'?v.toFixed(4):v)));});box.append(scores);if(c.text)box.append(el('p','',c.text));list.append(box);});cs.append(list);}
  const validation=obj(x.validation??d.validation),ev=obj(x.evidenceLedger??d.evidence);const verify=section(body,'Generation & verification');const vg=el('div','grid');
  [['Validation status',validation.status??st.verification?.status??'not_recorded'],['Accepted claims',validation.acceptedClaims??validation.accepted_claims??'—'],['Verified paraphrases',validation.verifiedParaphrases??validation.verified_paraphrases??'—'],['Failures',arr(validation.failures).length],['Evidence count',x.evidenceCount??'—'],['Evidence ledger',JSON.stringify(ev)]].forEach(([k,v])=>vg.append(info(k,v)));verify.append(vg);
- if(x.answer||x.response){const final=section(body,'الإجابة النهائية');final.append(el('div','info',x.answer??x.response));}else{const final=section(body,'الإجابة النهائية');final.append(info('Privacy','نص الإجابة غير محفوظ ضمن سجل التتبع.'));}
+ const final=section(body,'الإجابة النهائية');
+ const finalAnswer=typeof x.answer==='string'?x.answer:typeof x.response==='string'?x.response:'';
+ if(finalAnswer.trim()){const answerBox=el('div','info');answerBox.style.whiteSpace='pre-wrap';answerBox.style.lineHeight='1.8';answerBox.textContent=finalAnswer;final.append(answerBox);}
+ else final.append(info('حالة الإجابة',x.responseStatus>=400?'لم يتم إرسال إجابة ناجحة · HTTP '+x.responseStatus:'لا توجد إجابة محفوظة لهذا السجل.'));
  const diag=el('details');diag.append(el('summary','','Raw diagnostics · تفاصيل تقنية كاملة'));const pre=el('pre','',JSON.stringify(x,null,2));diag.append(pre);body.append(diag);card.append(body);return card;
 }
 function render(){results.replaceChildren();const term=$('filter').value.trim().toLowerCase(),path=$('path').value,outcome=$('outcome').value;
