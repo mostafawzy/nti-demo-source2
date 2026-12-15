@@ -24,7 +24,7 @@ export async function classifyNoEvidence({ai,model,question,language='en',contex
         'insufficient_nti_evidence means the user is asking for a specific NTI fact, but no official evidence was retrieved to verify it. Missing evidence alone does not make a request out of scope.',
         'nti_training_concept means the user asks for a technical or learning concept materially related to NTI training and it can be explained as general education without claiming it is official NTI information.',
         'social means the current message is clearly a greeting, thanks, farewell or ordinary social exchange. assistant_identity means the user asks who you are, whether you are human, your age, or what created you; explain briefly that you are a virtual NTI information assistant and do not have a human age or personal life. clarification_required means its meaning remains materially unclear.',
-        'Use previous conversation only to resolve a genuine elliptical follow-up. A clear new standalone topic always takes precedence. Return JSON only: {"kind":"out_of_scope|insufficient_nti_evidence|social|clarification_required|nti_training_concept|assistant_identity","clarification":"optional concise question","topic":"optional concept topic"}.'
+        'Use previous conversation only to resolve a genuine elliptical follow-up. A clear new standalone topic always takes precedence. If kind is social, also compose a brief, natural reply in the user’s language; use conversational Egyptian Arabic for Arabic, distinguish greeting/thanks/small talk/farewell, and set endConversation only for a clear farewell. Return JSON only: {"kind":"out_of_scope|insufficient_nti_evidence|social|clarification_required|nti_training_concept|assistant_identity","clarification":"optional concise question","topic":"optional concept topic","conversation":"optional social reply","endConversation":false}.'
       ].join(' ')},
       {role:'user',content:JSON.stringify({question,language,context})}
     ],
@@ -38,7 +38,9 @@ export async function classifyNoEvidence({ai,model,question,language='en',contex
   return {
     kind:payload.kind,
     clarification:typeof payload.clarification==='string'?payload.clarification.trim().slice(0,220):'',
-    topic:typeof payload.topic==='string'?payload.topic.trim().slice(0,140):''
+    topic:typeof payload.topic==='string'?payload.topic.trim().slice(0,140):'',
+    conversation:typeof payload.conversation==='string'?payload.conversation.trim().slice(0,220):'',
+    endConversation:payload.endConversation===true
   };
 }
 export function extractOfficialPdfLinks(evidence,resolve){
