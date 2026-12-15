@@ -330,7 +330,7 @@
   }
 
   const cfg = window.NTI_CHAT_CONFIG || {};
-  const apiBase = String(cfg.API_BASE_URL || "http://localhost:8000").replace(/\\/+$/, "");
+  const apiBase = String(cfg.API_BASE_URL || "http://localhost:8000").replace(/\/+$/, "");
   const apiEndpoint = String(cfg.CHAT_ENDPOINT || "/chat");
   const requestTimeout = Number(cfg.REQUEST_TIMEOUT_MS) || 60000;
   const sessionKey = "nti-fastapi-session-id";
@@ -370,7 +370,7 @@
         body: JSON.stringify({
           session_id: sessionId,
           message: question,
-          lang: /[\\u0600-\\u06ff]/u.test(question) ? 'ar' : 'en'
+          lang: /[\u0600-\u06ff]/u.test(question) ? 'ar' : 'en'
         })
       });
       const result = await response.json().catch(() => ({}));
