@@ -226,7 +226,7 @@ export function createAgentToolRegistry({resolve,retrieve,now=Date.now,state={},
     }else if(name==='search_catalog'){
       const mentioned=mentionedCoursePrograms(original);
       const programId=args.program_id??(mentioned.length===1?mentioned[0]:undefined);
-      const asksForTracks=/\\b(?:courses?|tracks?|programmes?)\\b|كورسات|دورات|مسارات|تراكات|تراك/u.test(original);
+      const asksForTracks=/\b(?:courses?|tracks?|programmes?)\b|كورسات|دورات|مسارات|تراكات|تراك/u.test(original);
       semanticArgs={topic:programId&&asksForTracks?original:args.topic,...(programId?{program_id:programId}:{}),...(args.track_ids?{track_ids:args.track_ids}:{})};
     }else if(name==='get_program_details'){
       semanticArgs={entity_id:args.entity_id};
