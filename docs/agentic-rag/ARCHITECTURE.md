@@ -1,10 +1,10 @@
 # NTI Assistant — Agentic RAG Architecture
 
 ## Status
-Architecture baseline for `feat/agentic-rag-pipeline`. This document describes the target and migration contract; it does not claim the runtime has been switched.
+Architecture and migration contract for `feat/agentic-rag-pipeline`. The agentic API is wired behind `NTI_AGENTIC_PREVIEW`; the default/production runtime has not been switched.
 
 ## Objective
-Replace brittle, one-shot intent routing with a bounded retrieval-augmented agent. The model owns task interpretation and tool selection. Deterministic tools own NTI facts. An evidence layer owns provenance, conflict handling, and claim verification.
+Replace brittle, one-shot intent routing with a bounded retrieval-augmented agent. The model proposes task interpretation and tool selection. Deterministic tools own NTI facts. Independent retrieval and evidence gates constrain planner mistakes; an evidence layer owns provenance, conflict handling, and claim verification.
 
 ## Non-negotiable invariants
 1. Every substantive NTI factual request must have a knowledge-retrieval path available, regardless of the first planner label.
@@ -15,6 +15,7 @@ Replace brittle, one-shot intent routing with a bounded retrieval-augmented agen
 6. Missing, conflicting, stale, or incomplete evidence must be represented explicitly, never silently guessed.
 7. Tool calls are read-only, schema-validated, allow-listed, bounded by step/call/deadline budgets, and isolated per request.
 8. Production/default branch and production routing remain unchanged during migration.
+9. Planner decisions are proposals, not evidence: `out_of_scope`, general-explanation, and clarification decisions cannot suppress relevant original-query evidence.
 
 ## Target request lifecycle
 
@@ -42,8 +43,15 @@ It can request one or more independent tools, ask one necessary clarification, o
 
 Existing tools may initially back multiple families, but their contracts must remain explicit and independently testable.
 
+## Planner authority and failure containment
+The planner is not the single point of truth. The original-query retrieval happens before the first decision. A tool-family mismatch or explicit location-scope mismatch causes tool-specific evidence to be withheld from generation; independent original-query evidence remains available. The executor applies a planner scope hint only when the user's original wording does not express a more specific category. An early `out_of_scope`, `general_explanation`, or `clarify` decision is not allowed to suppress relevant retrieved evidence.
+
+For location questions, `search_locations` accepts `nti_premises`, `creativa_hub`, or `all_locations`. The explicit original query wins over the hint. Greater Cairo aliases include the three NTI premises at Nasr City, Smart Village, and New Capital; their structured city identities remain Cairo, Giza, and New Capital respectively.
+
+For declaration/pledge downloads, the response layer extracts direct PDF links from retrieved official NTI evidence, including PDF source URLs. If the source/index does not contain an exact official PDF URL, the system must not invent one.
+
 ## Retrieval policy
-For substantive NTI requests, broad retrieval on the original user wording is the recall floor. Query rewrites, entity-scoped searches, catalog lookups, and policy/procedure searches are additional retrieval paths. A planner rewrite must never replace the original query. Independent searches should execute concurrently, deduplicate by stable chunk ID, and preserve source metadata.
+For substantive NTI requests, broad retrieval on the original user wording is the recall floor. Query rewrites, entity-scoped searches, catalog lookups, and policy/procedure searches are additional retrieval paths. A planner rewrite must never replace the original query. Independent searches should execute concurrently, deduplicate by stable chunk ID, and preserve source metadata. Task-family or explicit location-scope mismatches mark the corresponding tool evidence as suspect; suspect tool-specific evidence is excluded from the ledger while the independent original-query lane is retained. Official PDF URLs are surfaced only when the exact link appears in retrieved NTI evidence; URLs are never constructed.
 
 ## Evidence ledger
 Each observation is normalized into:
