@@ -10,7 +10,7 @@ import { persistTrace } from '../reliability/trace-store.mjs';
 import { present } from '../baseline/preview-turn.mjs';
 import { entity } from '../semantic/entities.mjs';
 
-const MODEL = '@cf/google/gemma-4-26b-a4b-it';
+const MODEL = '@cf/openai/gpt-oss-20b';
 export const AGENTIC_VERSION = 'agentic-rag-v1';
 const isArabic = value => /\p{Script=Arabic}/u.test(value);
 const readModelText = result => result?.choices?.[0]?.message?.content ?? result?.result?.choices?.[0]?.message?.content ?? result?.response ?? result?.result?.response;
