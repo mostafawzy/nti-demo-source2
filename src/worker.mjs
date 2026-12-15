@@ -5,7 +5,7 @@ import {baselineStatus} from './chat/baseline/cloudflare.mjs';
 
 import {agenticAsk, AGENTIC_VERSION} from './chat/agentic/worker.mjs';
 
-const HOST = 'www.nti.sci.eg';
+const HOST = 'fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
 import {confidenceLab} from './chat/baseline/confidence-lab.mjs';
 import {submitFeedback,listAdminRecords,clearAdminRecords} from './chat/reliability/trace-store.mjs';
 
