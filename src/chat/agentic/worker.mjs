@@ -157,10 +157,6 @@ export async function agenticAsk(request, env, routes, {
       outcome = 'temporary_system_failure';
       return json({ error: 'Agentic RAG bindings are not configured.', disposition: outcome }, 503);
     }
-
-      outcome = 'temporary_system_failure';
-      return json({ error: 'Agentic RAG bindings are not configured.', disposition: outcome }, 503);
-    }
     path = 'agentic_rag';
     const vectorRetriever = await getRetriever(env);
     const retrieve = async (query, program = null) => {
