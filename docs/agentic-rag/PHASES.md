@@ -26,7 +26,7 @@ Exit gate: every regression case can be mapped to the exact failing stage, or ex
 
 Exit gate: deterministic tests prove the model can retrieve, inspect observations, and retrieve again without route lock-in.
 
-Implementation note (2026-12-15): the agentic API is wired behind `NTI_AGENTIC_PREVIEW`; the default runtime is unchanged. The current branch includes the planner/evidence safeguards described above. Full CI on commit `b2c0529` passed: Worker bundle build, focused agentic tests, unit/regression tests, archived baseline regressions, and offline pipeline performance checks. Preview smoke tests and deployed commit verification remain open.
+Implementation note (2026-12-15): the agentic API is wired behind `NTI_AGENTIC_PREVIEW`; the default runtime is unchanged. The current branch includes the planner/evidence safeguards described above. Full CI on commit `b2c0529` passed before the site-wide scope/catalog updates. The new site-wide policy and parent-program catalog changes passed full CI on commit `7094b89`; a final cleanup removing planner-proposed disposition from the independent adjudicator is being revalidated on the current head. Preview smoke tests and deployed commit verification remain open.
 
 ## Phase 2 — Unified retrieval and domain tools
 - [x] Make original-query hybrid retrieval available before agent planning for substantive questions.
@@ -42,6 +42,13 @@ Implementation note (2026-12-15): the agentic API is wired behind `NTI_AGENTIC_P
 - [x] Exclude tool-specific evidence when task-family or location-scope reconciliation detects a likely misroute, while retaining independent original-query evidence.
 - [x] Prevent early `out_of_scope`, `general_explanation`, and `clarify` decisions from suppressing relevant original-query evidence.
 - [x] Preserve Cairo/Greater Cairo aliases for Smart Village and New Capital without changing their structured city identities.
+- [x] Require an explicit planner disposition at the end of research: evidence-ready, out-of-scope, unsupported NTI fact, social, or clarification.
+- [x] Add an independent no-evidence adjudicator that does not inherit the planner's proposed disposition.
+- [x] Apply the same scope contract to the existing reliability fallback path as well as Agentic preview.
+- [x] Distinguish unrelated everyday requests from NTI-specific facts that are simply missing from the corpus.
+- [x] Constrain general explanations to technical/learning concepts materially related to NTI training.
+- [x] Resolve parent programme aliases before selecting a child track; generic course intent returns all child tracks.
+- [x] Add typo-tolerant matching for generic course/track intent and apply it to catalog browsing.
 - [x] Recover small, unambiguous Arabic location-name typos and prevent city-filtered requests from falling back to the full directory.
 - [ ] Verify that cross-program policies and unscoped portal procedures survive entity-specific follow-up searches.
 
@@ -94,4 +101,4 @@ Implementation note (2026-12-15, original-query reconciliation): substantive too
 
 Scoped comparison retrieval note (2026-12-15): the Cloudflare retriever now receives the programme's canonical `initiative_id` only on scoped paths. The broad/original-query path remains filter-free, so evidence attribution is based on the actual retrieval filter rather than a label added after an unscoped search.
 
-CI verification note (2026-12-15): full CI passed on `b2c0529`, including Worker bundle build, focused agentic runtime tests, unit/regression suite, archived baseline regressions, and offline performance checks. The legacy empty-retrieval and duplicate-action assertions were reconciled with the intended fallback/action semantics. The PR remains draft, targets `new-architecture`, and the agentic route remains Preview-flagged; no production promotion has occurred.
+CI verification note (2026-12-15): full CI passed on `b2c0529`, including Worker bundle build, focused agentic runtime tests, unit/regression suite, archived baseline regressions, and offline performance checks. The legacy empty-retrieval and duplicate-action assertions were reconciled with the intended fallback/action semantics. The PR remains draft, targets `new-architecture`, and the agentic route remains Preview-flagged; the shared reliability route has the aligned scope policy. No production promotion has occurred.
