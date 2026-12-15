@@ -236,8 +236,12 @@ export async function agenticAsk(request, env, routes, {
           sources:[],refused:false,disposition:'assistant_identity'
         };
         if(disposition==='social')return {
-          status:'answered',answer:ar?'الحمد لله، تمام! تسلم على سؤالك 😊 تحب أساعدك في حاجة تخص NTI؟':'I’m doing well, thanks for asking! How can I help with NTI today?',
-          sources:[],refused:false,disposition:'social',historyBoundary:true
+          status:'answered',
+          answer:typeof general?.conversation==='string'&&general.conversation.trim()
+            ?general.conversation.trim().slice(0,220)
+            :(ar?'أهلاً بيك! أنا Ask NTI، موجود أساعدك في أي سؤال يخص المعهد.':'Hi! I’m Ask NTI, here to help with anything about the institute.'),
+          sources:[],refused:false,disposition:'social',historyBoundary:true,
+          endConversation:general?.endConversation===true
         };
         if(disposition==='clarification_required')return {
           status:'clarify',answer:typeof general?.clarification==='string'&&general.clarification.trim()
