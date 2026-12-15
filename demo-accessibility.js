@@ -212,3 +212,12 @@
     toggle.focus();
   });
 })();
+
+// Ensure the Ask NTI launcher is available on every page that loads the shared accessibility script.
+// Pages that already include the widget directly are left untouched.
+if (!document.querySelector('script[src^="/demo-chatbot.js"]')) {
+  const chatbotScript = document.createElement("script");
+  chatbotScript.src = "/demo-chatbot.js";
+  chatbotScript.defer = true;
+  document.head.appendChild(chatbotScript);
+}
