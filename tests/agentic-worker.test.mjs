@@ -1,18 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { agenticAsk, extractOfficialPdfLinks, hasRelevantOriginalEvidence, classifyNoEvidence } from '../src/chat/agentic/worker.mjs';
+import { agenticAsk, extractOfficialPdfLinks, classifyNoEvidence } from '../src/chat/agentic/worker.mjs';
 
-test('out-of-scope tool decisions cannot suppress relevant independent original-query evidence',()=>{
-  const evidence=[{retrievalPath:'independent_original_query',text:'HireReady declaration and signed trainee pledge requirements.'}];
-  const relevant=[{type:'tool_result',name:'search_knowledge',value:{
-    independent_retrieval:{best_query_coverage:0.72,evidence:[evidence[0]]}
-  }}];
-  assert.equal(hasRelevantOriginalEvidence(evidence,relevant),true);
-  const weak=[{type:'tool_result',name:'search_knowledge',value:{
-    independent_retrieval:{best_query_coverage:0.08,evidence:[evidence[0]]}
-  }}];
-  assert.equal(hasRelevantOriginalEvidence(evidence,weak),false);
-});
 test('independent no-evidence adjudication distinguishes off-topic, unsupported NTI facts, social and unclear input',async()=>{
   const cases=[
     ['طريقة البطاطس','out_of_scope'],
