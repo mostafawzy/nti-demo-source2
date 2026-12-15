@@ -17,4 +17,5 @@ test('the public /api/ask endpoint always invokes Agentic RAG without a preview 
   assert.equal(response.headers.get('x-nti-pipeline'),'agentic-rag-v1');
   const body=await response.json();
   assert.equal(body.disposition,'social');
+  assert.equal(body.answer,'أهلاً بيك! يومك جميل إن شاء الله.');
 });
