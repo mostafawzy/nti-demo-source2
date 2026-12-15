@@ -21,11 +21,14 @@ const GENERAL_TOOL = Object.freeze({
   type: 'function',
   function: {
     name: 'general_explanation',
-    description: 'Request a general educational explanation of a technical concept after checking NTI knowledge. Use only for concept explanations, not NTI-specific policy or programme facts.',
+    description: 'Request a general educational explanation only for a technical or learning concept materially related to NTI training. Never use for unrelated everyday requests, recipes, entertainment or personal advice.',
     parameters: {
       type: 'object',
-      properties: { topic: { type: 'string', minLength: 2, maxLength: 140 } },
-      required: ['topic'],
+      properties: {
+        topic: { type: 'string', minLength: 2, maxLength: 140 },
+        scope: { type: 'string', enum: ['nti_training_concept'] }
+      },
+      required: ['topic','scope'],
       additionalProperties: false
     }
   }
@@ -112,7 +115,7 @@ export function createAgentDecider({ ai, model, maxTokens = 520 }) {
       const finish = normalized.find(call => call.name === 'finish_research');
       if (finish && normalized.length === 1) return { action: 'final', answer: JSON.stringify({ kind: finish.arguments.disposition, clarification: finish.arguments.clarification ?? '' }) };
       const general = normalized.find(call => call.name === 'general_explanation');
-      if (general && normalized.length === 1) return { action: 'final', answer: JSON.stringify({ kind: 'general_explanation', topic: general.arguments.topic }) };
+      if (general && normalized.length === 1) return { action: 'final', answer: JSON.stringify({ kind: 'general_explanation', topic: general.arguments.topic, scope: general.arguments.scope }) };
       const clarification = normalized.find(call => call.name === 'ask_clarification');
       if (clarification && normalized.length === 1) return { action: 'clarify', question: clarification.arguments.question };
       return {
