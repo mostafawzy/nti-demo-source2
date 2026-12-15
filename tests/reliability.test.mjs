@@ -319,6 +319,15 @@ test('single-subject searches use dedicated category evidence without leaking un
     if(!relevant(track))assert.ok(!returned.has(track.url),question+' leaked unrelated category member '+track.title);
  }
 });
+test('baseline catalog returns all child tracks for parent-program course queries with spelling variation',()=>{
+ for(const question of ['كورسات هواوي','ورسات هواوي','courses Huawei','كورسات ETA']){
+  const result=catalogSubjectReply(question,url=>url,{language:'ar'});
+  assert.ok(result?.trackList,question);
+  const count=result.trackList.groups.reduce((n,group)=>n+group.tracks.length,0);
+  assert.equal(count,6,question);
+  assert.ok(result.trackList.groups.some(group=>group.tracks.some(track=>/Artificial Intelligence|Cloud Computing/.test(track.title))));
+ }
+});
 test('program aliases stay scoped while Odoo searches across programs without model calls',async()=>{
   const summer=await ask({question:'التدريب الصيفي'},{bindings:{}});
   assert.deepEqual(summer.data.trackList.groups.flatMap(g=>g.tracks.map(t=>t.url)).sort(),
