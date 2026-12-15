@@ -4,6 +4,7 @@ import {orchestrate,normalizeContext,planToolCalls,validateAnswer} from '../src/
 import {TOOL_SCHEMAS,validatePlan} from '../src/chat/semantic/tool-contract.mjs';
 import {createExecutor,registrationFact} from '../src/chat/semantic/facts.mjs';
 import {tracks,programList,matchesByTitle} from '../src/chat/semantic/entities.mjs';
+import {bareProgramMention} from '../src/catalog.mjs';
 import {askTeamRag} from '../src/chat/providers/team-rag.mjs';
 
 const byFragment=n=>tracks.find(t=>t.url.endsWith('#track-'+n));
@@ -22,6 +23,11 @@ const literal=(input,id=1)=>JSON.parse(input.messages[1].content).evidence[id-1]
 const one=(text,quote,id=1)=>({status:'answered',points:[{text,citations:[{id,quote}]}]});
 const response=body=>({response:JSON.stringify(body),usage:{prompt_tokens:100,completion_tokens:25}});
 
+test('a bare programme alias resolves to its parent instead of an arbitrary child track',()=>{
+ assert.equal(bareProgramMention('Huawei'),'nti-huawei-eta');
+ assert.equal(bareProgramMention('هواوي'),'nti-huawei-eta');
+ assert.equal(bareProgramMention('كورسات هواوي'),null);
+});
 test('a parent-program course query returns every child track, including titles without the provider name',()=>{
  const results=matchesByTitle('كورسات هواوي');
  assert.equal(results.length,6);
