@@ -73,7 +73,7 @@ test('independent no-evidence adjudication overrides an incorrect planner dispos
   };
   const recipe=await run('طريقة البطاطس','insufficient_nti_evidence','out_of_scope');
   assert.equal(recipe.disposition,'out_of_scope');
-  assert.match(recipe.answer,/خارج نطاق خدماتي/u);
+  assert.match(recipe.answer,/بعيد عن نطاق معلومات NTI/u);
   const missing=await run('ما آخر موعد رسمي للتقديم في برنامج NTI؟','out_of_scope','insufficient_nti_evidence');
   assert.equal(missing.disposition,'insufficient_evidence');
   assert.match(missing.answer,/المصادر الرسمية المتاحة عن NTI/u);
