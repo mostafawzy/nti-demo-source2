@@ -283,7 +283,7 @@ function resolveLocationTerm(term,rows){
   const candidates=vocabulary.filter(candidate=>{
     const distance=locationEditDistance(term,candidate);
     return Math.abs(candidate.length-term.length)<=2&&distance<=maxDistance&&
-      distance/Math.max(term.length,candidate.length)<=0.2;
+      distance/Math.max(term.length,candidate.length)<=0.3;
   });
   return candidates.length===1?candidates[0]:term;
 }
