@@ -24,7 +24,7 @@ export function hasRelevantOriginalEvidence(evidence,observations,threshold=0.3)
 export function extractOfficialPdfLinks(evidence,resolve){
   const found=new Map();
   for(const item of Array.isArray(evidence)?evidence:[]){
-    const text=String(item?.text??'');
+    const text=[item?.text,item?.source?.url,item?.url].filter(Boolean).join(' ');
     const candidates=text.match(/(?:https?:\/\/[^\s"'<>]+?\.pdf|\/[^\s"'<>]+?\.pdf)(?:\?[^\s"'<>]*)?/giu)??[];
     for(let candidate of candidates){
       candidate=candidate.replace(/[.,;:!?]+$/u,'');
@@ -184,7 +184,7 @@ export async function agenticAsk(request, env, routes, {
         };
         let general = null;
         try { general = JSON.parse(agentSummary); } catch {}
-        if (general?.kind === 'general_explanation' && typeof general.topic === 'string') {
+        if (general?.kind === 'general_explanation' && typeof general.topic === 'string'&&!originalEvidenceSupportsScope) {
           const response = await env.AI.run(model, {
             messages: [
               { role: 'system', content: 'Give a clear, concise general educational explanation in ' + (ar ? 'Egyptian Arabic' : 'English') + '. This is general technical knowledge, not an official NTI statement. Do not invent NTI policies, programme details, eligibility or current information. Return JSON only: {"answer":"..."}.' },
