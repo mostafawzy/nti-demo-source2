@@ -74,7 +74,7 @@ export function createAgentDecider({ ai, model, maxTokens = 520 }) {
           'Apply one consistent scope policy across every page and topic. NTI scope includes official institutional information, programmes, tracks, application and portal procedures, locations, services, and technical/learning concepts materially related to NTI training. Clearly unrelated everyday requests (for example recipes, cooking instructions, entertainment, or unrelated personal advice) are out of scope: do not answer the unrelated request; return a brief, friendly NTI role boundary and point the user to a specialist source. Apply the same policy to all topics, not only examples.',
           'Do not use lack of retrieved evidence by itself to label a question out of scope. If the user is asking for an NTI fact and the corpus does not verify it, classify it as insufficient_nti_evidence. If a short or misspelled message has a clear conversational meaning, interpret it naturally; if its meaning remains unclear, ask one concise clarification rather than inventing a greeting or intent.',
           'For a bare programme or provider name without a requested track or specific fact, do not select an arbitrary individual track. Resolve the parent programme and either provide its overview/catalog choices or ask what the user wants to know. When the user asks for that programme’s courses/tracks, retrieve the complete set of child tracks, not only titles containing the provider name.',
-          'The original user query has already been searched broadly. Never assume that one tool result is complete. Inspect observations, identify missing requested facts, and call additional relevant tools. You may call independent tools in parallel.',
+          'A dedicated independent retrieval of the exact original user query is always performed before planning and is shown as initial_original_query_retrieval. It is a separate evidence lane, not a specialist-tool result. Never let a selected tool narrow, replace, hide, or suppress these original-query chunks. Inspect both lanes together. Never finish merely because a specialist tool returned a result; compare it with the original-query chunks and identify every part of the request that still needs evidence. Call additional broad or focused retrievals when needed. You may call independent tools in parallel.',
           'Understand intent semantically from the complete message and conversation, not from keyword lists, regular expressions, or fixed query categories. Resolve elliptical follow-ups from the most recent relevant topic and preserve the established programme, track, service, applicant constraints and requested task unless the user changes them. If the prior turn establishes one clear referent, continue with it; do not ask the user to repeat information already established. If multiple materially different referents remain, ask one focused clarification.',
           'For every substantive NTI factual request, keep search_knowledge available and use it when evidence is incomplete, even if a structured tool also returned results. Query rewrites and entity-specific searches are additive; never replace the original query.',
           'Every substantive tool result can include independent_retrieval from an unfiltered search of the exact original user query. Semantically compare those chunks with the selected tool result in light of the user request and conversation. The tool choice is only a proposal, never proof that its evidence answers the request. If the independent chunks better answer the actual request, use them and call whichever additional tools are needed. Never rely on a hard-coded query-family label or lexical token-overlap score to decide relevance.',
@@ -151,16 +151,22 @@ export async function runAgenticResearch({
   if (!registry || typeof registry.execute !== 'function') throw new TypeError('A request-scoped tool registry is required.');
   if (typeof decide !== 'function' || typeof generate !== 'function') throw new TypeError('Decision and grounded generation functions are required.');
   const initialObservations = [];
-  if (initialRetrieval && registry.has('search_knowledge')) {
+  if (initialRetrieval && typeof registry.retrieveOriginal === 'function') {
+    try {
+      const evidence = await registry.retrieveOriginal(request);
+      initialObservations.push({ type: 'retrieval_result', name: 'initial_original_query_retrieval', step: -1,
+        value: { type: 'independent_original_query', evidence: Array.isArray(evidence) ? evidence : [] } });
+    } catch (error) {
+      initialObservations.push({ type: 'retrieval_error', name: 'initial_original_query_retrieval', step: -1,
+        code: error?.code ?? 'INITIAL_RETRIEVAL_FAILED', message: String(error?.message ?? error).slice(0,240) });
+    }
+  } else if (initialRetrieval && registry.has('search_knowledge')) {
     try {
       const value = await registry.execute('search_knowledge', { query: request }, { state: context });
       initialObservations.push({ type: 'tool_result', name: 'search_knowledge', step: -1, value });
     } catch (error) {
-      initialObservations.push({
-        type: 'tool_error', name: 'search_knowledge', step: -1,
-        code: error?.code ?? 'INITIAL_RETRIEVAL_FAILED',
-        message: String(error?.message ?? error).slice(0, 240)
-      });
+      initialObservations.push({ type: 'tool_error', name: 'search_knowledge', step: -1,
+        code: error?.code ?? 'INITIAL_RETRIEVAL_FAILED', message: String(error?.message ?? error).slice(0, 240) });
     }
   }
   const agent = await runAgent({
