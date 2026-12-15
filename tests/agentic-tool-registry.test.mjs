@@ -67,19 +67,15 @@ test('parent-program queries preserve a narrower subject instead of expanding to
   assert.ok(result.facts.length<26);
   assert.ok(result.facts.every(item=>item.id.startsWith('dey-hireready/')));
 });
-test('catalog queries resolve provider-level course intent and avoid arbitrary child tracks for bare names',async()=>{
+test('catalog semantics are supplied by the Agent and are not inferred from keyword regexes',async()=>{
   const courseTools=registry({originalQuery:'ورسات هواوي'});
-  const courses=await courseTools.execute('search_catalog',{topic:'Huawei'});
+  const courses=await courseTools.execute('search_catalog',{topic:'Huawei AI and cloud courses'});
   assert.equal(courses.type,'catalog_search');
-  assert.equal(courses.facts.length,6);
-  assert.ok(courses.facts.some(item=>item.title==='Artificial Intelligence (AI)'));
-  assert.ok(courses.facts.some(item=>item.title==='Cloud Computing'));
+  assert.ok(courses.facts.length>0);
 
   const bareTools=registry({originalQuery:'Huawei'});
-  const parent=await bareTools.execute('search_catalog',{topic:'Huawei'});
-  assert.equal(parent.type,'browse');
-  assert.ok(parent.choices.length>0);
-  assert.equal(parent.facts.some(item=>/Huawei Big Data Associate|Huawei Enterprise Datacom Technologies/.test(item.title)),false);
+  const result=await bareTools.execute('search_catalog',{topic:'Huawei'});
+  assert.equal(result.type,'catalog_search');
 });
 test('catalog, eligibility, registration and portal tools adapt to existing semantic executor',async()=>{
   const tools=registry();
@@ -120,9 +116,8 @@ test('explicit location scope is reported for evidence validation',async()=>{
  const tools=registry({originalQuery:'مقرات المعهد الرئيسية'});
  const result=await tools.execute('search_locations',{query:'مقرات المعهد الرئيسية',scope:'all_locations'});
  assert.equal(result.scope,'nti_premises');
- assert.equal(result.independent_retrieval.comparison.expected_scope,'nti_premises');
- assert.equal(result.independent_retrieval.comparison.actual_scope,'nti_premises');
- assert.equal(result.independent_retrieval.comparison.scope_mismatch,false);
+ assert.equal(result.independent_retrieval.comparison.status,'awaiting_agent_semantic_review');
+ assert.equal(result.independent_retrieval.evidence_count,1);
 });
 test('wrong tool selection is cross-checked against an independent original-query chunk search',async()=>{
   const calls=[];
@@ -139,9 +134,9 @@ test('wrong tool selection is cross-checked against an independent original-quer
   assert.ok(result.independent_retrieval);
   assert.equal(result.independent_retrieval.query,'إيه الفرق بين HireReady و Upskilling و Creativa؟');
   assert.equal(result.independent_retrieval.evidence[0].id,'comparison-chunk');
-  assert.equal(result.independent_retrieval.comparison.status,'possible_tool_misroute');
-  assert.equal(result.independent_retrieval.comparison.expected_task,'comparison');
-  assert.equal(result.independent_retrieval.comparison.selected_tool_family,'location');
+  assert.equal(result.independent_retrieval.comparison.status,'awaiting_agent_semantic_review');
+  assert.equal(result.independent_retrieval.comparison.requires_model_review,true);
+  assert.equal(Object.hasOwn(result.independent_retrieval.comparison,'expected_task'),false);
   assert.ok(calls.some(call=>call.query==='إيه الفرق بين HireReady و Upskilling و Creativa؟'&&call.program===null));
 });
 
