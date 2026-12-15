@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAgentDecider, runAgenticResearch, FINAL_TOOL } from '../src/chat/agentic/agent-runtime.mjs';
+import { createAgentDecider, runAgenticResearch, FINAL_TOOL, GENERAL_TOOL } from '../src/chat/agentic/agent-runtime.mjs';
 
 const tool = { type: 'function', function: { name: 'search_knowledge', description: 'Search', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'], additionalProperties: false } } };
 
@@ -21,6 +21,11 @@ test('agent decider translates native Cloudflare tool calls into bounded tool de
   assert.ok(payload.options.tools.some(item => item.function.name === 'finish_research'));
 });
 
+test('general explanations require an explicit NTI-training concept scope',()=>{
+  const schema=GENERAL_TOOL.function.parameters;
+  assert.deepEqual(schema.required,['topic','scope']);
+  assert.deepEqual(schema.properties.scope.enum,['nti_training_concept']);
+});
 test('finish_research requires an explicit scope and disposition decision',async()=>{
   const schema=FINAL_TOOL.function.parameters;
   assert.deepEqual(schema.required,['disposition']);
