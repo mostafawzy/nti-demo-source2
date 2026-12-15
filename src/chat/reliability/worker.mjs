@@ -25,7 +25,7 @@ import {isInteractionCandidate} from './interaction-gate.mjs';
 
 export const VERSION='reliability-performance-v4-intent-first';
 export const HOST='fix-live-rag-topic-routing.nti-demo-source2.pages.dev';
-const MODEL='@cf/google/gemma-4-26b-a4b-it';
+const MODEL='@cf/qwen/qwen3.8-27b';
 const UNKNOWN={ar:'المصادر المتاحة مش كفاية عشان أأكد الإجابة.',en:'The available NTI sources don’t verify that answer.'};
 const SOCIAL={ar:'أهلاً بيك! أنا NTI Assistant، أقدر أساعدك في معلومات المعهد وبرامجه ومساراته وشروط التقديم.',en:'Hello! I’m NTI Assistant, here to help with NTI information, programmes, tracks and applications.'};
 const OUT={ar:'أنا NTI Assistant، أقدر أساعدك في معلومات المعهد وبرامجه وخدماته. للموضوع ده الأفضل ترجع لمصدر متخصص.',en:'I’m NTI Assistant, focused on NTI information, programmes and services. A specialist source would be better for that topic.'};
