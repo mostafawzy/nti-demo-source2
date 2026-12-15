@@ -87,9 +87,9 @@ test('independent no-evidence adjudication overrides an incorrect planner dispos
   const missing=await run('ما آخر موعد رسمي للتقديم في برنامج NTI؟','out_of_scope','insufficient_nti_evidence');
   assert.equal(missing.disposition,'insufficient_evidence');
   assert.match(missing.answer,/المصادر الرسمية المتاحة عن NTI/u);
-  const unclear=await run('عامل يه','out_of_scope','clarification_required');
-  assert.equal(unclear.disposition,'clarification_required');
-  assert.match(unclear.answer,/ممكن توضح قصدك/u);
+  const social=await run('عامل يه','insufficient_nti_evidence','social');
+  assert.equal(social.disposition,'social');
+  assert.match(social.answer,/أنا تمام/u);
 });
 test('Preview agentic API retrieves first, validates citations, and returns the normal widget contract', async () => {
   const calls = [];
