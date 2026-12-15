@@ -14,9 +14,11 @@ function evidenceFrom(observations) {
   for (const observation of observations ?? []) {
     if (observation?.type !== 'tool_result') continue;
     const value = observation.value;
+    // Prioritize the independent original-query lane so a noisy or
+    // incorrectly selected structured tool cannot crowd it out of the ledger.
     const evidenceItems=[
-      ...(value?.evidence ?? []).map(item=>({item,path:observation.name??'tool'})),
-      ...(value?.independent_retrieval?.evidence ?? []).map(item=>({item,path:'independent_original_query'}))
+      ...(value?.independent_retrieval?.evidence ?? []).map(item=>({item,path:'independent_original_query'})),
+      ...(value?.evidence ?? []).map(item=>({item,path:observation.name??'tool'}))
     ];
     for (const entry of evidenceItems) {
       const item=entry.item;
