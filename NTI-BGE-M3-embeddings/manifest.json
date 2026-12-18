@@ -1,0 +1,33 @@
+{
+  "status": "source_rows_staged_embeddings_pending",
+  "model": "BAAI/bge-m3",
+  "dimensions": 1024,
+  "max_seq_length": 1024,
+  "normalize_embeddings": true,
+  "input_field": "embedding_text",
+  "output_dtype": "float32",
+  "source": {
+    "repository": "https://github.com/Mosapmohamd/NTI-ChatBot",
+    "branch": "main",
+    "commit": "d06a89ad9ea3ee30e43dc251453cf4134d1129a5",
+    "path": "data/chunked/chunks.jsonl",
+    "blob_sha": "e29b4775340f06d5cc4421062c8c233f1c2d42cd",
+    "total_rows": 658,
+    "indexable_rows": 653
+  },
+  "dataset_version": "1fb3ae58e5fee6deca988b15a219aa49acbd0d52ee5e803b7c1efc194185ebcb",
+  "row_count": 653,
+  "unique_chunk_ids": 653,
+  "record_type_counts": {
+    "initiative": 53,
+    "initiative_section": 31,
+    "faq_pair": 93,
+    "category": 97,
+    "track": 375,
+    "shared_module": 4
+  },
+  "embeddings_file": "embeddings.npy",
+  "embeddings_sha256": null,
+  "created_utc": null,
+  "note": "The Kaggle notebook writes the completed manifest and checksums after embedding generation."
+}
